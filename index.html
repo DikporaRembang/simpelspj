@@ -2207,7 +2207,7 @@ body[data-role] .content .spj-simple-details pre{white-space:pre-wrap;max-height
 const V10_VERSION = 'SIMPEL-SPJ-RELEASE-1.0-CANDIDATE';
 
 const FRONTEND_BUILD_ID = 'SIMPEL_SPJ_QA38_4_3_DASHBOARD_INTEGRATION';
-  const API_URL = 'https://script.google.com/macros/s/AKfycbyWvJXKr1QZ1zwbeJDoULTUihycj1771SsDlGFy8jnuF4i3DsEbHXlcJU48VDAg17fqDA/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbzmlLJqZwDAy4UA_8IK8F3DWBodYlM6tKiRppPVCk9P11YMZ-kC0kYYeESL_fG7gUIV/exec';
 
 
 // 1. DEKLARASIKAN ROLE_MENUS DI SINI (PALING ATAS)
@@ -2695,7 +2695,7 @@ function authView(notice=''){
 
             </div>
 
-            <div id="authMsg" role="status" aria-live="polite" aria-atomic="true"></div>
+            <div id="authMsg"></div>
 
             <button class="v219-auth-submit" type="submit">Masuk SIMPEL SPJ</button>
           </form>
@@ -2716,7 +2716,6 @@ function authView(notice=''){
 
 
 async function startServerLoginChallengeQA25_(button){
-  if(__simpelLoginInFlight || __simpelLoginAuthenticated)return;
   const input=document.getElementById('captchaInput');
   const status=document.getElementById('secureCaptchaStatus');
   const action=button?.querySelector('.secure-check-action');
@@ -2776,123 +2775,39 @@ document.addEventListener('click',function(e){
 });
 initSecureCaptcha();
 
-let __simpelLoginInFlight = false;
-let __simpelLoginAuthenticated = false;
-
-function __setLoginBusyQA26_(busy, label){
-  const form=document.getElementById('loginForm');
-  if(!form)return;
-  const submit=form.querySelector('button[type="submit"]');
-  const captcha=document.getElementById('secureCaptchaLogo');
-  const username=document.getElementById('username');
-  const password=document.getElementById('password');
-  if(submit){
-    submit.disabled=!!busy;
-    submit.classList.toggle('is-loading',!!busy && !__simpelLoginAuthenticated);
-    if(busy){
-      submit.setAttribute('aria-busy','true');
-      submit.dataset.idleLabel=submit.dataset.idleLabel||submit.textContent.trim();
-      submit.textContent=label||'Memeriksa akun...';
-    }else{
-      submit.removeAttribute('aria-busy');
-      submit.textContent=submit.dataset.idleLabel||'Masuk SIMPEL SPJ';
-    }
-  }
-  // Hindari perubahan identitas/kredensial atau challenge di tengah autentikasi.
-  [captcha,username,password].forEach(el=>{if(el)el.disabled=!!busy;});
-}
-
 async function doLogin(e){
-  if(e)e.preventDefault();
-  if(__simpelLoginInFlight || __simpelLoginAuthenticated)return;
-
-  const form=document.getElementById('loginForm');
-  const messageBox=document.getElementById('authMsg');
-  const captchaButton=document.getElementById('secureCaptchaLogo');
-  const captchaStatus=document.getElementById('secureCaptchaStatus');
-  const captchaInput=document.getElementById('captchaInput');
-  if(!form)return;
-
-  if(!captchaInput || captchaInput.value!=='verified' || !state.loginChallengeQA25){
-    if(messageBox)messageBox.innerHTML=msg('Lakukan verifikasi keamanan terlebih dahulu.');
-    if(captchaInput)captchaInput.value='';
-    captchaButton?.focus();
+  e.preventDefault();
+  if($('#captchaInput').value !== 'verified' || !state.loginChallengeQA25){
+    $('#authMsg').innerHTML=msg('Lakukan verifikasi keamanan terlebih dahulu.');
+    $('#captchaInput').value='';
+    document.getElementById('secureCaptchaLogo')?.focus();
     return;
   }
-  const username=document.getElementById('username')?.value.trim()||'';
-  const password=document.getElementById('password')?.value||'';
-  if(!username||!password){
-    if(messageBox)messageBox.innerHTML=msg('Username dan kata sandi wajib diisi.');
-    return;
-  }
-
-  // Kunci dipasang secara sinkron sebelum operasi async pertama.
-  __simpelLoginInFlight=true;
-  __setLoginBusyQA26_(true,'Memeriksa akun...');
-  if(messageBox)messageBox.innerHTML='<p class="muted" role="status">Permintaan diterima. Sistem sedang memeriksa akun Anda. Mohon tunggu dan jangan menekan tombol lagi.</p>';
-  const proof=state.loginChallengeQA25;
-  state.loginChallengeQA25=null;
-  captchaInput.value='';
-
-  let authenticated=false;
   try{
+    const proof=state.loginChallengeQA25;
+    state.loginChallengeQA25=null;
+    $('#captchaInput').value='';
     const r=await api('login',{
-      username:username,
-      password:password,
+      username:$('#username').value.trim(),
+      password:$('#password').value,
       challenge_id:proof.challenge_id,
       proof_counter:proof.proof_counter
     });
-    if(!r || !r.token)throw new Error('Server tidak mengembalikan sesi login yang sah.');
-
     clearSensitiveFrontendCaches_('login-transition');
-    state.token=r.token;
-    state.user=r.user||{};
-    if(isSchool() && !state.user.npsn && /^\d{8}$/.test(String(state.user.username||''))){
-      state.user.npsn=String(state.user.username);
+    state.token=r.token; state.user=r.user || {};
+    if(isSchool() && !state.user.npsn && /^\\d{8}$/.test(String(state.user.username||''))){
+      state.user.npsn = String(state.user.username);
     }
     sessionStorage.setItem('simpel_token',state.token);
-    authenticated=true;
-    __simpelLoginAuthenticated=true;
-    __setLoginBusyQA26_(true,'Login berhasil. Menyiapkan halaman...');
-    if(messageBox)messageBox.innerHTML=msg('Login berhasil. Menyiapkan halaman utama...','ok');
 
-    // Setelah autentikasi berhasil, jangan membuka ulang form login hanya karena
-    // dashboard gagal dimuat. Itu dapat membuat sesi kedua tanpa kebutuhan.
-    const welcomePromise=showWelcomeAnimation();
-    try{
-      await startApp();
-      startSessionHeartbeat();
-      await welcomePromise;
-    }catch(viewErr){
-      if(messageBox)messageBox.innerHTML=msg('Login berhasil, tetapi halaman utama belum dapat dimuat. Muat ulang halaman untuk melanjutkan tanpa mengirim login ulang. '+errorText(viewErr),'warning');
-      const submit=form.querySelector('button[type="submit"]');
-      if(submit){submit.disabled=true;submit.classList.remove('is-loading');submit.textContent='Login berhasil';}
-      return;
-    }
-  }catch(err){
-    // Kegagalan jaringan bersifat ambigu: server mungkin sudah memproses login.
-    // Jangan auto-retry. Minta verifikasi baru dan satu percobaan manual.
-    __simpelLoginInFlight=false;
-    __simpelLoginAuthenticated=false;
-    state.loginChallengeQA25=null;
-    if(captchaInput)captchaInput.value='';
-    if(captchaButton){captchaButton.classList.remove('checked');captchaButton.setAttribute('aria-pressed','false');}
-    if(captchaStatus)captchaStatus.textContent='Silakan verifikasi ulang sebelum mencoba masuk';
-    const networkAmbiguous=err&&(err.code==='NETWORK_FETCH_FAILED'||err.code==='STALE_SESSION_RESPONSE'||/Failed to fetch|tidak dapat dijangkau|respons bukan JSON/i.test(String(err.message||'')));
-    if(messageBox){
-      messageBox.innerHTML=msg(networkAmbiguous
-        ? 'Koneksi terputus sehingga hasil login belum dapat dipastikan. Jangan menekan berulang kali. Periksa koneksi, verifikasi keamanan kembali, lalu coba sekali lagi.'
-        : errorText(err));
-    }
-    __setLoginBusyQA26_(false);
-    return;
-  }
-
-  // Sukses: kunci tetap aktif selama aplikasi berada pada sesi terautentikasi.
-  if(authenticated){
-    const submit=form.querySelector('button[type="submit"]');
-    if(submit){submit.disabled=true;submit.classList.remove('is-loading');submit.removeAttribute('aria-busy');submit.textContent='Sudah masuk';}
-  }
+    // Tampilkan layar Selamat Datang TERLEBIH DAHULU sebagai lapisan penuh.
+    // Halaman login tetap tertutup di bawahnya sehingga tidak pernah terlihat
+    // kembali. Dashboard dibangun di belakang layar selama animasi berlangsung.
+    const welcomePromise = showWelcomeAnimation();
+    await startApp();
+    startSessionHeartbeat();
+    await welcomePromise;
+  }catch(err){$('#authMsg').innerHTML=msg(errorText(err));}
 }
 
 window.showRegisterView = function(e) {
@@ -3780,65 +3695,231 @@ window.openBkuOcrReviewCase=async function(jobId){
   box.innerHTML=loading('Membuka hasil OCR dan bukti sumber...');
   try{
     const r=await api('getQa35BkuStructuredCase',{jobId:jobId});
-    const pages=r.pages||[],validation=r.validation||{};
+    if(!r||!r.success)throw new Error('Data kasus OCR tidak dapat dimuat.');
+    const pages=Array.isArray(r.pages)?r.pages:[],validation=r.validation||{},job=r.job||{},source=r.source||{};
+    const pageCount=Number(job.source_page_count)||0;
+    const processed=Number(job.pages_processed)||0;
+    const seen={};pages.forEach(p=>{const n=Number(p.page_no);if(n>0)seen[n]=p;});
+    const missing=[];
+    for(let n=1;n<=pageCount;n++)if(!seen[n])missing.push(n);
     const pageHtml=pages.map(p=>{
-      const rows=p.rows||[];
-      const pageAction=p.page_no>0?`<div class="form-grid" style="margin-top:10px">
-        <div class="field"><label>Keputusan halaman</label><select id="qa35Decision_${p.page_no}">
-          <option value="PAGE_ACCEPTED_FOR_NEXT_CHECK">Dapat diteruskan ke pemeriksaan berikutnya</option>
-          <option value="PAGE_NEEDS_CORRECTION">Perlu koreksi petugas</option>
-          <option value="PAGE_UNREADABLE">Tidak terbaca</option>
-          <option value="PAGE_WRONG_DOCUMENT">Bukan halaman BKU yang sesuai</option>
-        </select></div>
-        <div class="field"><label>Catatan pemeriksa</label><input id="qa35Note_${p.page_no}" placeholder="Catatan wajib diisi"></div>
-      </div><button class="btn btn-primary btn-sm" type="button" onclick="saveBkuOcrPageReview('${esc(jobId)}','${esc(p.page_job_id)}',${p.page_no})">Simpan pemeriksaan halaman</button>`:'<div class="message warn">Batas halaman belum dapat diverifikasi. Jangan menafsirkan teks gabungan sebagai bukti per halaman.</div>';
-      return `<section class="panel" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>Halaman ${p.page_no||'Belum terpetakan'}</h3>${badge(p.page_status,p.page_status==='OCR_COMPLETED'?'success':'warning')}</div>
-        <p class="muted">Status review: ${esc(p.review_status||'PENDING_REVIEW')} · ${rows.length} kandidat baris</p>
-        <p><a href="${esc(p.source_page_url)}" target="_blank" rel="noopener">Buka halaman sumber PDF</a></p>
-        <details><summary>Lihat teks OCR halaman</summary><pre style="white-space:pre-wrap;max-height:320px;overflow:auto">${esc(p.text||'')}</pre></details>
-        ${rows.length?`<div class="table-wrap"><table><thead><tr><th>Baris</th><th>Tanggal</th><th>Uraian kandidat</th><th>Penerimaan</th><th>Pengeluaran</th><th>Saldo</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.row_key)}</td><td>${esc(x.tanggal_transaksi||'-')}</td><td>${esc(x.description_candidate||x.raw_text||'-')}</td><td>${x.penerimaan==null?'Belum terbaca':fmtRupiah(x.penerimaan)}</td><td>${x.pengeluaran==null?'Belum terbaca':fmtRupiah(x.pengeluaran)}</td><td>${x.saldo==null?'Belum terbaca':fmtRupiah(x.saldo)}</td><td>${esc(x.extraction_status)}<details><summary>Koreksi petugas</summary>
-          <select id="qa35Field_${esc(x.row_key)}"><option value="penerimaan">Penerimaan</option><option value="pengeluaran">Pengeluaran</option><option value="saldo">Saldo</option><option value="tanggal_transaksi">Tanggal</option><option value="description_candidate">Uraian</option></select>
-          <input id="qa35Value_${esc(x.row_key)}" placeholder="Nilai koreksi">
-          <input id="qa35Reason_${esc(x.row_key)}" placeholder="Alasan koreksi wajib">
-          <button class="btn btn-light btn-sm" type="button" onclick="saveBkuOcrRowCorrection('${esc(jobId)}','${esc(p.page_job_id)}','${esc(x.row_key)}')">Simpan koreksi</button></details></td></tr>`).join('')}</tbody></table></div>`:''}
-        ${pageAction}</section>`;
+      const pageNo=Number(p.page_no)||0,rows=Array.isArray(p.rows)?p.rows:[];
+      const pageType=String(p.page_metadata?.page_type||'UNKNOWN');
+      const review=String(p.review_status||'PENDING_REVIEW');
+      const reviewDone=review!=='PENDING_REVIEW'&&review!=='';
+      const decisionOptions=[
+        ['PAGE_ACCEPTED_FOR_NEXT_CHECK','Dapat diteruskan ke pemeriksaan berikutnya'],
+        ['PAGE_NEEDS_CORRECTION','Perlu koreksi petugas'],
+        ['PAGE_UNREADABLE','Tidak terbaca'],
+        ['PAGE_WRONG_DOCUMENT','Bukan halaman BKU yang sesuai']
+      ].map(([v,label])=>`<option value="${v}" ${review===v?'selected':''}>${label}</option>`).join('');
+      const pageAction=pageNo>0?`
+        <div class="form-grid" style="margin-top:10px">
+          <div class="field"><label>Keputusan halaman</label>
+            <select id="qa35Decision_${pageNo}">
+              <option value="" ${!reviewDone?'selected':''}>-- Pilih keputusan --</option>${decisionOptions}
+            </select>
+          </div>
+          <div class="field"><label>Catatan pemeriksa</label>
+            <input id="qa35Note_${pageNo}" maxlength="1000" value="${esc(p.review_note||'')}" placeholder="Catatan pemeriksaan wajib diisi">
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" type="button"
+          onclick="saveBkuOcrPageReview('${esc(jobId)}','${esc(p.page_job_id)}',${pageNo})">Simpan pemeriksaan halaman</button>
+      `:'<div class="message warn">Nomor halaman tidak valid. Halaman ini tidak dapat dipakai untuk validasi.</div>';
+      const canRetry=pageNo>0&&['PAGE_OCR_FAILED','OCR_FAILED','PAGE_BLANK'].includes(String(p.page_status||''));
+      const rowHtml=rows.length?`<div class="table-wrap"><table class="friendly-table"><thead><tr>
+        <th>Baris</th><th>Tanggal</th><th>Uraian kandidat</th><th>Penerimaan</th><th>Pengeluaran</th><th>Saldo</th><th>Status / Koreksi</th>
+      </tr></thead><tbody>${rows.map(x=>{
+        const key=String(x.row_key||'');
+        return `<tr>
+          <td>${esc(key)}</td><td>${esc(x.tanggal_transaksi||'-')}</td>
+          <td>${esc(x.description_candidate||x.raw_text||'-')}</td>
+          <td>${x.penerimaan==null?'Belum terbaca':fmtRupiah(x.penerimaan)}</td>
+          <td>${x.pengeluaran==null?'Belum terbaca':fmtRupiah(x.pengeluaran)}</td>
+          <td>${x.saldo==null?'Belum terbaca':fmtRupiah(x.saldo)}</td>
+          <td><span>${esc(x.extraction_status||'NEEDS_REVIEW')}</span>
+            <details><summary>Koreksi petugas</summary>
+              <div class="field"><label>Kolom</label><select id="qa35Field_${esc(key)}">
+                <option value="penerimaan">Penerimaan</option><option value="pengeluaran">Pengeluaran</option>
+                <option value="saldo">Saldo</option><option value="tanggal_transaksi">Tanggal</option>
+                <option value="description_candidate">Uraian</option>
+              </select></div>
+              <div class="field"><label>Nilai koreksi</label><input id="qa35Value_${esc(key)}" maxlength="1000" placeholder="Nilai sesuai PDF asli"></div>
+              <div class="field"><label>Alasan koreksi</label><input id="qa35Reason_${esc(key)}" maxlength="1000" placeholder="Alasan wajib diisi"></div>
+              <button class="btn btn-light btn-sm" type="button"
+                onclick="saveBkuOcrRowCorrection('${esc(jobId)}','${esc(p.page_job_id)}','${esc(key)}')">Simpan koreksi</button>
+            </details>
+          </td>
+        </tr>`;
+      }).join('')}</tbody></table></div>`:'<p class="muted">Tidak ada kandidat transaksi pada halaman ini. Pastikan klasifikasi halaman sesuai dengan PDF asli.</p>';
+      return `<section class="panel" style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+          <h3>Halaman ${pageNo||'Tidak terpetakan'}</h3>
+          <div>${badge(p.page_status||'UNKNOWN',p.page_status==='OCR_COMPLETED'?'success':'warning')} ${badge(pageType,'info')}</div>
+        </div>
+        <p class="muted">Review: ${esc(review)} · ${rows.length} kandidat baris · Percobaan OCR: ${Number(p.attempt_count)||1}</p>
+        <p><a href="${esc(p.source_page_url||source.view_url||'#')}" target="_blank" rel="noopener">Buka halaman sumber PDF</a></p>
+        ${canRetry?`<button class="btn btn-light btn-sm" type="button" onclick="runQa35BkuPageOcr('${esc(jobId)}',${pageNo},false)">Ulangi OCR halaman ini</button>`:''}
+        ${rowHtml}
+        <details><summary>Lihat teks OCR mentah (${Number(p.result_chars||String(p.text||'').length)} karakter)</summary>
+          <pre style="white-space:pre-wrap;max-height:320px;overflow:auto">${esc(p.text||'')}</pre>
+        </details>
+        ${pageAction}
+      </section>`;
     }).join('');
-    const monthHtml=(validation.monthly||[]).map(m=>`<tr><td>${esc(m.month_key)}</td><td>${m.transaction_candidates}</td><td>${fmtRupiah(m.transaction_penerimaan||0)}</td><td>${fmtRupiah(m.transaction_pengeluaran||0)}</td><td>${m.valid?'Lolos':'Perlu pemeriksaan'}</td><td>${esc((m.errors||[]).join(' | '))}</td></tr>`).join('');
-    box.innerHTML=`<div class="panel" style="margin-top:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3>Kasus OCR ${esc(jobId)}</h3><p class="muted">${esc(r.source?.file_name||'PDF BKU')} · NPSN ${esc(r.source?.npsn||'')} · ${esc(r.source?.id_periode||'')}</p></div><a class="btn btn-light btn-sm" target="_blank" rel="noopener" href="${esc(r.source?.view_url||'#')}">Buka PDF asli</a></div>
-      <div class="message ${validation.valid?'ok':'warn'}">Validasi kandidat: ${validation.valid?'Lolos pemeriksaan matematis awal':'Belum lolos / perlu review'} · ${validation.total_transaction_candidates||0} kandidat transaksi. Validasi ini belum merupakan penetapan BKU.</div>
-      <div class="table-wrap"><table><thead><tr><th>Bulan</th><th>Kandidat</th><th>Penerimaan</th><th>Pengeluaran</th><th>Status</th><th>Catatan</th></tr></thead><tbody>${monthHtml||'<tr><td colspan="6">Belum ada hasil rekonsiliasi.</td></tr>'}</tbody></table></div>
-      ${pageHtml}
-      <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn btn-primary" type="button" onclick="revalidateBkuOcrJob('${esc(jobId)}')">Jalankan validasi ulang</button></div>
-      <div class="message info" style="margin-top:12px">Data di atas masih staging. Pemeriksaan halaman tidak mengubah transaksi SPJ atau BKU kanonik.</div></div>`;
+    const monthHtml=(validation.monthly||[]).map(m=>`<tr><td>${esc(m.month_key)}</td><td>${Number(m.transaction_candidates)||0}</td>
+      <td>${fmtRupiah(m.transaction_penerimaan||0)}</td><td>${fmtRupiah(m.transaction_pengeluaran||0)}</td>
+      <td>${m.valid?'Lolos':'Perlu pemeriksaan'}</td><td>${esc((m.errors||[]).join(' | '))}</td></tr>`).join('');
+    const statusMsg=missing.length
+      ?`Halaman belum tersimpan: ${missing.join(', ')}. OCR belum lengkap.`
+      :`Halaman tersimpan ${processed}/${pageCount}. Semua halaman perlu diperiksa sebelum validasi ulang.`;
+    box.innerHTML=`<div class="panel" style="margin-top:16px">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
+        <div><h3>Kasus OCR ${esc(jobId)}</h3><p class="muted">${esc(source.file_name||'PDF BKU')} · NPSN ${esc(source.npsn||'')} · ${esc(source.id_periode||'')}</p>
+          <p class="muted">Job: ${esc(job.job_status||'-')} · Struktur: ${esc(job.structured_status||'-')} · Validasi: ${esc(job.validation_status||'-')}</p></div>
+        <a class="btn btn-light btn-sm" target="_blank" rel="noopener" href="${esc(source.view_url||'#')}">Buka PDF asli</a>
+      </div>
+      <div class="message ${validation.valid?'ok':'warn'}">
+        ${validation.valid?'Validasi matematis awal lolos.':'Validasi belum lolos / masih memerlukan review.'}
+        ${Number(validation.total_transaction_candidates)||0} kandidat transaksi. Ini bukan penetapan BKU.
+      </div>
+      <div class="message info">${esc(statusMsg)}</div>
+      <div class="table-wrap"><table class="friendly-table"><thead><tr><th>Bulan</th><th>Kandidat</th><th>Penerimaan</th><th>Pengeluaran</th><th>Status</th><th>Catatan</th></tr></thead>
+        <tbody>${monthHtml||'<tr><td colspan="6">Belum ada hasil rekonsiliasi.</td></tr>'}</tbody></table></div>
+      ${pageHtml||'<div class="message warn">Belum ada hasil OCR per halaman.</div>'}
+      <div class="form-actions" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px">
+        <button class="btn btn-primary" type="button" onclick="revalidateBkuOcrJob('${esc(jobId)}')" ${missing.length?'disabled':''}>Validasi ulang setelah semua halaman direview</button>
+        <button class="btn btn-light" type="button" onclick="runQa35BkuPageOcr('${esc(jobId)}',0,true)">Proses ulang OCR seluruh halaman</button>
+      </div>
+      <div class="message info" style="margin-top:12px">Seluruh hasil dan koreksi tetap berada di staging. Tidak ada perubahan pada transaksi SPJ atau BKU kanonik.</div>
+    </div>`;
   }catch(e){box.innerHTML=msg(errorText(e),'error');}
 };
+
+// QA35: render only the original PDF in the authorized reviewer browser.
+// PDF.js page count is authoritative for this client rendering pass; backend
+// independently checks PDF bytes when it can identify page objects.
+window.runQa35BkuPageOcr=async function(jobId,pageNo,fullRebuild){
+  const box=$('#bkuOcrReviewCaseBody');
+  if(!jobId)return;
+  const rebuild=!!fullRebuild;
+  const requestedPage=Number(pageNo);
+  if(rebuild&&!confirm('Bangun ulang OCR seluruh halaman dari PDF asli? Hasil OCR lama akan ditandai superseded. Jika sudah ada riwayat review/koreksi, server menolak proses ini. BKU kanonik tidak berubah.'))return;
+  if(!rebuild&&(!Number.isInteger(requestedPage)||requestedPage<1||!confirm('Ulangi OCR halaman '+requestedPage+' dari PDF asli? Hasil tetap berada di staging.')))return;
+
+  const epochAtStart=__sensitiveDataEpoch;
+  const sessionTokenAtStart=String(state.token||'');
+  let pdf=null;
+  try{
+    if(box)box.innerHTML=loading('Memeriksa dokumen sumber...');
+    const r=await api('getQa35BkuStructuredCase',{jobId:jobId});
+    const src=r.source||{},job=r.job||{};
+    const sourceFileId=String(src.file_id||job.file_id||'').trim();
+    if(!sourceFileId||!src.id_periode||!src.npsn)throw new Error('Metadata sumber tidak lengkap. Backend harus mengirim file_id, id_periode, dan NPSN.');
+
+    pdf=await getProtectedPdfDocument_(
+      {file_id:sourceFileId,nama_file:src.file_name||'BKU.pdf',mimeType:'application/pdf'},
+      {period:src.id_periode,npsn:src.npsn}
+    );
+    assertSensitiveSessionCurrent_(epochAtStart,sessionTokenAtStart);
+    const actualCount=Number(pdf&&pdf.numPages)||0;
+    if(!Number.isInteger(actualCount)||actualCount<1||actualCount>100)throw new Error('Jumlah halaman PDF aktual tidak valid (batas sistem 100 halaman).');
+
+    let effectiveCount;
+    if(rebuild){
+      if(box)box.innerHTML=loading('Menyiapkan staging untuk '+actualCount+' halaman...');
+      const prep=await api('prepareQa35BkuPageOcr',{data:{job_id:jobId,page_count:actualCount}});
+      if(!prep||!prep.success)throw new Error('Backend tidak mengonfirmasi persiapan OCR.');
+      effectiveCount=actualCount;
+    }else{
+      effectiveCount=Number(job.source_page_count)||0;
+      if(!effectiveCount)throw new Error('Job belum disiapkan. Jalankan proses ulang OCR seluruh halaman terlebih dahulu.');
+      if(actualCount!==effectiveCount)throw new Error('Jumlah halaman PDF ('+actualCount+') berbeda dari jumlah halaman job ('+effectiveCount+').');
+    }
+    const targets=rebuild?Array.from({length:effectiveCount},(_,i)=>i+1):[requestedPage];
+    if(targets.some(n=>!Number.isInteger(n)||n<1||n>effectiveCount))throw new Error('Target halaman berada di luar rentang PDF.');
+
+    let completed=0;
+    const failed=[];
+    for(const no of targets){
+      assertSensitiveSessionCurrent_(epochAtStart,sessionTokenAtStart);
+      if(box)box.innerHTML=loading('Merender halaman '+no+' dari '+targets.length+'...');
+      const page=await pdf.getPage(no);
+      const base=page.getViewport({scale:1});
+      const scale=Math.min(1.45,1200/Math.max(1,base.width));
+      const viewport=page.getViewport({scale:scale});
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+      const context=canvas.getContext('2d',{alpha:false});
+      if(!context)throw new Error('Canvas OCR tidak dapat dibuat.');
+      context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
+      try{
+        await page.render({canvasContext:context,viewport:viewport}).promise;
+        let imageBase64=await _canvasToBase64Jpeg_(canvas,.62);
+        if(imageBase64.length>1800000){
+          imageBase64=await _canvasToBase64Jpeg_(canvas,.48);
+        }
+        if(imageBase64.length>1800000)throw new Error('Gambar halaman masih terlalu besar setelah kompresi. Turunkan resolusi render.');
+        canvas.width=1;canvas.height=1;
+        const action=rebuild?'processQa35BkuPageImage':'retryQa35BkuPageOcr';
+        await api(action,{data:{job_id:jobId,page_no:no,page_count:effectiveCount,image_base64:imageBase64,mime_type:'image/jpeg'}});
+        completed++;
+      }catch(pageError){
+        canvas.width=1;canvas.height=1;
+        failed.push({page:no,error:errorText(pageError)});
+      }
+      const done=completed+failed.length;
+      if(box)box.innerHTML=loading('OCR diproses '+done+'/'+targets.length+' halaman · '+Math.round(done/targets.length*100)+'%');
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    assertSensitiveSessionCurrent_(epochAtStart,sessionTokenAtStart);
+    toast('OCR selesai: '+completed+' berhasil, '+failed.length+' gagal. Semua hasil tetap staging.',failed.length?'warning':'ok',8000);
+    await window.openBkuOcrReviewCase(jobId);
+    await loadBkuOcrReviewQueue();
+    if(failed.length){
+      const detail=failed.map(x=>'Halaman '+x.page+': '+x.error).join('\n');
+      console.warn('[QA35_PAGE_OCR_FAILURES]',detail);
+      const current=$('#bkuOcrReviewCaseBody');
+      if(current)current.insertAdjacentHTML('afterbegin',msg(esc(detail).replace(/\n/g,'<br>'),'warning'));
+    }
+  }catch(e){
+    if(box)box.innerHTML=msg(errorText(e),'error');else toast(errorText(e),'error');
+  }finally{
+    // PDF.js loading task/document cleanup is best-effort and never masks the OCR result.
+    try{if(pdf&&typeof pdf.destroy==='function')await pdf.destroy();}catch(_){}
+  }
+};
+
 window.revalidateBkuOcrJob=async function(jobId){
-  if(!confirm('Jalankan ulang validasi seluruh halaman dan saldo? Hasil tetap tidak akan mengubah BKU kanonik.'))return;
+  if(!confirm('Validasi ulang hanya setelah SEMUA halaman, termasuk cover/halaman kosong, diperiksa dan diterima. Hasil tetap staging dan tidak mengubah BKU kanonik. Lanjutkan?'))return;
   try{
     const r=await api('revalidateQa35BkuOcrJob',{jobId:jobId});
-    toast(r.message||'Validasi ulang selesai.','ok');
+    toast(r.message||'Validasi ulang selesai.',r.validation_status==='PASS'?'ok':'warning',8000);
     await openBkuOcrReviewCase(jobId);
     await loadBkuOcrReviewQueue();
   }catch(e){toast(errorText(e),'error');}
 };
 window.saveBkuOcrRowCorrection=async function(jobId,pageJobId,rowKey){
-  const field=$(`#qa35Field_${rowKey}`)?.value||'';
-  const value=$(`#qa35Value_${rowKey}`)?.value||'';
-  const reason=$(`#qa35Reason_${rowKey}`)?.value||'';
-  if(!value.trim()||!reason.trim()){toast('Nilai dan alasan koreksi wajib diisi.','warning');return;}
+  const field=$(`#qa35Field_${CSS.escape(rowKey)}`)?.value||'';
+  const value=$(`#qa35Value_${CSS.escape(rowKey)}`)?.value||'';
+  const reason=$(`#qa35Reason_${CSS.escape(rowKey)}`)?.value||'';
+  if(!field||!value.trim()||!reason.trim()){toast('Kolom, nilai, dan alasan koreksi wajib diisi.','warning');return;}
   try{
-    await api('saveQa35BkuRowCorrection',{data:{job_id:jobId,page_job_id:pageJobId,row_key:rowKey,field:field,corrected_value:value,reason:reason}});
-    toast('Koreksi staging tersimpan dan tercatat dalam audit trail. BKU kanonik tidak berubah.','ok');
+    const r=await api('saveQa35BkuRowCorrection',{data:{job_id:jobId,page_job_id:pageJobId,row_key:rowKey,field:field,corrected_value:value,reason:reason}});
+    toast(r.message||'Koreksi staging tersimpan.','ok',7000);
     await openBkuOcrReviewCase(jobId);
+    await loadBkuOcrReviewQueue();
   }catch(e){toast(errorText(e),'error');}
 };
 window.saveBkuOcrPageReview=async function(jobId,pageJobId,pageNo){
   const decision=$(`#qa35Decision_${pageNo}`)?.value||'';
   const note=$(`#qa35Note_${pageNo}`)?.value||'';
+  if(!decision){toast('Pilih keputusan halaman terlebih dahulu.','warning');return;}
   if(!note.trim()){toast('Catatan pemeriksaan wajib diisi.','warning');return;}
   try{
-    await api('saveQa35BkuPageReview',{data:{job_id:jobId,page_job_id:pageJobId,page_no:pageNo,decision:decision,note:note}});
-    toast('Pemeriksaan halaman tersimpan dalam audit trail. BKU kanonik tidak berubah.','ok');
+    const r=await api('saveQa35BkuPageReview',{data:{job_id:jobId,page_job_id:pageJobId,page_no:pageNo,decision:decision,note:note}});
+    toast(r.message||'Pemeriksaan halaman tersimpan.','ok',7000);
     await openBkuOcrReviewCase(jobId);
     await loadBkuOcrReviewQueue();
   }catch(e){toast(errorText(e),'error');}
@@ -4017,16 +4098,23 @@ async function ensureMasters(){
 }
 
 let cachedPeriodeList = [];
+let cachedPeriodeConfig = null;
 let isPeriodeFetching_ = false;
 
 async function ensurePeriodeMaster(force = false) {
-  // Jika list periode sudah ada dan tidak dipaksa (force), kembalikan langsung dari memori
-  if(!force && cachedPeriodeList && cachedPeriodeList.length > 0) {
+  // Master periode dan metadata frekuensi/tahun/aktif harus berasal dari
+  // satu respons backend agar tidak mencampur periode semester dan bulanan.
+  if(!force && cachedPeriodeConfig && cachedPeriodeList && cachedPeriodeList.length > 0) {
     return cachedPeriodeList;
   }
-  
   const res = await safeApi('getPeriodeSPJ', {}, null);
   cachedPeriodeList = Array.isArray(res?.data) ? res.data : [];
+  cachedPeriodeConfig = {
+    frekuensi: String(res?.frekuensi || '').toUpperCase(),
+    tahun: Number(res?.tahun || 0),
+    periode_aktif: String(res?.periode_aktif || '')
+  };
+  window._periodeMasterConfig = cachedPeriodeConfig;
   return cachedPeriodeList;
 }
 
@@ -8832,8 +8920,9 @@ window.initDinasMassOcrPanel = async function(){
     state.selectedPeriode=period;
   }
   if(!period){
-    const detail=$('#massOcrDetail');
-    if(detail)detail.textContent='Pilih periode pada filter Monitoring untuk melihat status OCR.';
+    const summary=$('#massOcrSummary'),detail=$('#massOcrDetail');
+    if(summary)summary.textContent='Periode aktif belum ditetapkan';
+    if(detail)detail.textContent='Tetapkan periode aktif yang sesuai pada menu Periodisasi & Standar. OCR belum dijalankan.';
     return;
   }
   await refreshDinasMassOcrStatus();
@@ -12906,26 +12995,32 @@ async function renderMonitoringGlobalView(mode) {
      <div class="panel" id="globalMonContent">${loading('Memuat data monitoring...')}</div>`;
 
   try {
-    // Kedua sumber ini independen: ambil bersamaan agar halaman tidak menunggu
-    // round-trip periode selesai sebelum meminta konfigurasi periode aktif.
-    const [periods, periodConfig] = await Promise.all([
-      ensurePeriodeMaster(),
-      safeApi('getFrekuensiPenilaianSPJ', {}, {})
-    ]);
+    // Ambil daftar + konfigurasi dari satu endpoint. Filter wajib mengikuti
+    // frekuensi dan tahun yang ditetapkan DINAS, bukan state periode lama.
+    const periods = await ensurePeriodeMaster(true);
+    const periodConfig = window._periodeMasterConfig || {};
     const select = $('#monitoringPeriodSelect');
-    let available = Array.isArray(periods) ? periods : [];
-    const cfgActive=(periodConfig && periodConfig.periode_aktif) || '';
-    if(cfgActive)available=available.filter(x=>String(x.id_periode)===String(cfgActive));
+    const configuredFrequency = String(periodConfig.frekuensi || '').toUpperCase();
+    const configuredYear = Number(periodConfig.tahun || 0);
+    const activeId = String(periodConfig.periode_aktif || '');
+    const matchingPeriods = (Array.isArray(periods) ? periods : []).filter(x =>
+      Number(x.tahun) === configuredYear &&
+      String(x.frekuensi || '').toUpperCase() === configuredFrequency
+    );
+    const activePeriod = matchingPeriods.find(x => String(x.id_periode) === activeId) || null;
+    // Hanya periode aktif yang valid pada frekuensi/tahun berjalan yang boleh
+    // menjadi konteks Monitoring. Pointer aktif lama tidak boleh lolos filter.
+    const available = activePeriod ? [activePeriod] : [];
     if(select){
-      select.innerHTML = available.map(x=>`<option value="${esc(x.id_periode)}">${esc(x.nama_periode||x.id_periode)}${x.tahun?' · '+esc(x.tahun):''}${cfgActive?' · Aktif':''}</option>`).join('');
-      if(!available.length) select.innerHTML = '<option value="">Belum ada periode</option>';
+      select.innerHTML = activePeriod
+        ? `<option value="${esc(activePeriod.id_periode)}">${esc(activePeriod.nama_periode||activePeriod.id_periode)} · Aktif</option>`
+        : `<option value="">Periode aktif ${esc(configuredFrequency||'belum dikonfigurasi')} ${esc(configuredYear||'')} belum ditetapkan</option>`;
     }
     // Base monitoring is period-scoped; do not reuse rows from another period.
     window._cachedGlobalMon = window._cachedGlobalMonGlobal || [];
 
-    let period = String(state.selectedPeriode || (available[0] && available[0].id_periode) || '');
-    if(period && !available.some(x=>String(x.id_periode)===period)) period=String((available[0]||{}).id_periode||'');
-    if(period) state.selectedPeriode=period;
+    const period = activePeriod ? String(activePeriod.id_periode) : '';
+    state.selectedPeriode = period;
     if(select) select.value=period;
 
     if(period){
@@ -12933,7 +13028,14 @@ async function renderMonitoringGlobalView(mode) {
     }else{
       window._monitoringReadinessByNpsn = {};
       window._monitoringReadinessPeriod = '';
+      window._cachedGlobalMon = [];
       renderGlobalMonTable(window._cachedGlobalMon);
+      const contentBox = $('#globalMonContent');
+      if(contentBox) contentBox.innerHTML = msg(
+        activeId
+          ? 'Periode aktif sebelumnya tidak sesuai dengan frekuensi/tahun yang sekarang. Buka menu Periodisasi & Standar, pilih periode semester yang benar, lalu klik Tetapkan Periode Aktif.'
+          : 'Periode semester sudah tersedia, tetapi belum ada periode aktif yang ditetapkan. Buka menu Periodisasi & Standar, pilih Semester 1 atau Semester 2, lalu klik Tetapkan Periode Aktif.'
+      );
     }
     // Panel OCR bersifat tambahan; jangan menahan render monitoring utama.
     if(isDinas() && !pengawasMonitoringView){
