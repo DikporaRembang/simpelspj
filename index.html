@@ -2193,6 +2193,38 @@ body[data-role] .content .spj-simple-details pre{white-space:pre-wrap;max-height
 .spj-upload-progress progress{height:9px}
 </style>
 
+
+<style id="simpelSpjProductionEnhancements">
+#loginConfirmDialog{width:min(430px,calc(100vw - 32px));border:0;border-radius:20px;padding:0;box-shadow:0 24px 80px rgba(12,28,45,.28);color:var(--text,#17212b)}
+#loginConfirmDialog::backdrop{background:rgba(8,22,36,.58);backdrop-filter:blur(3px)}
+.login-confirm-card{padding:24px;background:#fff;border-radius:20px}
+.login-confirm-icon{width:46px;height:46px;display:grid;place-items:center;border-radius:14px;background:#edf5f1;color:#176344;font-size:1.35rem;margin-bottom:14px}
+.login-confirm-card h3{margin:0 0 8px;color:#102a43;font-size:1.12rem}
+.login-confirm-card p{margin:0;color:#607080;font-size:.88rem;line-height:1.55}
+.login-confirm-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:22px}
+.login-confirm-actions button{min-height:42px;padding:9px 16px;border-radius:11px;font-weight:800}
+.audit-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.audit-kpi{background:#fff;border:1px solid var(--border,#dde7e3);border-radius:15px;padding:15px;min-width:0}
+.audit-kpi strong{display:block;font-size:1.45rem;line-height:1.2;color:#102a43}
+.audit-kpi span{display:block;color:var(--muted,#667788);font-size:.75rem;margin-top:5px}
+.audit-filter-row{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.audit-filter-row .field{flex:1 1 150px;margin:0}
+.audit-table-wrap{overflow:auto;border:1px solid var(--border,#dde7e3);border-radius:14px;background:#fff}
+.audit-table{width:100%;border-collapse:collapse;min-width:920px;font-size:.8rem}
+.audit-table th,.audit-table td{padding:10px 12px;border-bottom:1px solid #edf0f2;text-align:left;vertical-align:top}
+.audit-table th{background:#f5f8f7;color:#405466;font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;position:sticky;top:0;z-index:1}
+.audit-table tr:last-child td{border-bottom:0}
+.audit-table .muted{font-size:.72rem}
+.audit-modal{position:fixed;inset:0;z-index:10050;background:rgba(8,22,36,.62);display:grid;place-items:center;padding:18px}
+.audit-modal-card{width:min(920px,96vw);max-height:88vh;overflow:auto;background:#fff;border-radius:18px;padding:20px;box-shadow:0 24px 80px rgba(12,28,45,.28)}
+.audit-ocr-text{white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f9fa;border:1px solid #e1e8ed;border-radius:12px;padding:14px;max-height:55vh;overflow:auto;font: .78rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+.audit-modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.audit-modal-head h3{margin:0;color:#102a43}
+.f1-ocr-source-note{margin:8px 0;padding:9px 11px;border-radius:10px;background:#eef6f2;color:#245b44;font-size:.75rem}
+@media(max-width:900px){.audit-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.audit-kpi-grid{grid-template-columns:1fr 1fr}.audit-kpi{padding:12px}.audit-kpi strong{font-size:1.2rem}.login-confirm-actions{flex-direction:column-reverse}.login-confirm-actions button{width:100%}}
+</style>
+
 </head>
 <body>
 
@@ -2206,7 +2238,7 @@ body[data-role] .content .spj-simple-details pre{white-space:pre-wrap;max-height
 
 const V10_VERSION = 'SIMPEL-SPJ-RELEASE-1.0-CANDIDATE';
 
-const FRONTEND_BUILD_ID = 'SIMPEL_SPJ_QA38_4_3_DASHBOARD_INTEGRATION';
+const FRONTEND_BUILD_ID = 'SIMPEL_SPJ_QA38_5_52_PRODUCTION_ENHANCEMENTS';
   const API_URL = 'https://script.google.com/macros/s/AKfycbyWvJXKr1QZ1zwbeJDoULTUihycj1771SsDlGFy8jnuF4i3DsEbHXlcJU48VDAg17fqDA/exec';
 
 
@@ -2216,6 +2248,7 @@ window.ROLE_MENUS = {
     { id:'home', label:'Dashboard' },
     { id:'monitoringGlobal', label:'Monitoring Sekolah' },
     { id:'monitoringPengawas', label:'Monitoring Pengawas' },
+    { id:'auditKeterbacaanDokumen', label:'Audit Keterbacaan Dokumen' },
     { group:'PEMERIKSAAN & PENILAIAN', items:[
       { id:'penilaianFase1', label:'Persetujuan Fase 1' },
       { id:'rekonsiliasi', label:'Rekonsiliasi' },
@@ -2700,6 +2733,18 @@ function authView(notice=''){
             <button class="v219-auth-submit" type="submit">Masuk SIMPEL SPJ</button>
           </form>
 
+          <dialog id="loginConfirmDialog" aria-labelledby="loginConfirmTitle" aria-describedby="loginConfirmText">
+            <div class="login-confirm-card">
+              <div class="login-confirm-icon" aria-hidden="true">🔐</div>
+              <h3 id="loginConfirmTitle">Konfirmasi Login</h3>
+              <p id="loginConfirmText">Pastikan username dan kata sandi sudah benar. Lanjutkan proses masuk ke SIMPEL SPJ?</p>
+              <div class="login-confirm-actions">
+                <button type="button" class="btn btn-light" onclick="cancelLoginConfirmation()">Batal</button>
+                <button type="button" class="btn btn-primary" id="loginConfirmContinue" onclick="confirmLoginSubmission()">Lanjutkan</button>
+              </div>
+            </div>
+          </dialog>
+
           <div class="v219-role-row" aria-label="Jenis pengguna">
             <div class="v219-role dinas"><span>🏛️</span><b>DINAS</b></div>
             <div class="v219-role pengawas"><span>🔎</span><b>PENGAWAS</b></div>
@@ -2712,6 +2757,11 @@ function authView(notice=''){
         </div>
       </section>
     </main>`;
+  const loginDialog=document.getElementById('loginConfirmDialog');
+  if(loginDialog)loginDialog.addEventListener('cancel',function(event){
+    event.preventDefault();
+    window.cancelLoginConfirmation();
+  });
 }
 
 
@@ -2775,15 +2825,49 @@ document.addEventListener('click',function(e){
 });
 initSecureCaptcha();
 
-async function doLogin(e){
-  e.preventDefault();
-  if($('#captchaInput').value !== 'verified' || !state.loginChallengeQA25){
+let loginConfirmationPendingQA52_=false;
+let loginSubmittingQA52_=false;
+
+function doLogin(e){
+  if(e)e.preventDefault();
+  if(loginSubmittingQA52_||loginConfirmationPendingQA52_)return;
+  if($('#captchaInput')?.value!=='verified'||!state.loginChallengeQA25){
     $('#authMsg').innerHTML=msg('Lakukan verifikasi keamanan terlebih dahulu.');
     $('#captchaInput').value='';
     document.getElementById('secureCaptchaLogo')?.focus();
     return;
   }
+  loginConfirmationPendingQA52_=true;
+  const dialog=document.getElementById('loginConfirmDialog');
+  if(dialog&&typeof dialog.showModal==='function')dialog.showModal();
+  else if(dialog){dialog.setAttribute('open','');dialog.style.display='block';}
+  document.getElementById('loginConfirmContinue')?.focus();
+}
+
+window.cancelLoginConfirmation=function(){
+  if(loginSubmittingQA52_)return;
+  loginConfirmationPendingQA52_=false;
+  const dialog=document.getElementById('loginConfirmDialog');
+  if(dialog?.open&&typeof dialog.close==='function')dialog.close();
+  else if(dialog){dialog.removeAttribute('open');dialog.style.display='';}
+};
+
+window.confirmLoginSubmission=async function(){
+  if(loginSubmittingQA52_||!loginConfirmationPendingQA52_)return;
+  loginConfirmationPendingQA52_=false;
+  loginSubmittingQA52_=true;
+  const dialog=document.getElementById('loginConfirmDialog');
+  if(dialog?.open&&typeof dialog.close==='function')dialog.close();
+  else if(dialog){dialog.removeAttribute('open');dialog.style.display='';}
+  const form=document.getElementById('loginForm');
+  const submitButton=form?.querySelector('button[type="submit"]');
+  const originalText=submitButton?.textContent||'Masuk SIMPEL SPJ';
+  if(submitButton){submitButton.disabled=true;submitButton.textContent='Memproses login...';submitButton.setAttribute('aria-busy','true');}
+  const continueButton=document.getElementById('loginConfirmContinue');
+  if(continueButton)continueButton.disabled=true;
   try{
+    if($('#captchaInput')?.value!=='verified'||!state.loginChallengeQA25)
+      throw new Error('Verifikasi keamanan tidak tersedia atau telah kedaluwarsa. Silakan verifikasi kembali.');
     const proof=state.loginChallengeQA25;
     state.loginChallengeQA25=null;
     $('#captchaInput').value='';
@@ -2800,15 +2884,30 @@ async function doLogin(e){
     }
     sessionStorage.setItem('simpel_token',state.token);
 
-    // Tampilkan layar Selamat Datang TERLEBIH DAHULU sebagai lapisan penuh.
-    // Halaman login tetap tertutup di bawahnya sehingga tidak pernah terlihat
-    // kembali. Dashboard dibangun di belakang layar selama animasi berlangsung.
+    // Tampilkan layar Selamat Datang terlebih dahulu; dashboard disiapkan di belakangnya.
     const welcomePromise = showWelcomeAnimation();
     await startApp();
     startSessionHeartbeat();
     await welcomePromise;
-  }catch(err){$('#authMsg').innerHTML=msg(errorText(err));}
-}
+  }catch(err){
+    $('#authMsg').innerHTML=msg(errorText(err));
+    state.loginChallengeQA25=null;
+    if($('#captchaInput'))$('#captchaInput').value='';
+    const captchaStatus=document.getElementById('secureCaptchaStatus');
+    const captchaAction=document.querySelector('#secureCaptchaLogo .secure-check-action');
+    const captchaButton=document.getElementById('secureCaptchaLogo');
+    if(captchaStatus)captchaStatus.textContent='Verifikasi ulang sebelum mencoba masuk';
+    if(captchaAction)captchaAction.textContent='Verifikasi';
+    captchaButton?.classList.remove('checked');
+    captchaButton?.setAttribute('aria-pressed','false');
+  }finally{
+    loginSubmittingQA52_=false;
+    if(submitButton&&document.body.classList.contains('v219-auth-body')){
+      submitButton.disabled=false;submitButton.textContent=originalText;submitButton.removeAttribute('aria-busy');
+    }
+    if(continueButton)continueButton.disabled=false;
+  }
+};
 
 window.showRegisterView = function(e) {
   if(e) e.preventDefault();
@@ -3609,6 +3708,7 @@ async function renderViewSafely(view){
     pesan: pesanView,
     monitoringGlobal: renderMonitoringGlobalView,
     monitoringPengawas: () => renderMonitoringGlobalView('pengawas'),
+    auditKeterbacaanDokumen: auditKeterbacaanDokumenView,
     penilaianFase1: penilaianFase1View,
     rekonsiliasi: rekonsiliasiView,
     penilaianFase2: penilaianFase2View,
@@ -11289,8 +11389,8 @@ function f1ComponentMetricsClientRc2_(component,decisions,txMap){
 function renderPhase1CockpitRc2_(p,wb){
   const s=wb.summary||{},status=String(wb.phase1_status||p.status_asesmen||'').toUpperCase(),readonly=!!wb.read_only||isDinas();
   const cards=(wb.components||[]).map(c=>{
-    const r=c.review||{},score=r.review_stale?'—':(r.skor_komponen==null?'—':Number(r.skor_komponen).toFixed(2)),doc=c.document?.file_id?'<span class="badge badge-success">PDF ADA</span>':'<span class="badge badge-danger">PDF BELUM</span>';
-    return `<article class="f2-component-card"><div class="f2-component-top"><div><small>KOMPONEN ${String(c.no).padStart(2,'0')} • BOBOT ${fmtNum(c.bobot)}</small><h4>${esc(c.nama)}</h4></div>${f1StatusBadgeRc2_(r.status)}</div><p>${esc(c.subtitle||'')}</p><div style="margin-top:8px">${doc} <span class="badge badge-info">${fmtNum(c.transaction_count||0)} baris acuan</span></div><div class="f2-score">${score}<small style="font-size:.72rem;font-weight:700"> / 4</small></div><div class="toolbar" style="margin-top:9px"><button class="btn ${String(r.status||'')==='SELESAI'&&!r.review_stale?'btn-light':'btn-primary'} btn-sm" onclick="openPhase1ComponentRc2(${c.no})">${readonly?'Review':(r.review_stale?'Ulangi Review':(String(r.status||'')==='SELESAI'?'Review':'Periksa'))} →</button></div></article>`;
+    const r=c.review||{},score=r.review_stale?'—':(r.skor_komponen==null?'—':Number(r.skor_komponen).toFixed(2)),doc=c.document?.file_id?'<span class="badge badge-success">PDF ADA</span>':'<span class="badge badge-danger">PDF BELUM</span>',ocr=c.ocr_reference||{},ocrBadge=ocr.status==='OCR_STORED'&&ocr.characters>0?'<span class="badge badge-success">OCR TERSIMPAN</span>':(ocr.status==='QUEUED'||ocr.status==='PROCESSING'?'<span class="badge badge-warning">OCR DIPROSES</span>':'<span class="badge badge-secondary">OCR TIDAK TERSEDIA</span>');
+    return `<article class="f2-component-card"><div class="f2-component-top"><div><small>KOMPONEN ${String(c.no).padStart(2,'0')} • BOBOT ${fmtNum(c.bobot)}</small><h4>${esc(c.nama)}</h4></div>${f1StatusBadgeRc2_(r.status)}</div><p>${esc(c.subtitle||'')}</p><div style="margin-top:8px">${doc} ${ocrBadge} <span class="badge badge-info">${fmtNum(c.transaction_count||0)} baris acuan</span></div><div class="f2-score">${score}<small style="font-size:.72rem;font-weight:700"> / 4</small></div><div class="toolbar" style="margin-top:9px"><button class="btn ${String(r.status||'')==='SELESAI'&&!r.review_stale?'btn-light':'btn-primary'} btn-sm" onclick="openPhase1ComponentRc2(${c.no})">${readonly?'Review':(r.review_stale?'Ulangi Review':(String(r.status||'')==='SELESAI'?'Review':'Periksa'))} →</button></div></article>`;
   }).join('');
 
   let footer='';
@@ -11313,9 +11413,9 @@ function f1CurrentTransactionsRc2_(){const st=window.__phase1ReviewState||{},c=f
 
 window.openPhase1ComponentRc2=async function(no){
   const st=window.__phase1ReviewState||{},wb=st.workbench||{},c=(wb.components||[]).find(x=>Number(x.no)===Number(no)),host=$('#rc2F1WorkbenchDetail');if(!c||!host)return;
-  st.componentNo=Number(no);st.page=1;st.zoom=1;st.pdf=null;st.pages=[];st.matches=[];st.filter='ALL';st.listPage=1;st.pageSize=Number(st.pageSize)||100;st.decisions=f1DecodeReviewDecisionMapRc2_(c.review);
+  st.componentNo=Number(no);st.page=1;st.zoom=1;st.pdf=null;st.pages=[];st.matches=[];st.savedOcrDocumentText='';st.ocrSourceLabel='';st.filter='ALL';st.listPage=1;st.pageSize=Number(st.pageSize)||100;st.decisions=f1DecodeReviewDecisionMapRc2_(c.review);
   const readonly=!!wb.read_only||isDinas();
-  host.innerHTML=`<div class="f2-workbench"><section class="f2-pdf-pane"><div class="f2-pane-head"><div><b>PDF ${String(c.no).padStart(2,'0')} — ${esc(c.nama)}</b><div class="muted">${esc(c.document?.nama_file||'PDF belum tersedia')}</div></div><div class="toolbar"><button class="btn btn-light btn-sm" onclick="phase1PdfPrevRc2()">←</button><span id="f1PdfPageInfo" class="badge badge-info">1 / ?</span><button class="btn btn-light btn-sm" onclick="phase1PdfNextRc2()">→</button><button class="btn btn-light btn-sm" onclick="phase1PdfZoomRc2(-.1)">−</button><button class="btn btn-light btn-sm" onclick="phase1PdfZoomRc2(.1)">+</button></div></div><div id="f1PdfFrame" class="f2-pdf-frame">${c.document?.file_id?loading('Memuat PDF...'):msg('PDF komponen ini belum tersedia.','warning')}</div></section><aside class="f2-review-pane"><div class="f2-pane-head"><div><b>${readonly?'Hasil Pencocokan Pengawas':'Pencocokan BKU ↔ Bukti'}</b><div class="muted">${esc(c.subtitle||'')}</div></div><button class="btn btn-primary btn-sm" onclick="runPhase1ComponentAnalysisRc2()" ${c.document?.file_id?'':'disabled'}>⚡ Analisis PDF</button></div><div id="f1ReviewContent" class="f2-review-content"></div></aside></div>`;
+  host.innerHTML=`<div class="f2-workbench"><section class="f2-pdf-pane"><div class="f2-pane-head"><div><b>PDF ${String(c.no).padStart(2,'0')} — ${esc(c.nama)}</b><div class="muted">${esc(c.document?.nama_file||'PDF belum tersedia')}</div></div><div class="toolbar"><button class="btn btn-light btn-sm" onclick="phase1PdfPrevRc2()">←</button><span id="f1PdfPageInfo" class="badge badge-info">1 / ?</span><button class="btn btn-light btn-sm" onclick="phase1PdfNextRc2()">→</button><button class="btn btn-light btn-sm" onclick="phase1PdfZoomRc2(-.1)">−</button><button class="btn btn-light btn-sm" onclick="phase1PdfZoomRc2(.1)">+</button></div></div><div id="f1PdfFrame" class="f2-pdf-frame">${c.document?.file_id?loading('Memuat PDF...'):msg('PDF komponen ini belum tersedia.','warning')}</div></section><aside class="f2-review-pane"><div class="f2-pane-head"><div><b>${readonly?'Hasil Pencocokan Pengawas':'Pencocokan BKU ↔ Bukti'}</b><div class="muted">${esc(c.subtitle||'')}</div></div><button class="btn btn-primary btn-sm" onclick="runPhase1ComponentAnalysisRc2()" ${c.document?.file_id?'':'disabled'}>⚡ Baca OCR / Analisis</button></div><div id="f1ReviewContent" class="f2-review-content"></div></aside></div>`;
   renderPhase1ReviewListRc2_();if(c.document?.file_id)await renderPhase1PdfPageRc2(1);
 };
 async function getPhase1PdfDocumentRc2_(component){
@@ -11336,20 +11436,59 @@ window.phase1PdfZoomRc2=async d=>{const st=window.__phase1ReviewState||{};st.zoo
 window.runPhase1ComponentAnalysisRc2=async function(){
   const st=window.__phase1ReviewState||{},c=f1CurrentComponentRc2_();if(!c?.document?.file_id)return;
   const sessionTokenAtStart=String(state.token||''),epochAtStart=__sensitiveDataEpoch;
-  const wbAtStart=st.workbench||{},key=sensitiveDocumentCacheKey_(c.document.file_id,wbAtStart.id_periode,wbAtStart.npsn),cached=window.__phase1OcrCache[key];
-  if(cached?.pages?.length){st.pages=cached.pages;st.matches=_matchTransactionsToOcrPages_(f1CurrentTransactionsRc2_(),st.pages);renderPhase1ReviewListRc2_();toast('Hasil analisis sesi ini digunakan kembali.','ok');return;}
-  const host=$('#f1ReviewContent');if(host)host.innerHTML=loading('Membaca halaman PDF dan menyandingkan dengan BKU...');
+  const wbAtStart=st.workbench||{},ocrRef=c.ocr_reference||{};
+  const key=sensitiveDocumentCacheKey_(c.document.file_id,wbAtStart.id_periode,wbAtStart.npsn)+'|'+String(ocrRef.job_id||'NO_OCR')+'|'+String(ocrRef.updated_at||'');
+  const cached=window.__phase1OcrCache[key];
+  if(cached?.pages?.length||cached?.savedOcrDocumentText){st.pages=cached.pages||[];st.savedOcrDocumentText=cached.savedOcrDocumentText||'';st.matches=_matchTransactionsToOcrPages_(f1CurrentTransactionsRc2_(),st.pages);st.ocrSourceLabel=cached.sourceLabel||'Hasil analisis sesi ini digunakan kembali.';renderPhase1ReviewListRc2_();toast('Hasil analisis sesi ini digunakan kembali.','ok');return;}
+  const host=$('#f1ReviewContent');if(host)host.innerHTML=loading('Memeriksa hasil OCR tersimpan sebelum membaca ulang PDF...');
   try{
+    // Prefer the already-persisted OCR. Backend rechecks active document identity and source fingerprint.
+    const saved=await safeApi('getPhase1ComponentOcrResult',{
+      npsn:wbAtStart.npsn,idPeriode:wbAtStart.id_periode,noKomponen:c.no
+    },{success:true,available:false,reason:'ENDPOINT_UNAVAILABLE',pages:[]});
+    assertSensitiveSessionCurrent_(epochAtStart,sessionTokenAtStart);
+    if(saved?.available&&Array.isArray(saved.pages)&&saved.pages.some(x=>String(x.text||'').trim())){
+      if(saved.route==='BKU_PAGE_AWARE'){
+        const pages=saved.pages.filter(x=>String(x.text||'').trim()).map(x=>({
+          page:Number(x.page)||0,text:String(x.text||''),characters:Number(x.characters)||String(x.text||'').length,
+          source:String(x.source||'SAVED_BKU_PAGE_OCR'),page_reference:x.page_reference===true
+        }));
+        st.pages=pages;st.savedOcrDocumentText='';st.matches=_matchTransactionsToOcrPages_(f1CurrentTransactionsRc2_(),pages);
+        st.ocrSourceLabel='Menggunakan OCR BKU tersimpan per halaman. Sumber dan fingerprint telah diverifikasi oleh server.';
+        window.__phase1OcrCache[key]={pages:pages,savedOcrDocumentText:'',createdAt:Date.now(),sourceLabel:st.ocrSourceLabel};
+        renderPhase1ReviewListRc2_();toast('OCR BKU tersimpan berhasil digunakan. OCR tidak diulang.','ok',5000);return;
+      }
+      // Generic OCR is document-level. Show the saved text, but do not pretend it has page locations.
+      st.savedOcrDocumentText=saved.pages.map(x=>String(x.text||'')).join('\n\n');
+      if(host)host.innerHTML=loading('OCR dokumen tersimpan ditemukan. Membaca text-layer PDF untuk pencocokan yang memiliki nomor halaman...');
+      const pdf=await getPhase1PdfDocumentRc2_(c),pageText=[];
+      for(let no=1;no<=pdf.numPages;no++){
+        const pg=await pdf.getPage(no);let extracted='';
+        try{const tc=await pg.getTextContent({normalizeWhitespace:true,disableCombineTextItems:false});extracted=(tc.items||[]).map(i=>String(i.str||'')).join(' ').replace(/\s+/g,' ').trim();}catch(_){}
+        if(extracted.length>=70)pageText.push({page:no,text:extracted,characters:extracted.length,source:'PDF_TEXT',page_reference:true});
+        if(host&&no%4===0)host.innerHTML=loading(`Memetakan text-layer PDF ${no}/${pdf.numPages}...`);
+        if(no%4===0)await new Promise(r=>setTimeout(r,0));
+      }
+      st.pages=pageText;st.matches=_matchTransactionsToOcrPages_(f1CurrentTransactionsRc2_(),pageText);
+      st.ocrSourceLabel='Menggunakan OCR massal tersimpan untuk membaca isi dokumen. Pencocokan otomatis hanya memakai text-layer PDF yang memiliki nomor halaman; teks OCR massal tidak diberi nomor halaman buatan.';
+      window.__phase1OcrCache[key]={pages:pageText,savedOcrDocumentText:st.savedOcrDocumentText,createdAt:Date.now(),sourceLabel:st.ocrSourceLabel};
+      renderPhase1ReviewListRc2_();toast('OCR tersimpan ditampilkan tanpa mengulang OCR. Pencocokan halaman memakai text-layer yang terverifikasi.','ok',6000);return;
+    }
+
+    // Fallback lama dipertahankan untuk dokumen yang belum memiliki hasil OCR tersimpan.
+    st.savedOcrDocumentText='';
+    if(host)host.innerHTML=loading('Hasil OCR tersimpan belum tersedia. Membaca text-layer PDF dan halaman scan...');
     const pdf=await getPhase1PdfDocumentRc2_(c),pages=[],scanned=[];
     for(let no=1;no<=pdf.numPages;no++){
       const pg=await pdf.getPage(no);let extracted='';try{const tc=await pg.getTextContent({normalizeWhitespace:true,disableCombineTextItems:false});extracted=(tc.items||[]).map(i=>String(i.str||'')).join(' ').replace(/\s+/g,' ').trim();}catch(_){}
-      if(extracted.length>=70)pages.push({page:no,text:extracted,characters:extracted.length,source:'PDF_TEXT'});else scanned.push(no);
-      if(host)host.innerHTML=loading(`Membaca text-layer ${no}/${pdf.numPages} • ${scanned.length} halaman scan`);if(no%4===0)await new Promise(r=>setTimeout(r,0));
+      if(extracted.length>=70)pages.push({page:no,text:extracted,characters:extracted.length,source:'PDF_TEXT',page_reference:true});else scanned.push(no);
+      if(host)host.innerHTML=loading(`Membaca halaman PDF ${no}/${pdf.numPages} • ${scanned.length} halaman scan`);if(no%4===0)await new Promise(r=>setTimeout(r,0));
     }
     let cap={available:false};if(scanned.length)cap=await safeApi('getOcrCapability',{}, {available:false});
-    let done=0;if(cap.available){for(const no of scanned){const pg=await pdf.getPage(no),base=pg.getViewport({scale:1}),target=Math.min(1450,Math.max(1050,base.width*1.5)),vp=pg.getViewport({scale:target/base.width}),canvas=document.createElement('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);await pg.render({canvasContext:ctx,viewport:vp}).promise;const imageBase64=await _canvasToBase64Jpeg_(canvas,.78),wb=st.workbench||{},r=await api('ocrPdfPageImage',{data:{fileId:c.document.file_id,idPeriode:wb.id_periode,npsn:wb.npsn,pageNo:no,imageBase64,mimeType:'image/jpeg'}});pages.push({page:no,text:String(r.text||''),characters:Number(r.characters||0),source:'OCR'});done++;canvas.width=1;canvas.height=1;if(host)host.innerHTML=loading(`OCR halaman scan ${done}/${scanned.length}`);await new Promise(r=>setTimeout(r,0));}}
+    let done=0;if(cap.available){for(const no of scanned){const pg=await pdf.getPage(no),base=pg.getViewport({scale:1}),target=Math.min(1450,Math.max(1050,base.width*1.5)),vp=pg.getViewport({scale:target/base.width}),canvas=document.createElement('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);await pg.render({canvasContext:ctx,viewport:vp}).promise;const imageBase64=await _canvasToBase64Jpeg_(canvas,.78),wb=st.workbench||{},r=await api('ocrPdfPageImage',{data:{fileId:c.document.file_id,idPeriode:wb.id_periode,npsn:wb.npsn,pageNo:no,imageBase64,mimeType:'image/jpeg'}});pages.push({page:no,text:String(r.text||''),characters:Number(r.characters||0),source:'OCR_FALLBACK',page_reference:true});done++;canvas.width=1;canvas.height=1;if(host)host.innerHTML=loading(`OCR fallback halaman scan ${done}/${scanned.length}`);await new Promise(r=>setTimeout(r,0));}}
     assertSensitiveSessionCurrent_(epochAtStart,sessionTokenAtStart);
-    pages.sort((a,b)=>a.page-b.page);st.pages=pages;st.matches=_matchTransactionsToOcrPages_(f1CurrentTransactionsRc2_(),pages);window.__phase1OcrCache[key]={pages:pages,createdAt:Date.now()};renderPhase1ReviewListRc2_();
+    pages.sort((a,b)=>a.page-b.page);st.pages=pages;st.matches=_matchTransactionsToOcrPages_(f1CurrentTransactionsRc2_(),pages);st.ocrSourceLabel='Menggunakan pembacaan PDF lokal sebagai fallback karena OCR tersimpan belum tersedia.';
+    window.__phase1OcrCache[key]={pages:pages,createdAt:Date.now(),sourceLabel:st.ocrSourceLabel};renderPhase1ReviewListRc2_();
     if(scanned.length&&!cap.available)toast(`${scanned.length} halaman scan belum dapat OCR karena Drive API tidak aktif. Text-layer tetap dianalisis.`,'warning',8000);else toast('Analisis Fase 1 selesai. Pengawas cukup fokus pada kandidat sedang/rendah.','ok',5000);
   }catch(e){if(host)host.innerHTML=msg(errorText(e),'error');}
 };
@@ -11380,7 +11519,9 @@ function renderPhase1ReviewListRc2_(){
   const scoreBox=readonly
     ? `<div class="f2-score-box"><div class="report-meta"><b>Skor Pengawas</b><span>${saved.review_stale?'—':(saved.skor_komponen==null?'—':Number(saved.skor_komponen).toFixed(2))} / 4</span><b>Rekomendasi</b><span>${saved.review_stale?'—':(saved.skor_rekomendasi==null?'—':Number(saved.skor_rekomendasi).toFixed(2))} / 4</span><b>Catatan</b><span>${esc(saved.catatan||'-')}</span></div></div>`
     : `<div class="f2-score-box"><div class="form-grid"><div class="field"><label>Skor Komponen 0–4</label><input id="f1ComponentScore" type="number" min="0" max="4" step="0.01" value="${esc(scoreVal)}"></div><div class="field"><label>Catatan Pengawas</label><textarea id="f1ComponentNote" rows="3" placeholder="Wajib bila skor menyimpang dari rekomendasi.">${esc(saved.catatan||'')}</textarea></div></div><div class="toolbar"><button class="btn btn-light" onclick="savePhase1ComponentRc2('PROSES')">Simpan Progres</button>${c.target?.allow_na&&c.transaction_count===0&&![8,9].includes(Number(c.no))?`<button class="btn btn-light" onclick="savePhase1ComponentRc2('N/A')">Tandai N/A</button>`:''}<button class="btn btn-primary" onclick="savePhase1ComponentRc2('SELESAI')">✓ Selesaikan Komponen</button></div><div class="muted">Semua baris acuan harus diputuskan sebelum komponen selesai.</div></div>`;
-  host.innerHTML=`${staleNotice}${tools}<div class="cards" style="grid-template-columns:repeat(4,1fr);margin-bottom:10px"><div class="stat"><small>Acuan BKU</small><strong>${fmtNum(metrics.total_count)}</strong></div><div class="stat"><small>Sesuai</small><strong>${fmtNum(metrics.sesuai_count)}</strong></div><div class="stat"><small>Exception</small><strong>${fmtNum(metrics.tidak_sesuai_count)}</strong></div><div class="stat"><small>Pending</small><strong>${fmtNum(metrics.pending_count)}</strong></div></div><div class="f2-progressbar" style="color:var(--primary)"><i style="width:${Math.max(0,Math.min(100,metrics.coverage_percent))}%"></i></div><div class="muted" style="margin:5px 0 10px">Coverage keputusan Pengawas ${Number(metrics.coverage_percent||0).toFixed(1)}% • skor rekomendasi terverifikasi ${rec}/4</div>${pager}${rows||msg(c.transaction_count?'Belum ada baris pada filter ini.':'Tidak ada transaksi acuan untuk komponen ini.','info')}${pager}${scoreBox}`;
+  const ocrSourceNotice=st.ocrSourceLabel?`<div class="f1-ocr-source-note">${esc(st.ocrSourceLabel)}</div>`:'';
+  const savedOcrPanel=st.savedOcrDocumentText?`<details style="margin:8px 0 12px"><summary style="cursor:pointer;font-weight:800;color:var(--navy)">Buka teks OCR dokumen tersimpan • ${fmtNum(st.savedOcrDocumentText.length)} karakter</summary><pre class="audit-ocr-text" style="max-height:360px;margin-top:8px">${esc(st.savedOcrDocumentText)}</pre></details>`:'';
+  host.innerHTML=`${staleNotice}${ocrSourceNotice}${savedOcrPanel}${tools}<div class="cards" style="grid-template-columns:repeat(4,1fr);margin-bottom:10px"><div class="stat"><small>Acuan BKU</small><strong>${fmtNum(metrics.total_count)}</strong></div><div class="stat"><small>Sesuai</small><strong>${fmtNum(metrics.sesuai_count)}</strong></div><div class="stat"><small>Exception</small><strong>${fmtNum(metrics.tidak_sesuai_count)}</strong></div><div class="stat"><small>Pending</small><strong>${fmtNum(metrics.pending_count)}</strong></div></div><div class="f2-progressbar" style="color:var(--primary)"><i style="width:${Math.max(0,Math.min(100,metrics.coverage_percent))}%"></i></div><div class="muted" style="margin:5px 0 10px">Coverage keputusan Pengawas ${Number(metrics.coverage_percent||0).toFixed(1)}% • skor rekomendasi terverifikasi ${rec}/4</div>${pager}${rows||msg(c.transaction_count?'Belum ada baris pada filter ini.':'Tidak ada transaksi acuan untuk komponen ini.','info')}${pager}${scoreBox}`;
 }
 window.savePhase1ComponentRc2=async function(status){
   const st=window.__phase1ReviewState||{},wb=st.workbench||{},c=f1CurrentComponentRc2_();if(!c||wb.read_only||isDinas())return;
@@ -11454,6 +11595,98 @@ window.returnFase1DinasRc2=async function(idAsesmen){
   }catch(e){toast(errorText(e),'error',6000);}
 };
 
+
+function auditDateTime_(value){
+  if(!value)return '-';
+  const d=new Date(value);
+  if(Number.isNaN(d.getTime()))return String(value);
+  return new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short'}).format(d);
+}
+
+function auditReadabilityStatusBadge_(status){
+  const s=String(status||'UNKNOWN').toUpperCase();
+  const map={OCR_STORED:['success','OCR TERBACA'],QUEUED:['warning','ANTREAN'],PROCESSING:['info','DIPROSES'],FAILED:['danger','GAGAL'],OCR_EMPTY:['danger','TEKS KOSONG'],NO_JOB:['warning','BELUM OCR'],SOURCE_UNAVAILABLE:['danger','SUMBER TIDAK ADA'],UNSUPPORTED_FORMAT:['secondary','FORMAT TIDAK DIDUKUNG'],SUPERSEDED:['secondary','DIGANTIKAN'],CANCELLED:['secondary','DIBATALKAN'],NEEDS_REVIEW:['warning','PERLU REVIEW'],UNKNOWN:['warning','STATUS TIDAK DIKENAL']};
+  const v=map[s]||map.UNKNOWN;return `<span class="badge badge-${v[0]}">${v[1]}</span>`;
+}
+
+async function auditKeterbacaanDokumenView(){
+  if(!isDinas()){$('#mainContent').innerHTML=msg('Audit Keterbacaan Dokumen merupakan kewenangan DINAS.','warning');return;}
+  const host=$('#mainContent');host.innerHTML=head('Audit Keterbacaan Dokumen','Pemeriksaan read-only terhadap keterbacaan dokumen aktif dan hasil OCR yang sudah tersimpan.')+loading('Memuat periode pemeriksaan...');
+  try{
+    const periods=await ensurePeriodeMaster();
+    if(!periods.length){host.innerHTML=head('Audit Keterbacaan Dokumen','Pemeriksaan read-only terhadap dokumen SPJ.')+msg('Belum ada periode SPJ yang tersedia.','warning');return;}
+    const active=String(window._periodeMasterConfig?.periode_aktif||'');
+    const wanted=String(state.selectedPeriode||active||periods[0].id_periode||'');
+    const selected=periods.some(x=>String(x.id_periode)===wanted)?wanted:String((periods.find(x=>String(x.id_periode)===active)||periods[0]).id_periode||'');
+    window.__readabilityAuditState={period:selected,page:1,pageSize:50,status:'',component:'',search:'',result:null,loading:false,requestId:0};
+    const options=periods.map(x=>`<option value="${esc(x.id_periode)}" ${String(x.id_periode)===selected?'selected':''}>${esc(x.nama_periode||x.id_periode)}</option>`).join('');
+    host.innerHTML=head('Audit Keterbacaan Dokumen','Pemeriksaan read-only terhadap keterbacaan dokumen aktif dan hasil OCR yang sudah tersimpan.')+
+      `<section class="panel" style="margin-bottom:14px"><div class="audit-filter-row">
+        <div class="field"><label>Periode SPJ</label><select id="readabilityAuditPeriod" onchange="changeReadabilityAuditPeriod(this.value)">${options}</select></div>
+        <div class="field"><label>Status keterbacaan</label><select id="readabilityAuditStatus" onchange="changeReadabilityAuditFilter('status',this.value)"><option value="">Semua status</option><option value="OCR_STORED">OCR terbaca</option><option value="QUEUED">Antrean</option><option value="PROCESSING">Diproses</option><option value="FAILED">Gagal</option><option value="OCR_EMPTY">Teks kosong</option><option value="NO_JOB">Belum OCR</option><option value="SOURCE_UNAVAILABLE">Sumber tidak tersedia</option><option value="UNSUPPORTED_FORMAT">Format tidak didukung</option><option value="SUPERSEDED">Digantikan</option><option value="CANCELLED">Dibatalkan</option><option value="NEEDS_REVIEW">Perlu review</option><option value="UNKNOWN">Status tidak dikenal</option></select></div>
+        <div class="field"><label>Komponen SPJ</label><select id="readabilityAuditComponent" onchange="changeReadabilityAuditFilter('component',this.value)"><option value="">Semua komponen</option><option value="SPJ-BKU">SPJ-01 • BKU</option><option value="SPJ-01">SPJ-01 (alias)</option>${Array.from({length:9},(_,i)=>`<option value="SPJ-${String(i+2).padStart(2,'0')}">SPJ-${String(i+2).padStart(2,'0')}</option>`).join('')}</select></div>
+        <div class="field"><label>Cari sekolah / dokumen</label><input id="readabilityAuditSearch" placeholder="Nama sekolah, NPSN, nama file..." onkeydown="if(event.key==='Enter')loadReadabilityAuditPage(1)"></div>
+        <button class="btn btn-primary" onclick="loadReadabilityAuditPage(1)">Terapkan</button>
+      </div></section>
+      <div id="readabilityAuditResults">${loading('Memeriksa data dokumen dan OCR...')}</div>`;
+    await loadReadabilityAuditPage(1);
+  }catch(e){host.innerHTML=head('Audit Keterbacaan Dokumen')+msg(errorText(e),'error');}
+}
+
+window.changeReadabilityAuditPeriod=function(value){const st=window.__readabilityAuditState||{};st.period=String(value||'');state.selectedPeriode=st.period;loadReadabilityAuditPage(1);};
+window.changeReadabilityAuditFilter=function(key,value){const st=window.__readabilityAuditState||{};st[key]=String(value||'');loadReadabilityAuditPage(1);};
+window.loadReadabilityAuditPage=async function(page){
+  const st=window.__readabilityAuditState||{};if(!isDinas()||!st.period)return;
+  const requestId=(Number(st.requestId)||0)+1;st.requestId=requestId;
+  st.loading=true;st.page=Math.max(1,Number(page)||1);
+  const target=$('#readabilityAuditResults');if(target)target.innerHTML=loading('Memuat hasil audit keterbacaan...');
+  try{
+    st.search=String($('#readabilityAuditSearch')?.value||st.search||'').trim();
+    const result=await api('getDinasDocumentReadabilityAudit',{idPeriode:st.period,options:{page:st.page,page_size:st.pageSize,status:st.status,component:st.component,search:st.search}});
+    if(st.requestId!==requestId)return;
+    st.result=result;
+    const k=result.summary||{},rows=result.rows||[];
+    const table=rows.length?rows.map(r=>`<tr>
+      <td><b>${esc(r.nama_sekolah||'-')}</b><div class="muted">${esc(r.npsn||'-')} • ${esc(r.kecamatan||'-')}</div></td>
+      <td><b>${esc(r.id_spj||'-')}</b><div class="muted">${esc(r.nama_file||'-')}</div><div class="muted">${esc(r.mime_type||'-')}</div></td>
+      <td>${auditReadabilityStatusBadge_(r.status)}<div class="muted">${esc(r.raw_status||'')}</div></td>
+      <td>${fmtNum(r.characters||0)} karakter<div class="muted">${esc(r.route==='BKU_PAGE_AWARE'?'OCR BKU per halaman':'OCR dokumen umum')}</div></td>
+      <td><div class="muted">${esc(auditDateTime_(r.updated_at))}</div>${r.error_message?`<div class="muted" style="color:var(--danger)">${esc(r.error_message)}</div>`:''}</td>
+      <td>${r.job_id?`<button class="btn btn-light btn-sm" onclick="openDinasOcrAuditResult('${esc(r.job_id)}','${esc(r.route)}')">Lihat hasil OCR</button>`:'<span class="muted">Belum tersedia</span>'}</td>
+    </tr>`).join(''):`<tr><td colspan="6" style="text-align:center;padding:25px;color:var(--muted)">Tidak ada dokumen sesuai filter.</td></tr>`;
+    const from=result.total_filtered?((st.page-1)*st.pageSize+1):0,to=Math.min(st.page*st.pageSize,result.total_filtered||0);
+    target.innerHTML=`<div class="audit-kpi-grid">
+      <div class="audit-kpi"><strong>${fmtNum(k.total||0)}</strong><span>Dokumen aktif</span></div>
+      <div class="audit-kpi"><strong>${fmtNum(k.ocr_stored||0)}</strong><span>OCR terbaca (${Number(k.readability_percent||0).toFixed(1)}%)</span></div>
+      <div class="audit-kpi"><strong>${fmtNum(k.ocr_pending||0)}</strong><span>Dalam antrean / diproses</span></div>
+      <div class="audit-kpi"><strong>${fmtNum((k.ocr_failed||0)+(k.ocr_empty||0)+(k.no_job||0)+(k.source_unavailable||0)+(k.unsupported||0)+(k.needs_attention||0))}</strong><span>Belum terbaca / perlu perhatian</span></div>
+    </div>
+    <div class="panel" style="padding:0;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:13px 15px"><div><b>Daftar dokumen</b><div class="muted">${fmtNum(result.total_filtered||0)} dokumen sesuai filter • Menampilkan ${fmtNum(from)}–${fmtNum(to)}</div></div><div class="toolbar"><button class="btn btn-light btn-sm" onclick="loadReadabilityAuditPage(${Math.max(1,st.page-1)})" ${st.page<=1?'disabled':''}>← Sebelumnya</button><span class="badge badge-info">${fmtNum(st.page)} / ${fmtNum(result.total_pages||1)}</span><button class="btn btn-light btn-sm" onclick="loadReadabilityAuditPage(${Math.min(Number(result.total_pages||1),st.page+1)})" ${st.page>=Number(result.total_pages||1)?'disabled':''}>Berikutnya →</button></div></div>
+      <div class="audit-table-wrap"><table class="audit-table"><thead><tr><th>Sekolah</th><th>Dokumen</th><th>Status OCR</th><th>Hasil pembacaan</th><th>Pembaruan / Catatan</th><th>Aksi</th></tr></thead><tbody>${table}</tbody></table></div></div>
+    <div class="muted" style="margin-top:10px">Audit ini bersifat baca saja. Tidak menjalankan OCR ulang, tidak mengubah BKU kanonik, dan tidak mengubah status kesiapan penilaian.</div>`;
+  }catch(e){if(st.requestId===requestId&&target)target.innerHTML=msg(errorText(e),'error');}
+  finally{if(st.requestId===requestId)st.loading=false;}
+};
+
+window.openDinasOcrAuditResult=async function(jobId,route){
+  if(!isDinas()||!jobId)return;
+  const modal=document.createElement('div');modal.className='audit-modal';modal.innerHTML=`<div class="audit-modal-card"><div class="audit-modal-head"><div><h3>Hasil OCR Dokumen</h3><div class="muted">Memuat hasil dan memverifikasi sumber aktif...</div></div><button class="btn btn-light btn-sm" onclick="this.closest('.audit-modal').remove()">Tutup</button></div><div id="dinasOcrAuditModalBody">${loading('Memeriksa hasil OCR...')}</div></div>`;document.body.appendChild(modal);
+  modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});
+  try{
+    let result,content='';
+    if(String(route)==='BKU_PAGE_AWARE'){
+      result=await api('getQa35BkuStructuredCase',{jobId:jobId});
+      const pages=result.pages||[];
+      content=pages.map(p=>`<h4>Halaman ${fmtNum(p.page_no)} • ${esc(p.page_status||'')}</h4><pre class="audit-ocr-text">${esc(p.text||'(Tidak ada teks)')}</pre>`).join('')||'<p class="muted">Belum ada teks OCR per halaman.</p>';
+    }else{
+      result=await api('getDinasMassOcrDocumentResult',{jobId:jobId});
+      content=`<div class="muted">${fmtNum(result.job?.ocr_chars||0)} karakter • ${esc(result.job?.status||'')}</div><pre class="audit-ocr-text">${esc(result.ocr_text||'(Hasil OCR kosong)')}</pre>`;
+    }
+    const body=modal.querySelector('#dinasOcrAuditModalBody');
+    if(body)body.innerHTML=content;
+    const sub=modal.querySelector('.audit-modal-head .muted');if(sub)sub.textContent=`Job ${jobId} • hasil telah diverifikasi terhadap identitas dokumen aktif`;
+  }catch(e){const body=modal.querySelector('#dinasOcrAuditModalBody');if(body)body.innerHTML=msg(errorText(e),'error');}
+};
 
 async function rekonsiliasiView(){
   if(!isDinas()){ $('#mainContent').innerHTML=msg('Rekonsiliasi merupakan kewenangan DINAS.','warning'); return; }
