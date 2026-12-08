@@ -2193,7 +2193,7 @@ body[data-role] .content .spj-simple-details pre{white-space:pre-wrap;max-height
 .spj-upload-progress progress{height:9px}
 </style>
 
-</head>
+<script src="/_aistudio-iframe.js?v=659ba4cc"></script></head>
 <body>
 
 
@@ -3886,8 +3886,15 @@ window.runQa35BkuPageOcr=async function(jobId,pageNo,fullRebuild){
   }catch(e){
     if(box)box.innerHTML=msg(errorText(e),'error');else toast(errorText(e),'error');
   }finally{
-    // PDF.js loading task/document cleanup is best-effort and never masks the OCR result.
-    try{if(pdf&&typeof pdf.destroy==='function')await pdf.destroy();}catch(_){}
+    // PDF.js loading task/document cleanup is best-effort and evicts destroyed instance from cache.
+    try{
+      if(pdf){
+        __protectedPdfCache.forEach((cachedPdf,cacheKey)=>{
+          if(cachedPdf===pdf)__protectedPdfCache.delete(cacheKey);
+        });
+        if(typeof pdf.destroy==='function')await pdf.destroy();
+      }
+    }catch(_){}
   }
 };
 
@@ -4838,10 +4845,14 @@ window.openEvidenceCoverageFile=async function(fileId,mime,name){
   const st=window._evidenceCoverageState;if(!st)return;
   const win=window.open('about:blank','_blank');if(!win){alert('Izinkan pop-up untuk membuka dokumen.');return;}
   try{
-    const action=String(mime).toLowerCase()==='application/pdf'?'getDokumenPdfBase64':'getDokumenImageBase64';
-    const res=await api(action,{fileId:fileId,idPeriode:st.id_periode,npsn:st.npsn});
-    const raw=atob(res.base64),bytes=new Uint8Array(raw.length);
-    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+    let bytes;
+    if(String(mime).toLowerCase()==='application/pdf'){
+      const fetched=await fetchProtectedPdfBytes_(fileId,st.id_periode,st.npsn);
+      bytes=fetched.bytes;
+    }else{
+      const res=await api('getDokumenImageBase64',{fileId:fileId,idPeriode:st.id_periode,npsn:st.npsn});
+      bytes=base64ToUint8Array_(res.base64);
+    }
     const blob=new Blob([bytes],{type:mime}),url=URL.createObjectURL(blob);
     win.location.href=url;setTimeout(()=>URL.revokeObjectURL(url),120000);
   }catch(e){win.close();alert(errorText(e));}
@@ -8238,6 +8249,20 @@ Tahap lain tidak akan berubah. Masukkan alasan perubahan (minimal 10 karakter):`
 window.setWorkflowActiveStageUi=async function(stage){
   return window.setWorkflowStageActivationUi(stage,true);
 };
+window.saveWorkflowActiveYear=async function(){
+  const el=$('#workflowActiveYear');
+  const y=Number(el&&el.value);
+  if(!Number.isInteger(y)||y<2000||y>2100){
+    toast('Tahun operasional harus antara 2000 hingga 2100.','warning');
+    return;
+  }
+  try{
+    const r=await api('setWorkflowActiveYear',{tahun:y});
+    window._workflowSelectedYear=Number((r&&r.active_year)||y);
+    toast(`Tahun operasional aktif ditetapkan ke ${window._workflowSelectedYear}.`,'ok');
+    if(typeof jadwalTahapanView==='function')await jadwalTahapanView();
+  }catch(e){toast(errorText(e),'error',5000);}
+};
 function workflowTargetOptionText(t){
   const labels={
     SEMUA:'Semua peserta tahap ini',ROLE:'Role tertentu',KECAMATAN:'Kecamatan tertentu',
@@ -8987,8 +9012,9 @@ window.refreshDinasMassOcrStatus = async function(){
     if(targetTotalEl)targetTotalEl.textContent=Number(target.total||0).toLocaleString('id-ID')+' dokumen';
     if(targetNoteEl)targetNoteEl.textContent=target.note||'Target dihitung dari antrean OCR terindeks.';
     if(etaEl){
-      if(Number(target.actionable_remaining||0)===0&&target.inventory_complete&&Number(target.failed||0)===0&&Number(target.attention||0)===0)etaEl.textContent='Sudah selesai';
-      else if(Number(target.actionable_remaining||0)===0)etaEl.textContent='Tidak ada antrean aktif';
+      const etaRemaining=Number(target.actionable_remaining??target.remaining??0);
+      if(etaRemaining===0&&target.inventory_complete&&Number(target.failed||0)===0&&Number(target.attention||0)===0)etaEl.textContent='Sudah selesai';
+      else if(etaRemaining===0)etaEl.textContent='Tidak ada antrean aktif';
       else if(Number.isFinite(Number(target.eta_minutes))&&target.eta_minutes!==null){
         const mins=Math.max(0,Number(target.eta_minutes));
         const hours=Math.floor(mins/60),rem=mins%60;
@@ -9819,6 +9845,71 @@ function base64ToUint8Array_(base64){
   return out;
 }
 
+const MAX_PROTECTED_PDF_CACHE_=4;
+
+async function fetchProtectedPdfBytes_(fileId, period, npsn){
+  const fid=String(fileId||'').trim(), per=String(period||'').trim(), n=String(npsn||'').trim();
+  const requestToken=String(state.token||''), epoch=__sensitiveDataEpoch;
+  if(!fid) throw new Error('Dokumen ini tidak memiliki file_id Drive yang dapat dibaca.');
+  if(!requestToken) throw new Error('Sesi login tidak tersedia untuk membuka PDF.');
+  if(!per || !n) throw new Error('Konteks sekolah dan periode wajib tersedia untuk membuka PDF.');
+  assertSensitiveSessionCurrent_(epoch,requestToken);
+  const first=await api('getDokumenPdfBase64',{fileId:fid,idPeriode:per,npsn:n});
+  assertSensitiveSessionCurrent_(epoch,requestToken);
+  if(!first?.chunked_required && first?.base64){
+    return {
+      bytes: base64ToUint8Array_(first.base64),
+      mimeType: first.mimeType||'application/pdf',
+      nama_file: first.nama_file||''
+    };
+  }
+  const totalBytes=Number(first?.total_bytes||0);
+  if(!first?.chunked_required && !totalBytes) throw new Error('Server tidak mengembalikan data PDF.');
+  const parts=[];
+  let offset=0, loaded=0;
+  while(true){
+    assertSensitiveSessionCurrent_(epoch,requestToken);
+    const chunkRes=await api('getDokumenPdfChunk',{fileId:fid,idPeriode:per,npsn:n,offset});
+    assertSensitiveSessionCurrent_(epoch,requestToken);
+    const partBytes=chunkRes?.base64 ? base64ToUint8Array_(chunkRes.base64) : new Uint8Array(0);
+    if(partBytes.length){
+      parts.push(partBytes);
+      loaded+=partBytes.length;
+    }
+    const nextOffset=Number(chunkRes?.next_offset ?? (offset+partBytes.length));
+    const expectedTotal=Number(chunkRes?.total_bytes ?? totalBytes);
+    if(chunkRes?.done || (expectedTotal>0 && nextOffset>=expectedTotal) || nextOffset<=offset) break;
+    offset=nextOffset;
+  }
+  if(!parts.length) throw new Error('Server tidak mengembalikan potongan data PDF.');
+  const combined=new Uint8Array(loaded);
+  let cursor=0;
+  for(const part of parts){
+    combined.set(part, cursor);
+    cursor+=part.length;
+  }
+  return {
+    bytes: combined,
+    mimeType: first?.mimeType||'application/pdf',
+    nama_file: first?.nama_file||''
+  };
+}
+
+function evictOldestProtectedPdfCacheIfNeeded_(){
+  while(__protectedPdfCache.size>=MAX_PROTECTED_PDF_CACHE_){
+    const oldestKey=__protectedPdfCache.keys().next().value;
+    if(!oldestKey) break;
+    const oldestPdf=__protectedPdfCache.get(oldestKey);
+    __protectedPdfCache.delete(oldestKey);
+    const stillActive=(window.__phase1ReviewState?.pdf===oldestPdf)
+      ||(window.__phase2ReviewState?.pdf===oldestPdf)
+      ||(window.__instrumentPdfState?.pdf===oldestPdf);
+    if(!stillActive){
+      try{ if(oldestPdf&&typeof oldestPdf.destroy==='function') oldestPdf.destroy().catch(()=>{}); }catch(_){}
+    }
+  }
+}
+
 async function getProtectedPdfDocument_(doc, context={}){
   const fileId=String(doc?.file_id||'');
   const period=String(context.period||context.p||window.__pdfInteractiveContext?.p||state.selectedPeriode||'');
@@ -9830,14 +9921,19 @@ async function getProtectedPdfDocument_(doc, context={}){
   const cacheKey=sensitiveDocumentCacheKey_(fileId,period,npsn);
   const lib=await ensurePdfJs();
   assertSensitiveSessionCurrent_(epoch,requestToken);
-  if(__protectedPdfCache.has(cacheKey)) return __protectedPdfCache.get(cacheKey);
-  const r=await api('getDokumenPdfBase64',{fileId,idPeriode:period,npsn});
+  if(__protectedPdfCache.has(cacheKey)){
+    const hit=__protectedPdfCache.get(cacheKey);
+    __protectedPdfCache.delete(cacheKey);
+    __protectedPdfCache.set(cacheKey,hit);
+    return hit;
+  }
+  const fetched=await fetchProtectedPdfBytes_(fileId,period,npsn);
   assertSensitiveSessionCurrent_(epoch,requestToken);
-  if(!r?.base64) throw new Error('Server tidak mengembalikan data PDF.');
-  const loadingTask=lib.getDocument({data:base64ToUint8Array_(r.base64)});
+  const loadingTask=lib.getDocument({data:fetched.bytes});
   const pdf=await loadingTask.promise;
   try { assertSensitiveSessionCurrent_(epoch,requestToken); }
   catch(staleError){ try{pdf.destroy();}catch(_){} throw staleError; }
+  evictOldestProtectedPdfCacheIfNeeded_();
   __protectedPdfCache.set(cacheKey,pdf);
   return pdf;
 }
@@ -9917,6 +10013,64 @@ async function _canvasToBase64Jpeg_(canvas,quality=.9){
   for(let i=0;i<bytes.length;i+=chunk) binary+=String.fromCharCode(...bytes.subarray(i,i+chunk));
   return btoa(binary);
 }
+async function _renderPdfPageToJpegBase64Rc2_(pdf,pageNo,opts={}){
+  const attempts=Array.isArray(opts.attempts)&&opts.attempts.length?opts.attempts:[
+    {widthCap:1450,minWidth:1050,mult:1.5,quality:0.78},
+    {widthCap:1250,minWidth:900,mult:1.25,quality:0.56},
+    {widthCap:980,minWidth:680,mult:1.0,quality:0.40}
+  ];
+  const maxBase64Len=Number(opts.maxBase64Len||1800000);
+  const pg=await pdf.getPage(pageNo);
+  const base=pg.getViewport({scale:1});
+  let lastLen=0;
+  for(let i=0;i<attempts.length;i++){
+    const cfg=attempts[i];
+    const target=Math.min(cfg.widthCap,Math.max(cfg.minWidth,base.width*cfg.mult));
+    const vp=pg.getViewport({scale:target/Math.max(1,base.width)});
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
+    try{
+      const ctx=canvas.getContext('2d',{alpha:false});
+      if(!ctx) throw new Error('Canvas OCR tidak dapat dibuat.');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+      await pg.render({canvasContext:ctx,viewport:vp}).promise;
+      const imageBase64=await _canvasToBase64Jpeg_(canvas,cfg.quality);
+      lastLen=imageBase64.length;
+      if(imageBase64.length<=maxBase64Len) return imageBase64;
+    }finally{
+      canvas.width=1;canvas.height=1;
+    }
+  }
+  throw new Error(`Ukuran gambar halaman ${pageNo} melebihi batas unggahan (${lastLen} karakter).`);
+}
+
+async function ocrScannedPdfPagesHelperRc2_({pdf,scannedPages,fileId,idPeriode,npsn,epochAtStart,tokenAtStart,onProgress,shouldCancel,renderOpts}){
+  const pages=[], failedPages=[];
+  let processed=0, okCount=0;
+  const list=Array.isArray(scannedPages)?scannedPages:[];
+  for(const no of list){
+    if(typeof shouldCancel==='function' && shouldCancel()) break;
+    assertSensitiveSessionCurrent_(epochAtStart,tokenAtStart);
+    try{
+      const imageBase64=await _renderPdfPageToJpegBase64Rc2_(pdf,no,renderOpts);
+      assertSensitiveSessionCurrent_(epochAtStart,tokenAtStart);
+      const r=await api('ocrPdfPageImage',{data:{fileId,idPeriode,npsn,pageNo:no,imageBase64,mimeType:'image/jpeg'}});
+      assertSensitiveSessionCurrent_(epochAtStart,tokenAtStart);
+      pages.push({page:no,text:String(r?.text||''),characters:Number(r?.characters||0),source:'OCR'});
+      okCount++;
+    }catch(pageErr){
+      if(__sensitiveDataEpoch!==epochAtStart || String(state.token||'')!==tokenAtStart) throw pageErr;
+      failedPages.push({page:no,error:errorText(pageErr)});
+    }
+    processed++;
+    if(typeof onProgress==='function'){
+      try{onProgress(processed,list.length,okCount,failedPages.length);}catch(_){}
+    }
+    await new Promise(r=>setTimeout(r,0));
+  }
+  return {pages,failedPages,okCount,processed};
+}
+
 function _showPageAwareOcrModal_(name,totalPages){
   document.querySelector('#pageAwareOcrModal')?.remove();
   const modal=document.createElement('div');modal.id='pageAwareOcrModal';modal.className='simple-modal';
@@ -9996,31 +10150,33 @@ window.ocrCurrentInteractivePdf=async function(){
     }
 
     let processedScan=0;
-    if(ocrAvailable){
-      for(const pageNo of scannedPages){
-        if(window.__pageAwareOcrCancel) break;
-        const p=await pdf.getPage(pageNo);
-        const base=p.getViewport({scale:1});
-        // Resolusi dibuat secukupnya: lebih ringan daripada V20.1 (1500–2200 px).
-        const targetWidth=Math.min(1500,Math.max(1100,base.width*1.55));
-        const vp=p.getViewport({scale:targetWidth/base.width});
-        const canvas=document.createElement('canvas');
-        canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
-        const ctx=canvas.getContext('2d',{alpha:false});
-        ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
-        await p.render({canvasContext:ctx,viewport:vp}).promise;
-        const imageBase64=await _canvasToBase64Jpeg_(canvas,.78);
-        const r=await api('ocrPdfPageImage',{data:{fileId:doc.file_id,idPeriode:c.p,npsn:c.n,pageNo,imageBase64,mimeType:'image/jpeg'}});
-        pages.push({page:pageNo,text:String(r.text||''),characters:Number(r.characters||0),source:'OCR'});
-        processedScan++;
-        canvas.width=1;canvas.height=1;
-        const completed=pages.length;
-        const pct=45+Math.round(processedScan/Math.max(1,scannedPages.length)*55);
-        const bar=$('#pageOcrProgressBar'),txt=$('#pageOcrProgressText');
-        if(bar)bar.style.width=Math.min(100,pct)+'%';
-        if(txt)txt.textContent=`OCR scan ${processedScan}/${scannedPages.length} • total halaman terbaca ${completed}/${pdf.numPages}`;
-        await new Promise(r=>setTimeout(r,0));
-      }
+    let failedScanPages=[];
+    if(ocrAvailable && scannedPages.length){
+      const ocrRes=await ocrScannedPdfPagesHelperRc2_({
+        pdf,
+        scannedPages,
+        fileId:doc.file_id,
+        idPeriode:c.p,
+        npsn:c.n,
+        epochAtStart:__sensitiveDataEpochAtStart,
+        tokenAtStart:__ocrSessionTokenAtStart,
+        shouldCancel:()=>!!window.__pageAwareOcrCancel,
+        renderOpts:{attempts:[
+          {widthCap:1500,minWidth:1100,mult:1.55,quality:0.78},
+          {widthCap:1250,minWidth:900,mult:1.25,quality:0.56},
+          {widthCap:980,minWidth:680,mult:1.0,quality:0.40}
+        ]},
+        onProgress:(done,total)=>{
+          const completed=pages.length+done;
+          const pct=45+Math.round(done/Math.max(1,total)*55);
+          const bar=$('#pageOcrProgressBar'),txt=$('#pageOcrProgressText');
+          if(bar)bar.style.width=Math.min(100,pct)+'%';
+          if(txt)txt.textContent=`OCR scan ${done}/${total} • total halaman terbaca ${completed}/${pdf.numPages}`;
+        }
+      });
+      ocrRes.pages.forEach(p=>pages.push(p));
+      processedScan=ocrRes.okCount;
+      failedScanPages=ocrRes.failedPages;
     }
 
     pages.sort((a,b)=>a.page-b.page);
@@ -10030,7 +10186,11 @@ window.ocrCurrentInteractivePdf=async function(){
 
     const matches=_matchTransactionsToOcrPages_(c.tx||[],pages);
     assertSensitiveSessionCurrent_(__sensitiveDataEpochAtStart, __ocrSessionTokenAtStart);
-    window.__pageAwareOcrCache[ocrCacheKey]={pages,matches,createdAt:Date.now(),scannedPages:scannedPages.length,ocrUsed:processedScan};
+    if(!failedScanPages.length){
+      window.__pageAwareOcrCache[ocrCacheKey]={pages,matches,createdAt:Date.now(),scannedPages:scannedPages.length,ocrUsed:processedScan};
+    }else{
+      toast(`${failedScanPages.length} halaman scan gagal di-OCR; hasil halaman lain tetap ditampilkan.`,'warning',8000);
+    }
     const byId={};matches.forEach(m=>{if(m.id_transaksi)byId[m.id_transaksi]=m;});
     (c.tx||[]).forEach(t=>{const m=byId[String(t.id_transaksi||'')];if(m){t.ocr_page=m.page;t.ocr_confidence=m.confidence;t.ocr_confidence_level=m.confidence_level;t.ocr_reasons=m.reasons;}});
 
@@ -10882,11 +11042,9 @@ window.buildDinasSchoolReportWithAttachmentsRc2=async function(){
       addPdfTextBlockRc2(divider,a.nama_file||'Dokumen PDF tidak tersedia',45,dividerY,regular,9,500,12);
       if(!a.file_id){divider.drawText('STATUS: PDF BELUM TERSEDIA',{x:45,y:dividerY-44,size:10,font:bold});continue;}
       try{
-        const src=await api('getDokumenPdfBase64',{fileId:a.file_id,idPeriode:cur.idPeriode,npsn:cur.npsn});
+        const fetched=await fetchProtectedPdfBytes_(a.file_id,cur.idPeriode,cur.npsn);
         assertExportSession();
-        const bin=atob(src.base64||''),bytes=new Uint8Array(bin.length);
-        for(let j=0;j<bin.length;j++)bytes[j]=bin.charCodeAt(j);
-        const doc=await PDFDocument.load(bytes,{ignoreEncryption:true});
+        const doc=await PDFDocument.load(fetched.bytes,{ignoreEncryption:true});
         assertExportSession();
         const copied=await pdf.copyPages(doc,doc.getPageIndices());
         assertExportSession();
@@ -11347,10 +11505,28 @@ window.runPhase1ComponentAnalysisRc2=async function(){
       if(host)host.innerHTML=loading(`Membaca text-layer ${no}/${pdf.numPages} • ${scanned.length} halaman scan`);if(no%4===0)await new Promise(r=>setTimeout(r,0));
     }
     let cap={available:false};if(scanned.length)cap=await safeApi('getOcrCapability',{}, {available:false});
-    let done=0;if(cap.available){for(const no of scanned){const pg=await pdf.getPage(no),base=pg.getViewport({scale:1}),target=Math.min(1450,Math.max(1050,base.width*1.5)),vp=pg.getViewport({scale:target/base.width}),canvas=document.createElement('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);await pg.render({canvasContext:ctx,viewport:vp}).promise;const imageBase64=await _canvasToBase64Jpeg_(canvas,.78),wb=st.workbench||{},r=await api('ocrPdfPageImage',{data:{fileId:c.document.file_id,idPeriode:wb.id_periode,npsn:wb.npsn,pageNo:no,imageBase64,mimeType:'image/jpeg'}});pages.push({page:no,text:String(r.text||''),characters:Number(r.characters||0),source:'OCR'});done++;canvas.width=1;canvas.height=1;if(host)host.innerHTML=loading(`OCR halaman scan ${done}/${scanned.length}`);await new Promise(r=>setTimeout(r,0));}}
+    let ocrRes={pages:[],failedPages:[],okCount:0};
+    if(cap.available && scanned.length){
+      const wb=st.workbench||{};
+      ocrRes=await ocrScannedPdfPagesHelperRc2_({
+        pdf,
+        scannedPages:scanned,
+        fileId:c.document.file_id,
+        idPeriode:wb.id_periode,
+        npsn:wb.npsn,
+        epochAtStart,
+        tokenAtStart:sessionTokenAtStart,
+        onProgress:(done,total)=>{if(host)host.innerHTML=loading(`OCR halaman scan ${done}/${total}`);}
+      });
+      ocrRes.pages.forEach(p=>pages.push(p));
+    }
     assertSensitiveSessionCurrent_(epochAtStart,sessionTokenAtStart);
-    pages.sort((a,b)=>a.page-b.page);st.pages=pages;st.matches=_matchTransactionsToOcrPages_(f1CurrentTransactionsRc2_(),pages);window.__phase1OcrCache[key]={pages:pages,createdAt:Date.now()};renderPhase1ReviewListRc2_();
-    if(scanned.length&&!cap.available)toast(`${scanned.length} halaman scan belum dapat OCR karena Drive API tidak aktif. Text-layer tetap dianalisis.`,'warning',8000);else toast('Analisis Fase 1 selesai. Pengawas cukup fokus pada kandidat sedang/rendah.','ok',5000);
+    pages.sort((a,b)=>a.page-b.page);st.pages=pages;st.matches=_matchTransactionsToOcrPages_(f1CurrentTransactionsRc2_(),pages);
+    if(!ocrRes.failedPages.length) window.__phase1OcrCache[key]={pages:pages,createdAt:Date.now()};
+    renderPhase1ReviewListRc2_();
+    if(scanned.length&&!cap.available)toast(`${scanned.length} halaman scan belum dapat OCR karena Drive API tidak aktif. Text-layer tetap dianalisis.`,'warning',8000);
+    else if(ocrRes.failedPages.length)toast(`Analisis Fase 1 selesai dengan ${ocrRes.failedPages.length} halaman scan gagal di-OCR.`,'warning',8000);
+    else toast('Analisis Fase 1 selesai. Pengawas cukup fokus pada kandidat sedang/rendah.','ok',5000);
   }catch(e){if(host)host.innerHTML=msg(errorText(e),'error');}
 };
 function f1MatchMapRc2_(){const m={};(window.__phase1ReviewState?.matches||[]).forEach(x=>m[String(x.id_transaksi||'')]=x);return m;}
@@ -11981,10 +12157,28 @@ window.runPhase2ComponentAnalysisRc2=async function(){
       if(host)host.innerHTML=loading(`Membaca text-layer ${no}/${pdf.numPages} • ${scanned.length} halaman scan`);if(no%4===0)await new Promise(r=>setTimeout(r,0));
     }
     let cap={available:false};if(scanned.length)cap=await safeApi('getOcrCapability',{}, {available:false});
-    let done=0;if(cap.available){for(const no of scanned){const pg=await pdf.getPage(no),base=pg.getViewport({scale:1}),target=Math.min(1450,Math.max(1050,base.width*1.5)),vp=pg.getViewport({scale:target/base.width}),canvas=document.createElement('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);await pg.render({canvasContext:ctx,viewport:vp}).promise;const imageBase64=await _canvasToBase64Jpeg_(canvas,.78),wb=st.workbench||{},r=await api('ocrPdfPageImage',{data:{fileId:c.document.file_id,idPeriode:wb.id_periode,npsn:wb.npsn,pageNo:no,imageBase64,mimeType:'image/jpeg'}});pages.push({page:no,text:String(r.text||''),characters:Number(r.characters||0),source:'OCR'});done++;canvas.width=1;canvas.height=1;if(host)host.innerHTML=loading(`OCR halaman scan ${done}/${scanned.length}`);await new Promise(r=>setTimeout(r,0));}}
+    let ocrRes={pages:[],failedPages:[],okCount:0};
+    if(cap.available && scanned.length){
+      const wb=st.workbench||{};
+      ocrRes=await ocrScannedPdfPagesHelperRc2_({
+        pdf,
+        scannedPages:scanned,
+        fileId:c.document.file_id,
+        idPeriode:wb.id_periode,
+        npsn:wb.npsn,
+        epochAtStart,
+        tokenAtStart:sessionTokenAtStart,
+        onProgress:(done,total)=>{if(host)host.innerHTML=loading(`OCR halaman scan ${done}/${total}`);}
+      });
+      ocrRes.pages.forEach(p=>pages.push(p));
+    }
     assertSensitiveSessionCurrent_(epochAtStart,sessionTokenAtStart);
-    pages.sort((a,b)=>a.page-b.page);st.pages=pages;st.matches=_matchTransactionsToOcrPages_(f2CurrentTransactionsRc2_(),pages);window.__phase2OcrCache[key]={pages:pages,createdAt:Date.now()};renderPhase2ReviewListRc2_();
-    if(scanned.length&&!cap.available)toast(`${scanned.length} halaman scan belum dapat OCR karena Drive API tidak aktif. Text-layer tetap dianalisis.`,'warning',8000);else toast('Analisis PDF selesai. Fokuskan review pada kandidat sedang/rendah.','ok',5000);
+    pages.sort((a,b)=>a.page-b.page);st.pages=pages;st.matches=_matchTransactionsToOcrPages_(f2CurrentTransactionsRc2_(),pages);
+    if(!ocrRes.failedPages.length) window.__phase2OcrCache[key]={pages:pages,createdAt:Date.now()};
+    renderPhase2ReviewListRc2_();
+    if(scanned.length&&!cap.available)toast(`${scanned.length} halaman scan belum dapat OCR karena Drive API tidak aktif. Text-layer tetap dianalisis.`,'warning',8000);
+    else if(ocrRes.failedPages.length)toast(`Analisis PDF selesai dengan ${ocrRes.failedPages.length} halaman scan gagal di-OCR.`,'warning',8000);
+    else toast('Analisis PDF selesai. Fokuskan review pada kandidat sedang/rendah.','ok',5000);
   }catch(e){if(host)host.innerHTML=msg(errorText(e),'error');}
 };
 function f2MatchMapRc2_(){const m={};(window.__phase2ReviewState?.matches||[]).forEach(x=>m[String(x.id_transaksi||'')]=x);return m;}
