@@ -2193,7 +2193,7 @@ body[data-role] .content .spj-simple-details pre{white-space:pre-wrap;max-height
 .spj-upload-progress progress{height:9px}
 </style>
 
-<script src="/_aistudio-iframe.js?v=659ba4cc"></script></head>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
 
 
@@ -2212,84 +2212,87 @@ window.ROLE_MENUS = {
   DINAS: [
     { id:'home', label:'Dashboard' },
     { id:'monitoringGlobal', label:'Monitoring Sekolah' },
-    { id:'monitoringPengawas', label:'Monitoring Pengawas' },
-    { group:'PEMERIKSAAN & PENILAIAN', items:[
+    { group:'PENILAIAN SPJ', items:[
       { id:'penilaianFase1', label:'Persetujuan Fase 1' },
-      { id:'rekonsiliasi', label:'Rekonsiliasi' },
-      { id:'penilaianFase2', label:'Pemeriksaan & Penilaian Fase 2' },
-      { id:'keberatan', label:'Keberatan Overall' },
-      { id:'finalisasiSpj', label:'Finalisasi' }
+      { id:'penilaianFase2', label:'Penilaian Fase 2 (05–10)' },
+      { id:'finalisasiSpj', label:'Finalisasi & Selesai' },
+      { id:'arsipPenilaianV5', label:'Laporan Penilaian' }
     ]},
-    { group:'PENGATURAN & LAPORAN', items:[
+    { group:'PENGATURAN & AKUN', items:[
+      { id:'jadwalTahapan', label:'Tahapan Kerja (3 Saklar)' },
+      { id:'penugasan', label:'Penugasan Pengawas' },
+      { id:'monitoringPengawas', label:'Monitoring Pengawas' },
       { id:'masterSpj', label:'Periodisasi & Standar' },
-      { id:'jadwalTahapan', label:'Tahapan & Jadwal' },
+      { id:'ubahPassword', label:'Ubah Password' },
+      { id:'pesan', label:'Pesan & Koordinasi' },
+      { id:'tutorialV5', label:'Panduan' }
+    ]},
+    { group:'ADMINISTRASI LANJUTAN', items:[
+      { id:'rekonsiliasi', label:'Rekonsiliasi Manual' },
+      { id:'keberatan', label:'Keberatan Overall' },
       { id:'manajemenUser', label:'Pengguna' },
       { id:'sekolah', label:'Data Sekolah' },
-      { id:'penugasan', label:'Penugasan Pengawas' },
-      { id:'dbCheck', label:'Validasi Sistem' },
-      { id:'maintenanceControl', label:'Kontrol Maintenance' },
-      { id:'arsipPenilaianV5', label:'Laporan Penilaian' },
       { id:'temuan', label:'Temuan Pemeriksaan' },
-      { id:'pesan', label:'Pesan & Koordinasi' },
-      { id:'tutorialV5', label:'Panduan SIMPEL SPJ' }
+      { id:'dbCheck', label:'Validasi Sistem' },
+      { id:'maintenanceControl', label:'Kontrol Maintenance' }
     ]}
   ],
   PENGAWAS: [
     { id:'home', label:'Dashboard' },
     { id:'penugasan', label:'Sekolah Binaan' },
-    { id:'monitoringGlobal', label:'Monitoring Sekolah Binaan' },
-    { id:'penilaianFase1', label:'Pemeriksaan & Penilaian Fase 1' },
+    { id:'penilaianFase1', label:'Penilaian Fase 1 (01–04)' },
+    { id:'arsipPenilaianV5', label:'Laporan Fase 1' },
     { group:'BANTUAN & AKUN', items:[
+      { id:'monitoringGlobal', label:'Monitoring Binaan' },
       { id:'keberatan', label:'Klarifikasi Keberatan' },
-      { id:'arsipPenilaianV5', label:'Laporan Fase 1' },
+      { id:'jadwalTahapan', label:'Tahap Aktif DINAS' },
       { id:'pesan', label:'Pesan & Koordinasi' },
       { id:'tutorialV5', label:'Panduan' },
-      { id:'ubahPassword', label:'Ubah Password' },
-      { id:'jadwalTahapan', label:'Tahap Aktif DINAS' }
+      { id:'ubahPassword', label:'Ubah Password' }
     ]}
   ],
   SEKOLAH: [
     { id:'home', label:'Dashboard' },
-    { id:'dokumenBulanan', label:'Dokumen SPJ' },
-    { id:'perbaikanSpj', label:'Perbaikan / Tindak Lanjut' },
-    { id:'hasilPenilaian', label:'Hasil Penilaian' },
-    { id:'keberatan', label:'Keberatan Penilaian' },
+    { id:'dokumenBulanan', label:'Upload Dokumen SPJ' },
+    { id:'perbaikanSpj', label:'Perbaikan SPJ' },
+    { id:'hasilPenilaian', label:'Hasil & Laporan' },
     { group:'BANTUAN & AKUN', items:[
-      { id:'arsipPenilaianV5', label:'Laporan' },
+      { id:'arsipPenilaianV5', label:'Cetak Laporan PDF' },
+      { id:'keberatan', label:'Keberatan Penilaian' },
+      { id:'jadwalTahapan', label:'Tahap Aktif DINAS' },
       { id:'pesan', label:'Pesan & Koordinasi' },
       { id:'tutorialV5', label:'Panduan' },
-      { id:'ubahPassword', label:'Ubah Password' },
-      { id:'jadwalTahapan', label:'Tahap Aktif DINAS' }
+      { id:'ubahPassword', label:'Ubah Password' }
     ]}
   ]
 };
 const ROLE_MENUS = window.ROLE_MENUS;
 
 const SUBMENU_TUTORIALS = {
-  jadwalTahapan:{title:'Workflow Tahapan',text:'DINAS menentukan stage ACTIVE. Jadwal tanggal dan override hanya menjadi batas waktu tambahan; Sekolah dan Pengawas mengikuti stage yang dibuka DINAS.',flow:['Persiapan','Input SPJ','Pemeriksaan','Perbaikan','Fase 1','Rekonsiliasi','Fase 2','Finalisasi'],current:0},
+  jadwalTahapan:{title:'Tahapan Kerja Sederhana',text:'DINAS cukup mengaktifkan 3 kelompok tahap (Upload Sekolah, Fase 1 Pengawas, dan Fase 2 & Finalisasi DINAS). Sekolah dan Pengawas mengikuti tahap yang dibuka.',flow:['Upload Sekolah','Fase 1 Pengawas','Fase 2 & Finalisasi DINAS'],current:0},
   manajemenUser:{title:'Kesiapan User',text:'DINAS memastikan akun Sekolah dan Pengawas siap sebelum pekerjaan operasional dimulai.',flow:['Master User','Kesiapan','Penugasan','Operasional'],current:1},
-  masterSpj:{title:'Master Periodisasi & Standar',text:'DINAS menetapkan periodisasi, standar SPJ, dan referensi yang dipakai seluruh role. Sekolah dan Pengawas tidak membuat periodisasi sendiri.',flow:['Periodisasi DINAS','Standar SPJ','Workflow','Pelaksanaan'],current:0},
-  sekolah:{title:'Data Sekolah',text:'Identitas sekolah menjadi kunci relasi BKU, dokumen, penugasan, pemeriksaan, dan hasil penilaian.',flow:['Identitas','Penugasan','SPJ','Hasil'],current:0},
-  penugasan:{title:'Penugasan Pengawas',text:'DINAS menetapkan sekolah binaan. Pengawas memakai penugasan ini untuk pemeriksaan, temuan, rekomendasi, dan verifikasi ulang—bukan untuk memfinalisasi nilai.',flow:['Sekolah','Pengawas','Pemeriksaan','Verifikasi'],current:1},
-  transaksi:{title:'Arsip BKU Digital Lama',text:'Menu operasional BKU Digital telah dihentikan. Data dan snapshot lama dipertahankan sebagai arsip historis dan tidak menjadi jalur unggah BKU baru.',flow:['Arsip historis','BKU scan resmi','Verifikasi','Tahap berikutnya'],current:0},
-  dokumenBulanan:{title:'BKU Resmi & Dokumen SPJ',text:'Unggah dokumen mengikuti urutan baku SPJ-01 sampai SPJ-10. SPJ-01 wajib berupa PDF scan BKU bertanda tangan sebagai sumber BKU kanonik; lengkapi SPJ-02 Buku Pembantu Bank, SPJ-03 Buku Pembantu Kas Tunai, SPJ-04 Buku Pembantu Pajak, SPJ-05 Rekening Koran, SPJ-06 Invoice/Nota/Kuitansi, SPJ-07 Bukti Pendukung Lainnya, SPJ-08 SSP Pajak Pusat, SPJ-09 SSP Pajak Daerah, dan SPJ-10 Foto/Dokumentasi. Data BKU Digital lama tetap arsip historis.',flow:['SPJ-01 BKU Resmi','SPJ-02 s.d. SPJ-04 Buku Pembantu','SPJ-05 s.d. SPJ-07 Bukti Transaksi','SPJ-08 s.d. SPJ-09 Pajak','SPJ-10 Dokumentasi','Pemeriksaan otomatis'],current:0},
-  pdfInteraktif:{title:'Pemeriksaan & Penilaian Terintegrasi Fase 1',text:'Pemeriksaan BKU, OCR, transaksi, bukti SPJ, temuan, rekomendasi skor, dan keputusan Pengawas berada dalam satu workbench sekolah. Detail OCR dan temuan menjadi bagian halaman kerja, bukan menu pekerjaan terpisah.',flow:['Pilih Sekolah','Hasil Sistem','Verifikasi Temuan','Keputusan Fase 1'],current:2},
-  temuan:{title:'Temuan & Rekomendasi',text:'Pengawas mencatat temuan berbasis bukti dan rekomendasi. Setelah tindak lanjut diverifikasi, hasil pemeriksaan menjadi dasar Penilaian Fase 1 Pengawas.',flow:['Bukti','Temuan','Rekomendasi','Perbaikan','Fase 1 Pengawas'],current:1},
-  verifikasiUlang:{title:'Verifikasi Ulang / Review',text:'Pengawas memeriksa tindak lanjut Sekolah pada tahap PERBAIKAN. Setelah verifikasi selesai, sekolah dapat masuk Penilaian Fase 1 Pengawas saat stage dibuka DINAS.',flow:['Perbaikan Sekolah','Verifikasi','Fase 1 Pengawas','Kirim DINAS'],current:1},
-  perbaikanSpj:{title:'Perbaikan / Tindak Lanjut',text:'Sekolah memperbaiki BKU atau dokumen hanya ketika stage PERBAIKAN dibuka DINAS.',flow:['Temuan','Perbaikan','Verifikasi Ulang','Fase 1'],current:1},
-  monitoringGlobal:{title:'Monitoring Sekolah',text:'DINAS memantau kesiapan BKU scan resmi terverifikasi, dokumen, pemeriksaan, dan tindak lanjut sebelum masuk rangkaian penilaian.',flow:['Input SPJ','Pemeriksaan','Perbaikan','Penilaian'],current:0},
-  monitoringPengawas:{title:'Monitoring Pengawas',text:'DINAS memantau jumlah sekolah binaan, progres pemeriksaan, sekolah yang menunggu tindak lanjut, dan hasil pekerjaan setiap Pengawas.',flow:['Penugasan','Progres Sekolah Binaan','Tindak Lanjut','Penyelesaian'],current:1},
-  penilaianFase1:{title:'Penilaian Fase 1',text:'PENGAWAS menilai 4 komponen SPJ 01–04 dengan BKU ↔ PDF lalu mengirim Fase 1 ke DINAS. DINAS mereview dan menyetujui sebelum Rekonsiliasi.',flow:['Pemeriksaan','Perbaikan','Fase 1 Pengawas','Persetujuan DINAS','Rekonsiliasi'],current:2},
-  rekonsiliasi:{title:'Rekonsiliasi',text:'DINAS mencocokkan hasil Fase 1 dengan BKU Data, dokumen, temuan, dan tindak lanjut sebelum Fase 2.',flow:['Fase 1','Rekonsiliasi','Fase 2','Finalisasi'],current:1},
-  penilaianFase2:{title:'Penilaian Fase 2',text:'DINAS menetapkan nilai akhir setelah Rekonsiliasi dinyatakan selesai.',flow:['Fase 1','Rekonsiliasi','Fase 2','Finalisasi'],current:2},
-  finalisasiSpj:{title:'Finalisasi DINAS',text:'DINAS mengesahkan hasil setelah Fase 2 selesai dan menutup rangkaian penilaian SPJ.',flow:['Fase 1','Rekonsiliasi','Fase 2','Finalisasi'],current:3},
-  keberatan:{title:'Keberatan Penilaian Overall',text:'Sekolah dapat mengajukan satu keberatan keseluruhan setelah Fase 1 dan Fase 2 selesai, sebelum finalisasi. DINAS mengkaji dan memutuskan. Jika diterima, seluruh empat komponen Fase 1 ditinjau ulang oleh Pengawas dan enam komponen Fase 2 oleh DINAS; persetujuan Fase 1 serta rekonsiliasi diulang. Nilai lama tetap menjadi riwayat.',flow:['Hasil Sementara','Pengajuan Sekolah','Kaji Ulang DINAS','Penilaian Ulang bila diterima','Finalisasi'],current:1},
-  hasilPenilaian:{title:'Hasil Penilaian',text:'Sekolah melihat progres Fase 1, Rekonsiliasi, Fase 2, dan status Finalisasi yang ditetapkan DINAS.',flow:['Fase 1','Rekonsiliasi','Fase 2','Final'],current:0},
-  arsipPenilaianV5:{title:'Pusat Laporan Penilaian',text:'Laporan mengikuti hak akses: DINAS rekap semua/per kecamatan/per sekolah; PENGAWAS Fase 1 sekolah binaan; SEKOLAH hanya laporan sekolahnya sendiri.',flow:['Pilih Fase','Pilih Cakupan','Muat Laporan','Cetak / PDF'],current:1},
-  pesan:{title:'Pesan & Koordinasi',text:'Gunakan komunikasi resmi untuk klarifikasi bukti, tindak lanjut temuan, dan koordinasi antar-role.',flow:['Pemeriksaan','Klarifikasi','Perbaikan','Verifikasi'],current:1},
-  tutorialV5:{title:'Panduan SIMPEL SPJ',text:'Panduan mengikuti workflow kanonik RC2 dan pembagian kewenangan DINAS, SEKOLAH, serta PENGAWAS.',flow:['Role','Stage Aktif','Kerjakan Modul','Cek Hasil'],current:0},
-  ubahPassword:{title:'Keamanan Akun',text:'Gunakan kata sandi yang kuat dan tidak digunakan bersama akun lain.',flow:['Password Lama','Password Baru','Konfirmasi','Simpan'],current:1},
-  dbCheck:{title:'Validasi Sistem',text:'DINAS memeriksa struktur dan kesiapan data pendukung sebelum operasional.',flow:['Struktur','Data','Workflow','Operasional'],current:0}
+  masterSpj:{title:'Master Periodisasi & Standar',text:'DINAS menetapkan periodisasi dan standar SPJ. Sekolah dan Pengawas tidak membuat periodisasi sendiri.',flow:['Periodisasi DINAS','Standar SPJ','Pelaksanaan'],current:0},
+  sekolah:{title:'Data Sekolah',text:'Identitas sekolah menjadi kunci relasi dokumen SPJ, penugasan Pengawas, pemeriksaan, dan hasil penilaian.',flow:['Identitas','Penugasan','SPJ','Hasil'],current:0},
+  penugasan:{title:'Penugasan Pengawas',text:'DINAS menetapkan sekolah binaan. Pengawas menilai Fase 1 (SPJ 01–04) untuk sekolah binaannya.',flow:['Sekolah Binaan','Penilaian Fase 1','Kirim DINAS'],current:1},
+  transaksi:{title:'Arsip BKU Digital Lama',text:'Alur BKU Digital telah dihentikan. Sistem memakai PDF BKU Scan Resmi bertanda tangan (SPJ-01) dan tetap menjaga arsip lama.',flow:['Arsip historis','BKU Scan Resmi','Penilaian'],current:1},
+  dokumenBulanan:{title:'Upload 10 Dokumen SPJ',text:'Unggah SPJ-01 (PDF BKU Scan bertanda tangan) serta SPJ-02 sampai SPJ-10 secara berurutan. Tidak perlu lagi mengunggah BKU Digital.',flow:['01 BKU Scan Resmi','02–04 Buku Pembantu','05–07 Bukti Belanja','08–10 Pajak & Foto'],current:0},
+  pdfInteraktif:{title:'Viewer Dokumen SPJ',text:'Periksa seluruh PDF dokumen SPJ dalam satu tampilan.',flow:['Pilih Sekolah','Buka PDF','Periksa'],current:1},
+  temuan:{title:'Temuan & Rekomendasi',text:'Pengawas mencatat temuan bila ada dokumen yang perlu diperbaiki sekolah.',flow:['Periksa','Temuan','Perbaikan','Fase 1'],current:1},
+  verifikasiUlang:{title:'Verifikasi Perbaikan',text:'Pengawas memeriksa perbaikan dokumen Sekolah lalu melanjutkan ke Penilaian Fase 1.',flow:['Perbaikan Sekolah','Verifikasi','Fase 1 Pengawas'],current:1},
+  perbaikanSpj:{title:'Perbaikan / Tindak Lanjut',text:'Sekolah mengunggah dokumen perbaikan saat terdapat catatan dari Pengawas atau DINAS.',flow:['Catatan','Upload Perbaikan','Penilaian'],current:1},
+  monitoringGlobal:{title:'Monitoring Sekolah',text:'Pantau progres unggah 10 dokumen, status Fase 1 Pengawas, dan kesiapan Fase 2 DINAS.',flow:['10 Dokumen','Fase 1 Pengawas','Fase 2 DINAS','Final'],current:0},
+  monitoringPengawas:{title:'Monitoring Pengawas',text:'DINAS memantau progres penilaian Fase 1 setiap Pengawas.',flow:['Penugasan','Fase 1','Persetujuan DINAS'],current:1},
+  penilaianFase1:{title:'Penilaian Fase 1 (SPJ 01–04)',text:'Pengawas menilai SPJ 01–04 dan mengirim ke DINAS. Saat DINAS menyetujui Fase 1, rekonsiliasi tercatat otomatis agar langsung siap Fase 2.',flow:['Nilai SPJ 01–04','Kirim ke DINAS','Setujui & Siapkan Fase 2'],current:1},
+  rekonsiliasi:{title:'Rekonsiliasi Manual (Opsional)',text:'Rekonsiliasi kini tercatat otomatis saat DINAS menyetujui Fase 1. Menu ini tetap tersedia untuk penyesuaian manual data lama.',flow:['Fase 1 Disetujui','Otomatis Rekon','Fase 2'],current:1},
+  penilaianFase2:{title:'Penilaian Fase 2 (SPJ 05–10)',text:'DINAS memeriksa SPJ 05–10 dan menetapkan nilai Fase 2 serta nilai akhir.',flow:['Fase 1 Disetujui','Nilai SPJ 05–10','Finalisasi'],current:1},
+  finalisasiSpj:{title:'Finalisasi DINAS',text:'DINAS mengesahkan hasil akhir SPJ setelah Fase 2 selesai.',flow:['Fase 1','Fase 2','Final'],current:2},
+  keberatan:{title:'Keberatan Penilaian Overall',text:'Sekolah dapat mengajukan satu keberatan sebelum finalisasi jika ada ketidaksesuaian nilai.',flow:['Hasil Sementara','Pengajuan','Kaji Ulang','Finalisasi'],current:1},
+  hasilPenilaian:{title:'Hasil & Laporan Penilaian',text:'Sekolah memantau progres 10 dokumen, nilai Fase 1, nilai Fase 2, dan status Final.',flow:['Upload','Fase 1','Fase 2','Final'],current:0},
+  arsipPenilaianV5:{title:'Pusat Laporan Penilaian',text:'Cetak rekap maupun laporan per sekolah sesuai hak akses peran masing-masing.',flow:['Pilih Periode','Muat Laporan','Cetak / PDF'],current:1},
+  pesan:{title:'Pesan & Koordinasi',text:'Gunakan komunikasi resmi untuk klarifikasi dokumen dan tindak lanjut antar-role.',flow:['Kirim Pesan','Klarifikasi','Selesai'],current:1},
+  tutorialV5:{title:'Panduan SIMPEL SPJ',text:'Alur ringkas SPJ berbasis BKU Scan Resmi (SPJ-01) dan pembagian peran Sekolah, Pengawas, serta DINAS.',flow:['Sekolah Upload','Pengawas Fase 1','DINAS Fase 2 & Final'],current:0},
+  ubahPassword:{title:'Ubah Password Akun',text:'Berlaku untuk akun SEKOLAH, PENGAWAS, dan Admin DINAS tanpa mengubah username maupun akses sebelumnya.',flow:['Password Lama','Password Baru (min. 12)','Simpan','Login Ulang'],current:1},
+  dbCheck:{title:'Validasi Sistem',text:'DINAS memeriksa struktur data dan sinkronisasi sistem.',flow:['Struktur','Data','Siap'],current:0}
 };
 
 const state = {
@@ -2449,8 +2452,11 @@ window.togglePageTutorial=function(){
 function tutorialHtml(){
   const info=SUBMENU_TUTORIALS[state.view];
   if(!info) return '';
-  let collapsed=false;
-  try{collapsed=localStorage.getItem(tutorialPreferenceKey())==='1';}catch(e){}
+  let collapsed=true;
+  try{
+    const pref=localStorage.getItem(tutorialPreferenceKey());
+    if(pref==='0') collapsed=false;
+  }catch(e){}
   const current=Number.isInteger(info.current)?info.current:-1;
   const flow=(info.flow||[]).map((x,i)=>`${i?'<span class="tutorial-arrow">→</span>':''}<span class="tutorial-step ${i===current?'current':''}">${esc(x)}${i===current?' · tahap ini':''}</span>`).join('');
   const tip=tutorialRoleTip();
@@ -4805,18 +4811,19 @@ async function renderDokumenTable(){
         const oldPdfLine=legacyPdfs.length?`<div class="muted" style="margin-top:5px">PDF dokumentasi lama: ${legacyPdfs.length} berkas</div>`:'';
         const oldPdfButton=legacyPdfs.length?`<button class="btn btn-light instrument-view-pdf-btn" type="button" data-file-id="${esc(legacyPdfs[0].file_id||'')}" data-pdf-name="${esc(legacyPdfs[0].nama_file||'Dokumentasi PDF')}" data-target="${esc(viewerId)}" onclick="showInstrumentPdf(this)">Lihat PDF lama</button>`:'';
         return `<div class="doc-row instrument-doc-row" data-instrument-index="${i}">
-          <div class="doc-meta"><div class="iconbox">${String(i+1).padStart(2,'0')}</div><div><strong>${esc(m.nama_spj||m.nama_dokumen||m.kode||m.id_spj)}</strong><div class="muted">${esc(m.kelompok||m.keterangan||'Dokumentasi pendukung kegiatan/transaksi')}</div><details class="spj-advanced-detail"><summary>Detail data dan pencocokan</summary><div class="spj-advanced-body">${_v222BookSummaryHtml_(m,bookSummaries,taxManual)}</div></details><div class="muted" style="margin-top:5px">${photoLine}</div>${photoNames?`<div class="muted" style="margin-top:4px">${photoNames}${photos.length>3?' • dan lainnya':''}</div>`:''}${oldPdfLine}</div></div>
-          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end">${badge(statusLabel,statusClass)}${photoViewerButtons}${oldPdfButton}<button class="btn btn-light" type="button" onclick="openEvidenceCoveragePanel('PHOTO','${esc(periode)}','${esc(summaryNpsn)}')">Periksa bukti</button>${schoolUploadAllowed ? `<button class="btn btn-primary" type="button" onclick="openPhotoUploadV2454_('SPJ-10','${esc(m.nama_spj||'Foto / Dokumentasi')}',${photoBytes})">Tambah Foto</button>` : `<button class="btn btn-light" type="button" disabled title="${esc(uploadLockMessage)}">Unggah ditutup</button>`}</div>
+          <div class="doc-meta"><div class="iconbox">${String(i+1).padStart(2,'0')}</div><div><strong>${esc(m.nama_spj||m.nama_dokumen||m.kode||m.id_spj)}</strong><div class="muted">${esc(m.kelompok||m.keterangan||'Dokumentasi pendukung kegiatan/transaksi')}</div><div class="muted" style="margin-top:5px">${photoLine}</div>${photoNames?`<div class="muted" style="margin-top:4px">${photoNames}${photos.length>3?' • dan lainnya':''}</div>`:''}${oldPdfLine}<details class="spj-advanced-detail" style="margin-top:6px"><summary>Alat lanjutan & rincian pencocokan (opsional)</summary><div class="spj-advanced-body">${_v222BookSummaryHtml_(m,bookSummaries,taxManual)}<div style="margin-top:8px"><button class="btn btn-light btn-sm" type="button" onclick="openEvidenceCoveragePanel('PHOTO','${esc(periode)}','${esc(summaryNpsn)}')">Periksa cakupan bukti</button></div></div></details></div></div>
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end">${badge(statusLabel,statusClass)}${photoViewerButtons}${oldPdfButton}${schoolUploadAllowed ? `<button class="btn btn-primary" type="button" onclick="openPhotoUploadV2454_('SPJ-10','${esc(m.nama_spj||'Foto / Dokumentasi')}',${photoBytes})">Tambah Foto</button>` : `<button class="btn btn-light" type="button" disabled title="${esc(uploadLockMessage)}">Unggah ditutup</button>`}</div>
         </div>${pdfReady&&legacyPdfs.length?`<div id="${esc(viewerId)}" class="instrument-pdf-inline" hidden><div class="instrument-pdf-inline-head"><div><strong>📄 ${esc(legacyPdfs[0].nama_file||'Dokumentasi PDF')}</strong><div class="muted">Pratinjau PDF dokumentasi lama</div></div><button type="button" class="btn btn-light btn-sm" onclick="closeInstrumentPdf('${esc(viewerId)}')">✕ Tutup</button></div><div class="instrument-pdf-inline-frame" data-file-id="${esc(legacyPdfs[0].file_id||'')}" data-pdf-name="${esc(legacyPdfs[0].nama_file||'Dokumentasi PDF')}"><div class="muted" style="padding:24px;text-align:center">Klik <b>Lihat PDF lama</b> untuk memuat PDF.</div></div></div>`:''}`;
       }
+      const isBkuRow=String(m.id_spj)==='SPJ-BKU'||String(m.id_spj)==='SPJ-01';
       return `<div class="doc-row instrument-doc-row" data-instrument-index="${i}">
         <div class="doc-meta">
           <div class="iconbox">${String(i+1).padStart(2,'0')}</div>
           <div>
-            <strong>${esc(m.nama_spj || m.nama_dokumen || m.kode || m.id_spj)}</strong>
-            <div class="muted">${esc(m.kelompok || m.keterangan || 'Dokumen SPJ')} ${m.wajib ? '· Wajib: '+esc(m.wajib) : ''}</div>
-            <details class="spj-advanced-detail"><summary>Detail data dan pencocokan</summary><div class="spj-advanced-body">${_v222BookSummaryHtml_(m,bookSummaries,taxManual)}</div></details>
+            <strong>${esc(m.nama_spj || m.nama_dokumen || m.kode || m.id_spj)}</strong>${isBkuRow?' <span class="badge badge-info">BKU Scan Resmi</span>':''}
+            <div class="muted">${esc(isBkuRow?'Unggah PDF BKU hasil scan yang sudah ditandatangani (tidak perlu BKU Digital).':(m.kelompok || m.keterangan || 'Dokumen SPJ'))} ${m.wajib ? '· Wajib: '+esc(m.wajib) : ''}</div>
             ${d?.nama_file ? `<div class="muted" style="margin-top:5px">📄 ${esc(d.nama_file)}</div>` : ''}
+            <details class="spj-advanced-detail" style="margin-top:6px"><summary>Detail pencocokan & alat rinci (opsional)</summary><div class="spj-advanced-body">${_v222BookSummaryHtml_(m,bookSummaries,taxManual)}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${['SPJ-06','SPJ-07'].includes(String(m.id_spj)) ? `<button class="btn btn-light btn-sm" type="button" onclick="openEvidenceCoveragePanel('${m.id_spj==='SPJ-06'?'INVOICE':'SUPPORT'}','${esc(periode)}','${esc(summaryNpsn)}')">Periksa cakupan bukti</button>` : ''}${['SPJ-04','SPJ-08','SPJ-09'].includes(String(m.id_spj)) ? `<button class="btn btn-light btn-sm" type="button" onclick="openTaxReconciliationPanelV2523('${esc(m.id_spj)}','${esc(periode)}','${esc(summaryNpsn)}')">Lihat status pajak</button>` : ''}</div></div></details>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end">
@@ -4826,9 +4833,6 @@ async function renderDokumenTable(){
               data-pdf-name="${esc(d.nama_file || m.nama_spj || 'Dokumen SPJ')}"
               data-target="${esc(viewerId)}"
               onclick="showInstrumentPdf(this)">👁️ Lihat file</button>` : ''}
-          <!-- OCR BKU is system-managed; school users only view or replace the source PDF. -->
-          ${['SPJ-06','SPJ-07'].includes(String(m.id_spj)) ? `<button class="btn btn-light" type="button" onclick="openEvidenceCoveragePanel('${m.id_spj==='SPJ-06'?'INVOICE':'SUPPORT'}','${esc(periode)}','${esc(summaryNpsn)}')">Periksa bukti</button>` : ''}
-          ${['SPJ-04','SPJ-08','SPJ-09'].includes(String(m.id_spj)) ? `<button class="btn btn-light" type="button" onclick="openTaxReconciliationPanelV2523('${esc(m.id_spj)}','${esc(periode)}','${esc(summaryNpsn)}')">Lihat status pajak</button>` : ''}
           ${schoolUploadAllowed ? `<button class="btn ${d && !isLegacyArchive ? 'btn-light' : 'btn-primary'}" type="button" onclick="openUpload('${esc(m.id_spj)}','${esc(m.nama_spj || m.nama_dokumen || m.kode || m.id_spj)}',${d && !isLegacyArchive ? 'true' : 'false'})">${isLegacyArchive ? 'Unggah untuk periode aktif' : d ? 'Ganti dokumen' : 'Unggah dokumen'}</button>` : `<button class="btn btn-light" type="button" disabled title="${esc(uploadLockMessage)}">Unggah ditutup</button>`}
           ${allowNA ? `<button class="btn btn-light" type="button" onclick="openNaModal('${esc(m.id_spj)}','${esc(m.nama_spj || m.nama_dokumen || m.kode || m.id_spj)}')">N/A</button>` : ''}
         </div>
@@ -5496,18 +5500,9 @@ window.openUpload = async function(idSpj, namaSpj, hasExistingDocument) {
       await renderDokumenTable();
       if(res.post_save_status==='WARNING')toast(res.post_save_warning||'Dokumen tersimpan; penyegaran asesmen perlu diperiksa administrator. Jangan unggah ulang.','warning',9000);
       if(String(idSpj)==='SPJ-BKU'){
-        if(res.ocr_job&&res.ocr_job.status){
-          const msg=res.ocr_job.status==='QUEUED'
-            ? 'BKU berhasil diunggah. Sistem memasukkannya ke antrean OCR otomatis.'
-            : 'BKU berhasil diunggah. Status OCR: '+String(res.ocr_job.status)+'.';
-          toast(msg,'info',7000);
-        }else if(res.post_save_status!=='WARNING'){
-          toast('BKU berhasil diunggah. Sistem akan memproses dokumen; status OCR dapat diperiksa kembali.','info',7000);
-        }
-      }
-      if(['SPJ-04','SPJ-08','SPJ-09'].includes(String(idSpj))){
-        toast('Dokumen pajak tersimpan. Sistem mulai membaca dokumen secara otomatis.','info',6000);
-        window.openTaxReconciliationPanelV2523(String(idSpj),String(periode),String(state.selectedNpsn||state.user?.npsn||state.user?.username||''));
+        toast('BKU Scan Resmi (SPJ-01) berhasil diunggah dan siap dinilai.','ok',5000);
+      } else if(['SPJ-04','SPJ-08','SPJ-09'].includes(String(idSpj))){
+        toast('Dokumen pajak berhasil disimpan.','ok',4000);
       }
     }catch(err){
       $('#uploadMsg').innerHTML=msg(errorText(err)+' Jika koneksi terputus, pilih file yang sama dan lanjutkan; sistem akan memakai sesi yang sama sehingga tidak membuat file ganda.');
@@ -7267,6 +7262,46 @@ function renderWorkflowPage(r){
   const host=$('#workflowPage'); if(!host)return;
   const resolved=r.resolved||{}, year=Number(r.year||new Date().getFullYear()), lock=r.delegation_lock||{};
   const activeStage=String(r.active_stage||'PERSIAPAN').toUpperCase();
+  const isStageActive=id=>String(resolved[id]?.state||'LOCKED')==='ACTIVE';
+
+  const simpleGroups=[
+    {
+      key:'INPUT',
+      step:'01',
+      title:'Upload & Perbaikan Sekolah',
+      desc:'Membuka akses Sekolah mengunggah 10 dokumen SPJ (termasuk BKU Scan SPJ-01) dan menindaklanjuti perbaikan.',
+      stages:['PERSIAPAN','INPUT_SPJ','PEMERIKSAAN','PERBAIKAN'],
+      active:isStageActive('INPUT_SPJ')||isStageActive('PERBAIKAN')
+    },
+    {
+      key:'FASE1',
+      step:'02',
+      title:'Penilaian Pengawas (Fase 1)',
+      desc:'Membuka akses Pengawas menilai 4 komponen SPJ 01–04 dan mengirim hasilnya ke DINAS.',
+      stages:['PENILAIAN_1'],
+      active:isStageActive('PENILAIAN_1')
+    },
+    {
+      key:'FASE2',
+      step:'03',
+      title:'Penilaian DINAS (Fase 2 & Finalisasi)',
+      desc:'Membuka akses DINAS menyetujui Fase 1 (otomatis rekonsiliasi), menilai SPJ 05–10, dan memfinalisasi.',
+      stages:['REKONSILIASI','PENILAIAN_2','FINALISASI'],
+      active:isStageActive('PENILAIAN_2')||isStageActive('FINALISASI')
+    }
+  ];
+
+  const simpleCards=simpleGroups.map(g=>{
+    const cls=g.active?'active':'upcoming';
+    const btn=isDinas()?`<div style="margin-top:12px"><button class="btn ${g.active?'btn-light':'btn-primary'}" type="button" onclick="toggleSimplifiedWorkflowGroupUi('${g.key}',${g.active?'false':'true'})">${g.active?'Tutup Tahap Ini':'Buka Tahap Ini'}</button></div>`:'';
+    return `<article class="workflow-stage-card ${cls}">
+      <div class="workflow-stage-top"><small>TAHAP ${g.step}</small><span class="workflow-status ${cls}">${g.active?'DIBUKA':'TERKUNCI'}</span></div>
+      <h3>${esc(g.title)}</h3>
+      <p>${esc(g.desc)}</p>
+      ${btn}
+    </article>`;
+  }).join('');
+
   const cards=WORKFLOW_STAGE_UI.map(([id,label,desc],idx)=>{
     const x=resolved[id]||{},meta=workflowPhaseMeta(x.phase||x.state),row=x.row||{};
     let dates='Jendela tanggal opsional belum diatur';
@@ -7275,22 +7310,38 @@ function renderWorkflowPage(r){
     const btn=isDinas()?`<button class="btn ${isActive?'btn-light':'btn-primary'} btn-sm" onclick="setWorkflowStageActivationUi('${id}',${isActive?'false':'true'})">${isActive?'Nonaktifkan tahap':'Aktifkan tahap'}</button>`:'';
     return `<article class="workflow-stage-card ${meta.cls}"><div class="workflow-stage-top"><small>${String(idx+1).padStart(2,'0')} • ${esc(id.replaceAll('_',' '))}</small><span class="workflow-status ${meta.cls}">${esc(meta.label)}</span></div><h3>${esc(label)}</h3><p>${esc(desc)}</p><div class="workflow-stage-date">${esc(dates)}</div>${row.target_type?`<div class="workflow-stage-target">${esc(workflowTargetLabel(row))}</div>`:''}${btn?`<div style="margin-top:10px">${btn}</div>`:''}</article>`;
   }).join('');
-  const activeLabel=WORKFLOW_STAGE_UI.find(x=>x[0]===activeStage)?.[1]||activeStage;
-  const common=`<section class="workflow-hero"><div><span>TAHUN OPERASIONAL ${fmtNum(year)}</span><h2>${isDinas()?'Workflow Stage Control':'Tahap Aktif DINAS'}</h2><p>${isDinas()?`Tahap aktif saat ini: ${esc(activeLabel)}. Aktivasi tahap adalah gerbang utama; jadwal tanggal hanya menjadi batas waktu tambahan.`:`Anda hanya dapat bekerja pada tahap yang berstatus ACTIVE. Tahap aktif saat ini: ${esc(activeLabel)}.`}</p></div>${isDinas()?`<div class="workflow-year-box"><label>Tahun aktif</label><div><input id="workflowActiveYear" type="number" min="2000" max="2100" value="${esc(r.active_year||year)}"><button class="btn btn-primary btn-sm" onclick="saveWorkflowActiveYear()">Tetapkan</button></div></div>`:''}</section><div class="workflow-stage-grid">${cards}</div>`;
+
+  const common=`<section class="workflow-hero"><div><span>TAHUN OPERASIONAL ${esc(year)}</span><h2>${isDinas()?'Kontrol Tahapan Kerja (3 Saklar Sederhana)':'Tahap Aktif DINAS'}</h2><p>${isDinas()?'Cukup gunakan 3 saklar di bawah untuk membuka atau menutup kerja Sekolah, Pengawas, dan DINAS (ketiganya bisa aktif bersamaan).':'Anda dapat bekerja pada tahap yang berstatus DIBUKA oleh DINAS.'}</p></div>${isDinas()?`<div class="workflow-year-box"><label>Tahun aktif</label><div><input id="workflowActiveYear" type="number" min="2000" max="2100" value="${esc(r.active_year||year)}"><button class="btn btn-primary btn-sm" onclick="saveWorkflowActiveYear()">Tetapkan</button></div></div>`:''}</section><div class="workflow-stage-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">${simpleCards}</div>`;
   if(!isDinas()){
-    host.innerHTML=common+`<section class="panel workflow-note"><b>Aturan akses</b><p>LOCKED berarti tahap belum dibuka DINAS. ACTIVE berarti pekerjaan tahap itu diizinkan. CLOSED berarti tahap telah dilewati. Jika DINAS juga memasang jadwal tanggal, batas tersebut berlaku sebagai guard tambahan.</p></section>`;
+    host.innerHTML=common+`<section class="panel workflow-note"><b>Aturan akses</b><p>DIBUKA berarti tahap tersebut sedang aktif dikerjakan. TERKUNCI berarti DINAS belum membuka atau sudah menutup tahap tersebut.</p></section>`;
     return;
   }
   const schedules=(r.schedules||[]).map(x=>`<tr><td>${esc(WORKFLOW_STAGE_UI.find(a=>a[0]===String(x.tahap).toUpperCase())?.[1]||x.tahap)}</td><td>${esc(workflowTargetLabel(x))}</td><td>${esc(fmtWorkflowDate(x.mulai_utama))}</td><td>${esc(fmtWorkflowDate(x.selesai_utama))}</td><td>${esc(fmtWorkflowDate(x.selesai_toleransi||x.selesai_utama))}</td><td><button class="btn btn-light btn-sm" onclick="openWorkflowScheduleModal('${esc(x.id_jadwal)}')">Edit</button> <button class="btn btn-light btn-sm" onclick="deactivateWorkflowScheduleUi('${esc(x.id_jadwal)}')">Nonaktif</button></td></tr>`).join('');
   const overrides=(r.overrides||[]).map(x=>`<tr><td>${esc(WORKFLOW_STAGE_UI.find(a=>a[0]===String(x.tahap).toUpperCase())?.[1]||x.tahap)}</td><td>${esc(workflowTargetLabel(x))}</td><td>${esc(fmtWorkflowDate(x.mulai))} – ${esc(fmtWorkflowDate(x.selesai))}</td><td>${esc(x.alasan||'-')}</td><td><button class="btn btn-light btn-sm" onclick="deactivateWorkflowOverrideUi('${esc(x.id_override)}')">Nonaktif</button></td></tr>`).join('');
   host.innerHTML=common+`
-    <section class="panel" style="margin-bottom:13px;border-left:5px solid var(--primary)"><div class="workflow-panel-head"><div><small>GERBANG WORKFLOW</small><h3>Tahap ACTIVE: ${esc(activeLabel)}</h3></div><span class="badge badge-success">${esc(activeStage)}</span></div><p class="muted" style="margin:0">Perubahan tahap tercatat pada audit workflow. Untuk mundur atau melompati tahap, sistem mewajibkan alasan.</p></section>
-    <section class="workflow-control-grid">
-      <div class="panel"><div class="workflow-panel-head"><div><small>BATAS WAKTU OPSIONAL</small><h3>Jendela kerja per tahap</h3></div><button class="btn btn-primary" onclick="openWorkflowScheduleModal()">+ Tambah Jadwal</button></div><div class="table-wrap"><table class="friendly-table"><thead><tr><th>Tahap</th><th>Target</th><th>Mulai</th><th>Batas Utama</th><th>Toleransi</th><th>Aksi</th></tr></thead><tbody>${schedules||emptyRow(6,'Belum ada jadwal tambahan tahun ini.')}</tbody></table></div></div>
-      <div class="panel"><div class="workflow-panel-head"><div><small>PERPANJANGAN</small><h3>Override khusus</h3></div><button class="btn btn-light" onclick="openWorkflowOverrideModal()">+ Perpanjangan</button></div><div class="table-wrap"><table class="friendly-table"><thead><tr><th>Tahap</th><th>Target</th><th>Rentang</th><th>Alasan</th><th>Aksi</th></tr></thead><tbody>${overrides||emptyRow(5,'Belum ada override aktif.')}</tbody></table></div></div>
-    </section>
-    <section class="panel workflow-lock-card ${lock.locked?'locked':'open'}"><div><small>PENUGASAN PENGAWAS</small><h3>${lock.locked?'🔒 Penugasan dikunci':'🔓 Penugasan belum dikunci'}</h3><p>${esc(lock.reason||'Kunci penugasan menjadi kontrol tambahan selama tahap Persiapan.')}</p></div><button class="btn ${lock.locked?'btn-light':'btn-primary'}" onclick="toggleDelegationLockFromWorkflow(${lock.locked?'false':'true'})">${lock.locked?'Buka Kunci':'Kunci Penugasan'}</button></section>`;
+    <details class="panel" style="margin-top:16px">
+      <summary style="cursor:pointer;font-weight:700">Pengaturan Lanjutan (8 Tahap Rinci, Jadwal Tanggal, Override & Kunci Penugasan)</summary>
+      <div style="margin-top:14px">
+        <div class="workflow-stage-grid">${cards}</div>
+        <section class="workflow-control-grid" style="margin-top:14px">
+          <div class="panel"><div class="workflow-panel-head"><div><small>BATAS WAKTU OPSIONAL</small><h3>Jendela kerja per tahap</h3></div><button class="btn btn-primary" onclick="openWorkflowScheduleModal()">+ Tambah Jadwal</button></div><div class="table-wrap"><table class="friendly-table"><thead><tr><th>Tahap</th><th>Target</th><th>Mulai</th><th>Batas Utama</th><th>Toleransi</th><th>Aksi</th></tr></thead><tbody>${schedules||emptyRow(6,'Belum ada jadwal tambahan tahun ini.')}</tbody></table></div></div>
+          <div class="panel"><div class="workflow-panel-head"><div><small>PERPANJANGAN</small><h3>Override khusus</h3></div><button class="btn btn-light" onclick="openWorkflowOverrideModal()">+ Perpanjangan</button></div><div class="table-wrap"><table class="friendly-table"><thead><tr><th>Tahap</th><th>Target</th><th>Rentang</th><th>Alasan</th><th>Aksi</th></tr></thead><tbody>${overrides||emptyRow(5,'Belum ada override aktif.')}</tbody></table></div></div>
+        </section>
+        <section class="panel workflow-lock-card ${lock.locked?'locked':'open'}" style="margin-top:14px"><div><small>PENUGASAN PENGAWAS</small><h3>${lock.locked?'🔒 Penugasan dikunci':'🔓 Penugasan belum dikunci'}</h3><p>${esc(lock.reason||'Kunci penugasan menjadi kontrol tambahan.')}</p></div><button class="btn ${lock.locked?'btn-light':'btn-primary'}" onclick="toggleDelegationLockFromWorkflow(${lock.locked?'false':'true'})">${lock.locked?'Buka Kunci':'Kunci Penugasan'}</button></section>
+      </div>
+    </details>`;
 }
+
+window.toggleSimplifiedWorkflowGroupUi=async function(groupKey,enabled){
+  const labels={INPUT:'Upload & Perbaikan Sekolah',FASE1:'Penilaian Pengawas (Fase 1)',FASE2:'Penilaian DINAS (Fase 2 & Finalisasi)'};
+  const ok=confirm(`${enabled?'Buka':'Tutup'} akses "${labels[groupKey]||groupKey}" sekarang?`);
+  if(!ok)return;
+  try{
+    await api('setSimplifiedWorkflowGroup',{group:groupKey,enabled:!!enabled,tahun:Number(window._workflowSelectedYear||new Date().getFullYear())});
+    toast(`${labels[groupKey]||groupKey} berhasil ${enabled?'dibuka':'ditutup'}.`,'ok');
+    await jadwalTahapanView();
+  }catch(e){toast(errorText(e),'error',5000);}
+};
 
 window.setWorkflowStageActivationUi=async function(stage,enabled){
   const action=enabled?'mengaktifkan':'menonaktifkan';
@@ -8970,10 +9021,10 @@ async function getProtectedPdfDocument_(doc, context={}){
 
 
 async function ubahPasswordView(){
-  if(!isSchool() && !isPengawas()){ $('#mainContent').innerHTML=msg('Menu ubah password ini tersedia untuk SEKOLAH dan PENGAWAS.','warning'); return; }
-  $('#mainContent').innerHTML=head('Ubah Password','Anda tetap menggunakan mekanisme login yang sama. Perubahan password hanya dilakukan jika Anda menginginkannya.')+
+  if(!isSchool() && !isPengawas() && !isDinas()){ $('#mainContent').innerHTML=msg('Menu ubah password ini tersedia untuk SEKOLAH, PENGAWAS, dan DINAS.','warning'); return; }
+  $('#mainContent').innerHTML=head('Ubah Password','Ubah kata sandi akun Anda ('+esc(role())+') dengan aman. Setelah tersimpan, Anda akan diminta login ulang.')+
   `<div class="panel" style="max-width:620px">
-    <div class="message ok"><b>Catatan:</b> username, sesi, dan cara login tidak berubah. Setelah password berhasil diubah, gunakan password baru pada login berikutnya.</div>
+    <div class="message ok"><b>Catatan keamanan:</b> username dan hak akses akun (${esc(role())}) tetap sama. Minimal panjang password baru adalah 12 karakter.</div>
     <div class="field" style="margin-top:14px"><label>Password Lama</label><div class="password-wrapper"><input id="oldPasswordV10" type="password" autocomplete="current-password" placeholder="Masukkan password lama"><button type="button" class="toggle-password-btn" onclick="togglePassword('oldPasswordV10',this)">👁</button></div></div>
     <div class="field" style="margin-top:12px"><label>Password Baru</label><div class="password-wrapper"><input id="newPasswordV10" type="password" autocomplete="new-password" placeholder="Minimal 12 karakter" minlength="12"><button type="button" class="toggle-password-btn" onclick="togglePassword('newPasswordV10',this)">👁</button></div></div>
     <div class="field" style="margin-top:12px"><label>Konfirmasi Password Baru</label><div class="password-wrapper"><input id="confirmPasswordV10" type="password" autocomplete="new-password" placeholder="Ulangi password baru"><button type="button" class="toggle-password-btn" onclick="togglePassword('confirmPasswordV10',this)">👁</button></div></div>
@@ -9649,15 +9700,15 @@ window.verifyFindingDirect=async function(id,hasil){
 /* RC2 — Panduan dan Arsip kanonik; menggantikan view legacy yang telah dibuang. */
 async function tutorialV5View(){
   const c=$('#mainContent'); if(!c)return;
-  c.innerHTML=head('Panduan SIMPEL SPJ','Workflow kanonik RC2 dan pembagian kewenangan per role.')+`
+  c.innerHTML=head('Panduan SIMPEL SPJ','Alur ringkas SPJ berbasis BKU Scan Resmi (SPJ-01) untuk Sekolah, Pengawas, dan DINAS.')+`
     <div class="panel">
-      <div class="message info"><b>Alur baku:</b> PERSIAPAN → INPUT SPJ → PEMERIKSAAN → PERBAIKAN → PENILAIAN FASE 1 → REKONSILIASI → PENILAIAN FASE 2 → FINALISASI.</div>
+      <div class="message info"><b>Alur sederhana:</b> 1. Sekolah unggah 10 dokumen (BKU Scan SPJ-01 s.d. SPJ-10) → 2. Pengawas nilai Fase 1 (SPJ 01–04) → 3. DINAS setujui Fase 1 & langsung nilai Fase 2 (SPJ 05–10) → 4. Finalisasi & Laporan.</div>
       <div class="cards" style="margin-top:14px">
-        <div class="stat"><small>DINAS</small><strong style="font-size:1rem">Pengendali</strong><span>Periodisasi, stage, persetujuan Fase 1, Rekonsiliasi, Fase 2, Finalisasi, laporan</span></div>
-        <div class="stat"><small>SEKOLAH</small><strong style="font-size:1rem">Pelaksana</strong><span>BKU Data, 10 dokumen scan, perbaikan, laporan Fase 1/Fase 2 milik sendiri</span></div>
-        <div class="stat"><small>PENGAWAS</small><strong style="font-size:1rem">Pemeriksa & Penilai Fase 1</strong><span>Pemeriksaan, temuan, verifikasi, Fase 1, laporan sekolah binaan</span></div>
+        <div class="stat"><small>SEKOLAH</small><strong style="font-size:1rem">Upload & Perbaikan</strong><span>Unggah BKU Scan Resmi (SPJ-01) dan SPJ 02–10, pantau hasil penilaian, cetak laporan</span></div>
+        <div class="stat"><small>PENGAWAS</small><strong style="font-size:1rem">Penilai Fase 1</strong><span>Periksa sekolah binaan dan beri skor Fase 1 (SPJ 01–04) lalu kirim ke DINAS</span></div>
+        <div class="stat"><small>DINAS</small><strong style="font-size:1rem">Pengendali & Fase 2</strong><span>Atur 3 saklar tahapan, setujui Fase 1 (otomatis rekonsiliasi), nilai Fase 2 (SPJ 05–10), finalisasi</span></div>
       </div>
-      <div class="message ok" style="margin-top:14px"><b>BKU Data:</b> unggah PDF BKU Digital non-scan hasil ekspor ARKAS. Scan PDF bertanda tangan adalah BKU Dokumen Resmi yang diunggah terpisah.</div>
+      <div class="message ok" style="margin-top:14px"><b>BKU Scan Resmi (SPJ-01):</b> Sekolah cukup mengunggah PDF BKU hasil scan yang sudah ditandatangani pada SPJ-01. Unggah BKU Digital terpisah sudah tidak diperlukan lagi.</div>
     </div>
     <div class="panel v11-tutorial" style="margin-top:14px">
       <div class="v11-tutorial-head"><div class="v11-tutorial-title"><div class="v11-tutorial-icon">📘</div><div><h3>Panduan PDF</h3><p>Dokumen panduan proyek. Bila isi PDF lama belum mengikuti RC2, gunakan aturan workflow di atas sebagai acuan aplikasi.</p></div></div><div><span id="v11PdfPageInfo">Memuat PDF...</span> · <span id="v11PdfZoomInfo">100%</span></div></div>
@@ -13662,40 +13713,30 @@ window.showAssessmentBucketFast=function(bucketId){
 
   const FLOWS={
     SEKOLAH:[
-      {view:'jadwalTahapan',title:'Tahap Aktif DINAS',desc:'Lihat tahap yang dibuka DINAS. Sekolah tidak menentukan periodisasi atau stage sendiri.'},
-      {view:'dokumenBulanan',title:'BKU Resmi & Dokumen SPJ',desc:'Unggah satu PDF scan BKU bertanda tangan dan lengkapi bukti SPJ pendukung.'},
-      {view:'perbaikanSpj',title:'Perbaikan / Tindak Lanjut',desc:'Kerjakan koreksi hanya ketika tahap PERBAIKAN dibuka DINAS.'},
-      {view:'hasilPenilaian',title:'Hasil Penilaian',desc:'Pantau hasil pemeriksaan dan penilaian seluruh fase.'},
-      {view:'keberatan',title:'Keberatan Penilaian',desc:'Ajukan satu keberatan keseluruhan setelah hasil sementara terbit dan sebelum finalisasi.'},
-      {view:'arsipPenilaianV5',title:'Laporan Fase 1 & Fase 2',desc:'Cetak laporan Fase 1 atau Fase 2 khusus sekolah sendiri setelah hasil tahap tersebut tersedia.'}
+      {view:'dokumenBulanan',title:'Upload 10 Dokumen SPJ',desc:'Unggah PDF BKU Scan resmi bertanda tangan (SPJ-01) dan SPJ-02 sampai SPJ-10. BKU Digital sudah tidak diperlukan.'},
+      {view:'perbaikanSpj',title:'Perbaikan / Tindak Lanjut',desc:'Unggah dokumen perbaikan hanya bila terdapat catatan dari Pengawas atau DINAS.'},
+      {view:'hasilPenilaian',title:'Hasil Penilaian',desc:'Pantau kelengkapan 10 dokumen serta nilai Fase 1, Fase 2, dan Final.'},
+      {view:'arsipPenilaianV5',title:'Cetak Laporan PDF',desc:'Unduh dan cetak laporan resmi hasil penilaian SPJ sekolah.'}
     ],
     PENGAWAS:[
-      {view:'jadwalTahapan',title:'Tahap Aktif DINAS',desc:'Pemeriksaan hanya berjalan ketika stage yang relevan dibuka DINAS.'},
-      {view:'penugasan',title:'Sekolah Tugas',desc:'Pilih sekolah binaan sesuai penugasan aktif.'},
-      {view:'monitoringGlobal',title:'Monitoring Sekolah Binaan',desc:'Pantau status SPJ sekolah yang menjadi penugasan aktif Anda.'},
-      {view:'penilaianFase1',title:'Pemeriksaan & Penilaian Fase 1',desc:'Satu workbench untuk hasil OCR, pemeriksaan BKU dan dokumen, temuan, tindak lanjut, rekomendasi skor, serta keputusan Pengawas untuk SPJ 01–04.'},
-      {view:'keberatan',title:'Klarifikasi Keberatan',desc:'Melihat keberatan overall sekolah binaan dan memberi klarifikasi jika diminta.'},
-      {view:'arsipPenilaianV5',title:'Laporan Fase 1',desc:'Buat rekap sekolah binaan atau laporan per sekolah setelah Fase 1 disetujui DINAS.'}
+      {view:'penugasan',title:'Sekolah Binaan',desc:'Pilih sekolah binaan sesuai penugasan aktif dari DINAS.'},
+      {view:'monitoringGlobal',title:'Monitoring Binaan',desc:'Pantau kelengkapan 10 dokumen dan status kesiapan penilaian sekolah binaan.'},
+      {view:'penilaianFase1',title:'Penilaian Fase 1 (01–04)',desc:'Periksa PDF bukti BKU & buku pembantu (SPJ 01–04), beri skor 0–4, lalu kirim ke DINAS.'},
+      {view:'arsipPenilaianV5',title:'Laporan Fase 1',desc:'Cetak rekap maupun laporan per sekolah setelah Fase 1 disetujui DINAS.'}
     ],
     DINAS:[
-      {view:'masterSpj',title:'Master Periodisasi & Standar',desc:'Tetapkan periodisasi yang wajib diikuti seluruh sekolah dan Pengawas.'},
-      {view:'jadwalTahapan',title:'Workflow Stage Control',desc:'Buka dan tutup stage kerja: Persiapan sampai Finalisasi.'},
-      {view:'penugasan',title:'Penugasan Pengawas',desc:'Tetapkan Pengawas untuk sekolah dan kunci penugasan saat siap.'},
-      {view:'monitoringGlobal',title:'Monitoring Sekolah',desc:'Pantau kesiapan BKU, dokumen, pemeriksaan, dan perbaikan.'},
-      {view:'monitoringPengawas',title:'Monitoring Pengawas',desc:'Pantau progres pemeriksaan dan tindak lanjut sekolah binaan setiap Pengawas.'},
-      {view:'penilaianFase1',title:'Persetujuan & Review Fase 1',desc:'Satu workbench untuk meninjau hasil pemeriksaan dan penilaian Pengawas, melihat bukti/temuan, lalu menyetujui atau mengembalikan.'},
-      {view:'rekonsiliasi',title:'Rekonsiliasi',desc:'Cocokkan hasil Fase 1 dengan BKU Data, dokumen, temuan, dan tindak lanjut.'},
-      {view:'penilaianFase2',title:'Pemeriksaan & Penilaian Fase 2',desc:'Satu workbench untuk hasil pemeriksaan sistem, bukti, temuan, rekomendasi skor, verifikasi DINAS, dan keputusan SPJ 05–10.'},
-      {view:'keberatan',title:'Keberatan Penilaian',desc:'Kaji keberatan overall sekolah setelah Fase 1 dan Fase 2 selesai.'},
-      {view:'finalisasiSpj',title:'Finalisasi',desc:'DINAS mengesahkan hasil akhir dan menutup proses SPJ.'},
-      {view:'arsipPenilaianV5',title:'Pusat Laporan Penilaian',desc:'Buat rekap semua sekolah, per kecamatan, atau laporan per sekolah beserta 10 lampiran scan.'}
+      {view:'jadwalTahapan',title:'Tahapan Kerja (3 Saklar)',desc:'Buka atau tutup 3 akses utama: Upload Sekolah, Fase 1 Pengawas, dan Fase 2 & Finalisasi DINAS.'},
+      {view:'monitoringGlobal',title:'Monitoring Sekolah',desc:'Pantau progres unggah 10 dokumen dan antrean sekolah siap dinilai.'},
+      {view:'penilaianFase1',title:'Persetujuan Fase 1',desc:'Tinjau dan setujui nilai Pengawas — rekonsiliasi tercatat otomatis agar langsung siap Fase 2.'},
+      {view:'penilaianFase2',title:'Penilaian Fase 2 (05–10)',desc:'Periksa PDF bukti SPJ 05–10 dan tetapkan skor 0–4 per komponen.'},
+      {view:'finalisasiSpj',title:'Finalisasi & Laporan',desc:'Sahkan hasil akhir SPJ sekolah dan cetak laporan lengkap.'}
     ]
   };
 
   const SUPPORT={
-    SEKOLAH:[['pesan','Pesan'],['tutorialV5','Panduan'],['ubahPassword','Akun']],
-    PENGAWAS:[['pesan','Pesan'],['tutorialV5','Panduan'],['ubahPassword','Akun']],
-    DINAS:[['pesan','Pesan'],['tutorialV5','Panduan']]
+    SEKOLAH:[['jadwalTahapan','Tahap Aktif'],['keberatan','Keberatan'],['pesan','Pesan'],['tutorialV5','Panduan'],['ubahPassword','Ubah Password']],
+    PENGAWAS:[['jadwalTahapan','Tahap Aktif'],['keberatan','Keberatan'],['pesan','Pesan'],['tutorialV5','Panduan'],['ubahPassword','Ubah Password']],
+    DINAS:[['penugasan','Penugasan Pengawas'],['monitoringPengawas','Monitoring Pengawas'],['masterSpj','Periodisasi'],['pesan','Pesan'],['tutorialV5','Panduan'],['ubahPassword','Ubah Password']]
   };
 
   function roleV225(){return String(state?.user?.role||'SEKOLAH').trim().toUpperCase()}
@@ -13722,19 +13763,19 @@ window.showAssessmentBucketFast=function(bucketId){
   function heroTextV225(){
     const r=roleV225();
     if(r==='SEKOLAH')return {
-      kicker:'ALUR SPJ SEKOLAH',
-      title:'Kerjakan SPJ secara berurutan',
-      desc:'Unggah dokumen SPJ sesuai urutan baku. Sistem memeriksa dokumen secara otomatis; sekolah menindaklanjuti temuan dan dapat mengajukan satu keberatan overall sebelum finalisasi.'
+      kicker:'ALUR SEDERHANA SEKOLAH',
+      title:'Unggah 10 Dokumen SPJ dengan Mudah',
+      desc:'Cukup unggah PDF BKU Scan resmi bertanda tangan (SPJ-01) dan SPJ 02–10. Tidak perlu lagi mengunggah BKU Digital.'
     };
     if(r==='PENGAWAS')return {
-      kicker:'ALUR PEMERIKSAAN PENGAWAS',
-      title:'Satu sekolah, satu alur sampai Fase 1',
-      desc:'Gunakan satu workbench untuk memeriksa bukti, mencatat temuan, memverifikasi tindak lanjut, dan menilai Fase 1 pada sekolah binaan.'
+      kicker:'ALUR PENGAWAS · FASE 1',
+      title:'Nilai SPJ 01–04 Sekolah Binaan',
+      desc:'Pilih sekolah binaan yang sudah lengkap 10 dokumen, periksa PDF bukti di sisi kiri, beri skor 0–4, lalu kirim ke DINAS.'
     };
     return {
-      kicker:'ALUR PENGELOLAAN DINAS',
-      title:'Kelola SPJ dari kesiapan sampai laporan',
-      desc:'Pantau antrean setiap sekolah secara simultan, setujui Fase 1, rekonsiliasi, nilai Fase 2, kaji keberatan overall, dan finalisasi.'
+      kicker:'ALUR DINAS · PENGENDALI & FASE 2',
+      title:'Kelola SPJ Lebih Simpel dari Awal sampai Final',
+      desc:'Kendalikan 3 saklar tahapan kerja, setujui Fase 1 Pengawas (otomatis rekonsiliasi), nilai Fase 2 (SPJ 05–10), lalu finalisasi.'
     };
   }
 
@@ -13742,33 +13783,28 @@ window.showAssessmentBucketFast=function(bucketId){
     const r=roleV225();
     const flow=flowV225();
     const h=heroTextV225();
-    const cols=Math.min(flow.length,4);
+    const cols=Math.min(flow.length,5);
 
     let nextIndex=0;
     let homeWorkflow=null;
     let appealRows=[];
     try{const ar=await safeApi('getKeberatanPenilaian',{idPeriode:state.selectedPeriode||''}, {data:[]});appealRows=Array.isArray(ar?.data)?ar.data:[];}catch(_){appealRows=[];}
     if(r==='SEKOLAH'){
-      // Jadwal adalah langkah pertama; periode yang sudah dipilih mengarahkan
-      // user ke pekerjaan operasional berikutnya tanpa mengubah data/status.
-      nextIndex=state.selectedPeriode?1:0;
+      nextIndex=0;
     }else if(r==='PENGAWAS'){
-      // Jadwal tetap terlihat sebagai langkah pertama. Setelah sekolah dipilih,
-      // pekerjaan berikutnya adalah Workbench BKU & bukti.
-      nextIndex=state.selectedNpsn?3:1;
+      nextIndex=state.selectedNpsn?2:0;
     }else if(r==='DINAS'){
-      // Global active_stage hanya pointer navigasi historis; dashboard readiness menampilkan antrean per sekolah dan per tahap.
       homeWorkflow=await safeApi('getWorkflowOverview',{},null);
       const active=String(homeWorkflow?.active_stage||'PERSIAPAN').toUpperCase();
       const stageToIndex={
         PERSIAPAN:0,
-        INPUT_SPJ:3,
-        PEMERIKSAAN:3,
-        PERBAIKAN:3,
-        PENILAIAN_1:5,
-        REKONSILIASI:6,
-        PENILAIAN_2:7,
-        FINALISASI:9
+        INPUT_SPJ:1,
+        PEMERIKSAAN:1,
+        PERBAIKAN:1,
+        PENILAIAN_1:2,
+        REKONSILIASI:3,
+        PENILAIAN_2:3,
+        FINALISASI:4
       };
       nextIndex=Object.prototype.hasOwnProperty.call(stageToIndex,active)?stageToIndex[active]:0;
     }
@@ -13781,6 +13817,13 @@ window.showAssessmentBucketFast=function(bucketId){
       </button>`).join('');
 
     const support=(SUPPORT[r]||[]).map(x=>`<button onclick="loadView('${x[0]}')">${x[1]}</button>`).join('');
+    const activeAppealCount=appealRows.filter(x=>['DIAJUKAN','DIKAJI_ULANG','PERLU_PENILAIAN_ULANG'].includes(String(x.status_keberatan||'').toUpperCase())).length;
+    const showAppealBanner=(r==='SEKOLAH'&&(appealRows.some(x=>x.can_appeal)||appealRows.length>0))||(r!=='SEKOLAH'&&activeAppealCount>0);
+    const appealSection=showAppealBanner?`
+        <section class="v225-home-next" style="margin-top:12px">
+          <div><small>STATUS KEBERATAN OVERALL</small><strong>${r==='SEKOLAH'?(appealRows.some(x=>x.can_appeal)?'Hasil tersedia – keberatan dapat diajukan':'Keberatan sudah tercatat'):`${activeAppealCount} pengajuan keberatan perlu perhatian`}</strong><div class="muted" style="margin-top:4px">${r==='SEKOLAH'?'Keberatan hanya satu kali untuk keseluruhan hasil dan diajukan sebelum finalisasi.':'Kaji keberatan sebelum finalisasi.'}</div></div>
+          <button class="btn btn-light" onclick="loadView('keberatan')">Buka keberatan →</button>
+        </section>`:'';
 
     $('#mainContent').innerHTML=`
       <div class="v225-home">
@@ -13795,18 +13838,14 @@ window.showAssessmentBucketFast=function(bucketId){
 
         <section class="v225-home-next">
           <div>
-            <small>LANGKAH BERIKUTNYA${r==='DINAS'&&homeWorkflow?.active_stage?` • POINTER NAVIGASI: ${esc(homeWorkflow.active_stage)} (bukan pengunci tahap lain)`:''}</small>
+            <small>LANGKAH DISARANKAN</small>
             <strong>${nextIndex+1}. ${esc(next.title)}</strong>
             <div class="muted" style="margin-top:4px">${esc(next.desc)}</div>
-            ${r==='DINAS'?`<div class="muted" style="margin-top:6px;font-size:12px">Tahapan dapat berjalan bersamaan untuk sekolah yang berbeda. Gunakan panel progres sekolah untuk melihat seluruh antrean aktif.</div>`:''}
           </div>
           <button class="btn btn-primary" onclick="v225Go('${next.view}')">Buka langkah ${nextIndex+1} →</button>
         </section>
 
-        <section class="v225-home-next" style="margin-top:12px">
-          <div><small>STATUS KEBERATAN OVERALL</small><strong>${r==='SEKOLAH'?(appealRows.some(x=>x.can_appeal)?'Hasil tersedia – keberatan dapat diajukan':(appealRows.length?'Keberatan sudah tercatat':'Belum ada hasil yang dapat diajukan')):(r==='DINAS'?(appealRows.filter(x=>['DIAJUKAN','DIKAJI_ULANG','PERLU_PENILAIAN_ULANG'].includes(String(x.status_keberatan||'').toUpperCase())).length+' pengajuan perlu perhatian'):(appealRows.length+' keberatan dari sekolah binaan'))}</strong><div class="muted" style="margin-top:4px">${r==='SEKOLAH'?'Keberatan hanya satu kali untuk keseluruhan hasil dan diajukan sebelum finalisasi.':(r==='DINAS'?'Kaji keberatan setelah Fase 1 dan Fase 2 selesai; finalisasi ditahan selama proses aktif.':'Pantau keberatan sekolah binaan; keputusan tetap menjadi kewenangan DINAS.')}</div></div>
-          <button class="btn btn-light" onclick="loadView('keberatan')">Buka keberatan →</button>
-        </section>
+        ${appealSection}
 
         <section id="roleReadinessPanel" class="pipeline-readiness-shell">${loading('Memuat posisi kelengkapan dan penilaian...')}</section>
 
@@ -16527,21 +16566,23 @@ window.removeTaxAllocationV2523=async function(id){
     }else{
       if(status==='FASE_1_DIAJUKAN'){
         const score=wb.phase1_score==null?(s.nilai_fase1==null?'—':rc2Score(s.nilai_fase1)):rc2Score(wb.phase1_score);
-        footer=`<div class="rc2-dinas-decision"><div class="rc2-dinas-decision-head"><div><span class="rc2-eyebrow">TINDAKAN DINAS</span><h3>Hasil Fase 1 menunggu persetujuan</h3><p>Periksa skor, catatan, hasil pencocokan, dan bukti sebelum mengambil keputusan.</p></div><div class="rc2-total-score"><strong>${score}</strong><span>/ 100</span></div></div><div class="field"><label for="rc2F1DinasNote">Catatan DINAS <span class="muted">(opsional untuk persetujuan)</span></label><textarea id="rc2F1DinasNote" rows="3" placeholder="Catatan review atau dasar keputusan DINAS..."></textarea><small class="muted">Jika dikembalikan, catatan minimal 5 karakter wajib diisi.</small></div><div class="rc2-decision-actions"><button class="btn btn-light" type="button" onclick="returnFase1DinasRc2('${esc(wb.id_asesmen)}',this)">Kembalikan untuk revisi</button><button class="btn btn-primary" type="button" onclick="approveFase1DinasRc2('${esc(wb.id_asesmen)}',this)">Setujui Fase 1</button></div></div>`;
+        footer=`<div class="rc2-dinas-decision"><div class="rc2-dinas-decision-head"><div><span class="rc2-eyebrow">TINDAKAN DINAS</span><h3>Hasil Fase 1 menunggu persetujuan</h3><p>Setelah disetujui, Rekonsiliasi tercatat otomatis dan sekolah langsung siap dinilai pada Fase 2.</p></div><div class="rc2-total-score"><strong>${score}</strong><span>/ 100</span></div></div><div class="field"><label for="rc2F1DinasNote">Catatan DINAS <span class="muted">(opsional untuk persetujuan)</span></label><textarea id="rc2F1DinasNote" rows="3" placeholder="Catatan review atau dasar keputusan DINAS..."></textarea><small class="muted">Jika dikembalikan, catatan minimal 5 karakter wajib diisi.</small></div><div class="rc2-decision-actions"><button class="btn btn-light" type="button" onclick="returnFase1DinasRc2('${esc(wb.id_asesmen)}',this)">Kembalikan untuk revisi</button><button class="btn btn-primary" type="button" onclick="approveFase1DinasRc2('${esc(wb.id_asesmen)}',this)">Setujui Fase 1 &amp; Siapkan Fase 2 ✓</button></div></div>`;
       }else if(['FASE_1_SELESAI','FASE_2_SELESAI','FINAL'].includes(status)){
-        footer=`<div class="message ok"><b>Fase 1 sudah disetujui DINAS.</b> Nilai: <b>${wb.phase1_score==null?'—':rc2Score(wb.phase1_score)} / 100</b>.</div>${rc2ReadinessBanner_(p)}`;
+        const goF2Btn=(isDinas()&&p.ready_for_phase2&&!p.phase2_done)?`<div style="margin-top:10px"><button class="btn btn-primary" type="button" onclick="openPhase2FromFase1Rc2('${esc(wb.npsn)}','${esc(wb.id_periode)}')">Lanjut ke Penilaian Fase 2 →</button></div>`:'';
+        footer=`<div class="message ok"><b>Fase 1 sudah disetujui DINAS.</b> Nilai: <b>${wb.phase1_score==null?'—':rc2Score(wb.phase1_score)} / 100</b>.${goF2Btn}</div>${rc2ReadinessBanner_(p)}`;
       }else if(status==='FASE_1_REVISI'){
         footer='<div class="message warning"><b>Fase 1 sedang direvisi Pengawas.</b><p>DINAS telah mengembalikan hasil dengan catatan. Tunggu pengajuan ulang sebelum melakukan review berikutnya.</p></div>';
       }else footer='<div class="message warning"><b>Belum ada pengajuan Fase 1 dari Pengawas.</b><p>DINAS dapat memantau kesiapan sekolah, tetapi belum dapat menyetujui penilaian.</p></div>';
     }
 
+    const visualBanner1=wb.bku_mode==='VISUAL_PDF'?'<div class="message info" style="margin-bottom:12px"><b>Mode Penilaian Visual PDF BKU Scan:</b> BKU Scan resmi (SPJ-01) dan 10 dokumen sudah lengkap. Tidak ada baris transaksi BKU terurai—Pengawas dapat langsung memeriksa dokumen PDF di sisi kiri dan mengisi skor <b>0–4</b> per komponen.</div>':'';
     const appealBanner=wb.appeal_reassessment_required?`<div class="message warning"><b>Penilaian ulang karena keberatan overall.</b><p>Pengawas wajib meninjau ulang seluruh 4 komponen SPJ 01–04. Komponen yang sudah ditinjau ulang: <b>${fmtNum(wb.appeal_reviewed_count||0)}/4</b>. Rekonsiliasi dan Fase 2 akan diulang setelah Fase 1 disetujui kembali.</p></div>`:'';
     const score=s.nilai_fase1==null?(wb.phase1_score==null?'—':rc2Score(wb.phase1_score)):rc2Score(s.nilai_fase1);
     return `${rc2PipelineCards_(p)}<section class="f2-cockpit rc2-assessment-shell">
-      <div class="rc2-assessment-intro"><div><span class="rc2-eyebrow">${isPengawas()?'RUANG KERJA PENGAWAS':'RUANG REVIEW DINAS'}</span><h3>Penilaian Fase 1</h3><p>Fase 1 mencakup SPJ 01–04. Cocokkan transaksi BKU dengan bukti PDF, verifikasi hasil, lalu ikuti kewenangan peran masing-masing.</p></div><div class="rc2-progress-ring"><strong>${complete}/4</strong><span>komponen selesai</span></div></div>
+      <div class="rc2-assessment-intro"><div><span class="rc2-eyebrow">${isPengawas()?'RUANG KERJA PENGAWAS':'RUANG REVIEW DINAS'}</span><h3>Penilaian Fase 1</h3><p>Fase 1 mencakup SPJ 01–04. Periksa PDF bukti, tetapkan skor 0–4 per komponen, lalu kirim atau setujui.</p></div><div class="rc2-progress-ring"><strong>${complete}/4</strong><span>komponen selesai</span></div></div>
       <div class="rc2-flow-strip"><div class="active"><b>1</b><span>Periksa bukti</span></div><div class="${complete===4?'active':''}"><b>2</b><span>Selesaikan 4 komponen</span></div><div class="${status==='FASE_1_DIAJUKAN'||['FASE_1_SELESAI','FASE_2_SELESAI','FINAL'].includes(status)?'active':''}"><b>3</b><span>${isPengawas()?'Kirim ke DINAS':'Review DINAS'}</span></div></div>
       <div class="rc2-assessment-kpis"><div class="stat"><small>Komponen selesai</small><strong>${complete}/4</strong><div class="rc2-mini-progress"><i style="width:${progress}%"></i></div></div><div class="stat"><small>Nilai Fase 1</small><strong>${score}</strong><small class="muted">dari 100</small></div><div class="stat"><small>Temuan belum diverifikasi</small><strong>${fmtNum(wb.pending_findings||0)}</strong></div><div class="stat"><small>Status proses</small><strong class="rc2-status-text">${esc(status.replaceAll('_',' ')||'BELUM')}</strong></div></div>
-      ${appealBanner}<div class="rc2-section-heading"><div><h3>Komponen SPJ 01–04</h3><p>Pilih komponen untuk membuka PDF dan rincian pencocokan.</p></div><span class="rc2-readonly-chip">${readonly?'Baca saja':'Dapat diperbarui'}</span></div>
+      ${visualBanner1}${appealBanner}<div class="rc2-section-heading"><div><h3>Komponen SPJ 01–04</h3><p>Pilih komponen untuk membuka PDF dan mengisi penilaian.</p></div><span class="rc2-readonly-chip">${readonly?'Baca saja':'Dapat diperbarui'}</span></div>
       <div class="f2-component-grid rc2-component-grid">${cards||msg('Komponen penilaian belum tersedia.','warning')}</div>
       <div id="rc2F1WorkbenchDetail"></div>${footer}
     </section>`;
@@ -16557,14 +16598,15 @@ window.removeTaxAllocationV2523=async function(id){
     }).join('');
     const finalReady=!!(s.all_complete&&!p.phase2_done&&wb.can_save&&(!wb.appeal_reassessment_required||Number(wb.appeal_reviewed_count||0)===6));
     const finalBtn=finalReady?`<button class="btn btn-primary rc2-finalize-button" type="button" onclick="finalizePhase2FromComponentsRc2(this)">Tetapkan nilai Fase 2 <span aria-hidden="true">→</span></button>`:'';
+    const visualBanner2=wb.bku_mode==='VISUAL_PDF'?'<div class="message info" style="margin-bottom:12px"><b>Mode Penilaian Visual PDF BKU Scan:</b> Tidak ada baris transaksi BKU terurai—DINAS dapat langsung memeriksa PDF SPJ 05–10 dan mengisi skor <b>0–4</b> per komponen.</div>':'';
     const appealNote=wb.appeal_reassessment_required?`<div class="message warning"><b>Penilaian ulang karena keberatan sekolah.</b><p>DINAS wajib meninjau ulang seluruh 6 komponen SPJ 05–10. Komponen yang sudah ditinjau ulang: <b>${fmtNum(wb.appeal_reviewed_count||0)}/6</b>. Nilai lama tetap menjadi riwayat dan finalisasi ditahan sampai review ulang selesai.</p></div>`:'';
-    const gateNote=!p.reconciliation_done?'<div class="message warning"><b>Rekonsiliasi belum selesai.</b><p>Komponen Fase 2 dapat dilihat, tetapi belum dapat disimpan. Selesaikan Rekonsiliasi terlebih dahulu.</p></div>':(readonly&&!p.phase2_done?'<div class="message warning"><b>Mode baca saja.</b><p>Akses penilaian belum terbuka untuk sekolah/periode ini. Periksa tahap aktif dan prasyarat Fase 2.</p></div>':'');
+    const gateNote=!p.reconciliation_done?'<div class="message warning"><b>Rekonsiliasi belum selesai.</b><p>Setujui ulang atau jalankan rekonsiliasi agar Penilaian Fase 2 dapat disimpan.</p></div>':(readonly&&!p.phase2_done?'<div class="message warning"><b>Mode baca saja.</b><p>Akses penilaian belum terbuka untuk sekolah/periode ini. Pastikan saklar Penilaian DINAS (Fase 2) sudah dibuka.</p></div>':'');
     const score=p.phase2_score==null?'—':rc2Score(p.phase2_score);
     return `${rc2PipelineCards_(p)}${rc2ReadinessBanner_(p)}<section class="f2-cockpit rc2-assessment-shell">
-      <div class="rc2-assessment-intro"><div><span class="rc2-eyebrow">RUANG KERJA DINAS</span><h3>Penilaian Fase 2</h3><p>DINAS menilai SPJ 05–10 setelah Fase 1 disetujui dan Rekonsiliasi selesai. Sistem membantu pencocokan; keputusan dan skor resmi tetap ditetapkan DINAS.</p></div><div class="rc2-progress-ring"><strong>${complete}/6</strong><span>komponen selesai</span></div></div>
+      <div class="rc2-assessment-intro"><div><span class="rc2-eyebrow">RUANG KERJA DINAS</span><h3>Penilaian Fase 2</h3><p>DINAS menilai SPJ 05–10 setelah Fase 1 disetujui. Buka komponen, periksa PDF bukti, dan tetapkan skor 0–4.</p></div><div class="rc2-progress-ring"><strong>${complete}/6</strong><span>komponen selesai</span></div></div>
       <div class="rc2-flow-strip"><div class="active"><b>1</b><span>Fase 1 disetujui</span></div><div class="${p.reconciliation_done?'active':''}"><b>2</b><span>Rekonsiliasi</span></div><div class="${complete===6?'active':''}"><b>3</b><span>Penilaian Fase 2</span></div></div>
       <div class="rc2-assessment-kpis"><div class="stat"><small>Komponen selesai</small><strong>${complete}/6</strong><div class="rc2-mini-progress"><i style="width:${progress}%"></i></div></div><div class="stat"><small>Nilai Fase 2</small><strong>${score}</strong><small class="muted">dari 100</small></div><div class="stat"><small>Rekonsiliasi</small><strong class="rc2-status-text">${p.reconciliation_done?'SELESAI':'BELUM'}</strong></div><div class="stat"><small>Status Fase 2</small><strong class="rc2-status-text">${p.phase2_done?'SELESAI':'PROSES'}</strong></div></div>
-      ${appealNote}${gateNote}<div class="rc2-section-heading"><div><h3>Komponen SPJ 05–10</h3><p>Buka komponen untuk melihat PDF, transaksi acuan, hasil pencocokan, dan menetapkan skor.</p></div><span class="rc2-readonly-chip">${readonly?'Baca saja':'Dapat diperbarui'}</span></div>
+      ${visualBanner2}${appealNote}${gateNote}<div class="rc2-section-heading"><div><h3>Komponen SPJ 05–10</h3><p>Buka komponen untuk melihat PDF dan menetapkan skor 0–4.</p></div><span class="rc2-readonly-chip">${readonly?'Baca saja':'Dapat diperbarui'}</span></div>
       <div class="f2-component-grid rc2-component-grid">${cards||msg('Komponen Fase 2 belum tersedia.','warning')}</div>
       <div class="rc2-finalize-row">${finalBtn}${p.phase2_done?`<div class="rc2-final-result"><span class="badge badge-success">FASE 2 SELESAI</span><b>Nilai Fase 2 ${p.phase2_score==null?'—':rc2Score(p.phase2_score)} / 100</b><span>Nilai akhir ${p.final_score==null?'—':rc2Score(p.final_score)} / 100</span></div>`:''}</div>
       <div id="rc2F2WorkbenchDetail"></div>
@@ -16633,7 +16675,7 @@ window.removeTaxAllocationV2523=async function(id){
     const stale=!!(saved.review_stale||saved.re_review_required),fullReview=!!c.requires_full_review||stale;
     const noteRequiredForPending=!isF1&&metrics.pending_count>0;
     const deviation=scoreVal!==''&&metrics.recommended_score!=null&&Math.abs(Number(scoreVal)-Number(metrics.recommended_score))>0.25;
-    const sspNoBku=!isF1&&[8,9].includes(Number(c.no))&&!!c.document?.file_id&&Number(c.transaction_count)===0;
+    const sspNoBku=wb.bku_mode!=='VISUAL_PDF'&&!isF1&&[8,9].includes(Number(c.no))&&!!c.document?.file_id&&Number(c.transaction_count)===0;
     const sspDecision=String(saved.ssp_rekonsiliasi||''),sspReason=String(saved.ssp_alasan||'');
     const sspChoices=[['','-- Pilih keputusan DINAS --'],['BUKTI_DITERIMA','Bukti diterima setelah verifikasi'],['PERBAIKAN_BKU','Perlu perbaikan BKU'],['BUKTI_TIDAK_MEMADAI','Bukti tidak memadai / tidak sesuai']];
     const sspReasons=[['','-- Pilih kategori alasan --'],['BELUM_DICATAT_BKU','Setoran belum dicatat di BKU'],['PERBEDAAN_PERIODE','Dicatat pada periode lain'],['KLASIFIKASI_BKU','Klasifikasi BKU belum sesuai'],['LAINNYA','Lainnya']];
@@ -16653,10 +16695,14 @@ window.removeTaxAllocationV2523=async function(id){
     if(!host||!c)return;
     const readonly=!!wb.read_only||isDinas(),tx=f1CurrentTransactionsRc2_(),txMap=f1TransactionMapRc2_(wb),metrics=f1ComponentMetricsClientRc2_(c,st.decisions,txMap),data=rc2RenderDecisionRows('F1',tx,st,wb,c,metrics);
     const stale=!!(c.review?.review_stale||c.review?.re_review_required);
-    const tools=readonly?'':`<div class="rc2-review-tools"><div><b>Daftar transaksi BKU</b><small>Gunakan filter untuk memusatkan pemeriksaan pada baris yang membutuhkan perhatian.</small></div><div class="rc2-review-tool-actions"><button class="btn btn-light btn-sm" type="button" onclick="acceptHighPhase1MatchesRc2()">Terapkan kandidat ≥75%</button><select aria-label="Filter transaksi" onchange="filterPhase1ReviewRc2(this.value)"><option value="ALL" ${st.filter==='ALL'?'selected':''}>Semua transaksi</option><option value="EXCEPTION" ${st.filter==='EXCEPTION'?'selected':''}>Prioritas / pengecualian</option><option value="PENDING" ${st.filter==='PENDING'?'selected':''}>Belum diputuskan / perlu cek</option><option value="MISMATCH" ${st.filter==='MISMATCH'?'selected':''}>Tidak sesuai</option><option value="MISSING" ${st.filter==='MISSING'?'selected':''}>Bukti tidak ditemukan</option><option value="LOW_CONFIDENCE" ${st.filter==='LOW_CONFIDENCE'?'selected':''}>Keyakinan rendah</option></select></div></div>`;
+    const isVisualOnly=wb.bku_mode==='VISUAL_PDF'&&Number(c.transaction_count||0)===0;
+    const tools=(readonly||isVisualOnly)?'':`<div class="rc2-review-tools"><div><b>Daftar transaksi BKU</b><small>Gunakan filter untuk memusatkan pemeriksaan pada baris yang membutuhkan perhatian.</small></div><div class="rc2-review-tool-actions"><button class="btn btn-light btn-sm" type="button" onclick="acceptHighPhase1MatchesRc2()">Terapkan kandidat ≥75%</button><select aria-label="Filter transaksi" onchange="filterPhase1ReviewRc2(this.value)"><option value="ALL" ${st.filter==='ALL'?'selected':''}>Semua transaksi</option><option value="EXCEPTION" ${st.filter==='EXCEPTION'?'selected':''}>Prioritas / pengecualian</option><option value="PENDING" ${st.filter==='PENDING'?'selected':''}>Belum diputuskan / perlu cek</option><option value="MISMATCH" ${st.filter==='MISMATCH'?'selected':''}>Tidak sesuai</option><option value="MISSING" ${st.filter==='MISSING'?'selected':''}>Bukti tidak ditemukan</option><option value="LOW_CONFIDENCE" ${st.filter==='LOW_CONFIDENCE'?'selected':''}>Keyakinan rendah</option></select></div></div>`;
     const dirty=st.dirty?'<div class="rc2-unsaved-banner">Ada keputusan yang belum disimpan. Pilih <b>Simpan progres</b> sebelum berpindah komponen.</div>':'';
     const staleNotice=stale?`<div class="message warning"><b>Review perlu diulang.</b><p>${esc(c.review?.review_stale_reason||'PDF atau data BKU berubah sejak review terakhir.')} Keputusan lama tidak digunakan sebagai dasar finalisasi sampai pemeriksaan ulang selesai.</p></div>`:'';
-    host.innerHTML=`${staleNotice}${dirty}<div class="rc2-review-summary"><div><small>Transaksi acuan</small><strong>${fmtNum(metrics.total_count)}</strong></div><div><small>Sesuai</small><strong>${fmtNum(metrics.sesuai_count)}</strong></div><div><small>Tidak sesuai</small><strong>${fmtNum(metrics.tidak_sesuai_count)}</strong></div><div><small>Belum diputuskan</small><strong>${fmtNum(metrics.pending_count)}</strong></div><div><small>Perlu dicek</small><strong>${fmtNum(metrics.perlu_cek_count)}</strong></div></div><div class="rc2-coverage"><div><span>Cakupan keputusan Pengawas</span><b>${Number(metrics.coverage_percent||0).toFixed(1)}%</b></div><div class="f2-progressbar"><i style="width:${Math.max(0,Math.min(100,metrics.coverage_percent))}%"></i></div></div>${tools}${data.pager}${data.rows||msg(c.transaction_count?'Tidak ada transaksi pada filter ini.':'Tidak ada transaksi acuan untuk komponen ini.','info')}${data.pager}${rc2ScorePanel('F1',c,st,wb,metrics,readonly)}`;
+    const txSummaryHtml=isVisualOnly
+      ? `<div class="message ok" style="margin-bottom:10px"><b>Penilaian Visual PDF BKU Scan:</b> Periksa dokumen PDF pada panel kiri, lalu langsung tetapkan skor <b>0–4</b> dan catatan di bawah.</div>`
+      : `<div class="rc2-review-summary"><div><small>Transaksi acuan</small><strong>${fmtNum(metrics.total_count)}</strong></div><div><small>Sesuai</small><strong>${fmtNum(metrics.sesuai_count)}</strong></div><div><small>Tidak sesuai</small><strong>${fmtNum(metrics.tidak_sesuai_count)}</strong></div><div><small>Belum diputuskan</small><strong>${fmtNum(metrics.pending_count)}</strong></div><div><small>Perlu dicek</small><strong>${fmtNum(metrics.perlu_cek_count)}</strong></div></div><div class="rc2-coverage"><div><span>Cakupan keputusan Pengawas</span><b>${Number(metrics.coverage_percent||0).toFixed(1)}%</b></div><div class="f2-progressbar"><i style="width:${Math.max(0,Math.min(100,metrics.coverage_percent))}%"></i></div></div>${tools}${data.pager}${data.rows||msg(c.transaction_count?'Tidak ada transaksi pada filter ini.':'Tidak ada transaksi acuan untuk komponen ini.','info')}${data.pager}`;
+    host.innerHTML=`${staleNotice}${dirty}${txSummaryHtml}${rc2ScorePanel('F1',c,st,wb,metrics,readonly)}`;
   };
 
   window.renderPhase2ReviewListRc2_ = function(){
@@ -16664,10 +16710,14 @@ window.removeTaxAllocationV2523=async function(id){
     if(!host||!c)return;
     const readonly=!!wb.read_only,tx=f2CurrentTransactionsRc2_(),txMap=f2TransactionMapRc2_(wb),metrics=f2ComponentMetricsClientRc2_(c,st.decisions,txMap),data=rc2RenderDecisionRows('F2',tx,st,wb,c,metrics);
     const stale=!!(c.review?.review_stale||c.review?.re_review_required);
-    const tools=readonly?'':`<div class="rc2-review-tools"><div><b>Daftar transaksi BKU</b><small>Periksa kecocokan bukti dan tentukan keputusan untuk transaksi yang relevan.</small></div><div class="rc2-review-tool-actions"><button class="btn btn-light btn-sm" type="button" onclick="acceptHighPhase2MatchesRc2()">Terapkan kandidat ≥75%</button><select aria-label="Filter transaksi" onchange="filterPhase2ReviewRc2(this.value)"><option value="ALL" ${st.filter==='ALL'?'selected':''}>Semua transaksi</option><option value="EXCEPTION" ${st.filter==='EXCEPTION'?'selected':''}>Prioritas / pengecualian</option><option value="PENDING" ${st.filter==='PENDING'?'selected':''}>Belum diputuskan / perlu cek</option><option value="MISMATCH" ${st.filter==='MISMATCH'?'selected':''}>Tidak sesuai</option><option value="MISSING" ${st.filter==='MISSING'?'selected':''}>Bukti tidak ditemukan</option><option value="LOW_CONFIDENCE" ${st.filter==='LOW_CONFIDENCE'?'selected':''}>Keyakinan rendah</option></select></div></div>`;
+    const isVisualOnly=wb.bku_mode==='VISUAL_PDF'&&Number(c.transaction_count||0)===0;
+    const tools=(readonly||isVisualOnly)?'':`<div class="rc2-review-tools"><div><b>Daftar transaksi BKU</b><small>Periksa kecocokan bukti dan tentukan keputusan untuk transaksi yang relevan.</small></div><div class="rc2-review-tool-actions"><button class="btn btn-light btn-sm" type="button" onclick="acceptHighPhase2MatchesRc2()">Terapkan kandidat ≥75%</button><select aria-label="Filter transaksi" onchange="filterPhase2ReviewRc2(this.value)"><option value="ALL" ${st.filter==='ALL'?'selected':''}>Semua transaksi</option><option value="EXCEPTION" ${st.filter==='EXCEPTION'?'selected':''}>Prioritas / pengecualian</option><option value="PENDING" ${st.filter==='PENDING'?'selected':''}>Belum diputuskan / perlu cek</option><option value="MISMATCH" ${st.filter==='MISMATCH'?'selected':''}>Tidak sesuai</option><option value="MISSING" ${st.filter==='MISSING'?'selected':''}>Bukti tidak ditemukan</option><option value="LOW_CONFIDENCE" ${st.filter==='LOW_CONFIDENCE'?'selected':''}>Keyakinan rendah</option></select></div></div>`;
     const dirty=st.dirty?'<div class="rc2-unsaved-banner">Ada keputusan yang belum disimpan. Simpan progres sebelum berpindah komponen.</div>':'';
     const staleNotice=stale?`<div class="message warning"><b>Review perlu diulang.</b><p>${esc(c.review?.review_stale_reason||'PDF atau data BKU berubah sejak review terakhir.')} Skor lama tidak digunakan untuk finalisasi.</p></div>`:'';
-    host.innerHTML=`${staleNotice}${dirty}<div class="rc2-review-summary"><div><small>Transaksi acuan</small><strong>${fmtNum(metrics.total_count)}</strong></div><div><small>Sesuai</small><strong>${fmtNum(metrics.sesuai_count)}</strong></div><div><small>Tidak sesuai</small><strong>${fmtNum(metrics.tidak_sesuai_count)}</strong></div><div><small>Belum diputuskan</small><strong>${fmtNum(metrics.pending_count)}</strong></div><div><small>Perlu dicek</small><strong>${fmtNum(metrics.perlu_cek_count)}</strong></div></div><div class="rc2-coverage"><div><span>Cakupan keputusan DINAS</span><b>${Number(metrics.coverage_percent||0).toFixed(1)}%</b></div><div class="f2-progressbar"><i style="width:${Math.max(0,Math.min(100,metrics.coverage_percent))}%"></i></div></div>${tools}${data.pager}${data.rows||msg(c.transaction_count?'Tidak ada transaksi pada filter ini.':'Tidak ada transaksi acuan untuk komponen ini.','info')}${data.pager}${rc2ScorePanel('F2',c,st,wb,metrics,readonly)}`;
+    const txSummaryHtml=isVisualOnly
+      ? `<div class="message ok" style="margin-bottom:10px"><b>Penilaian Visual PDF BKU Scan:</b> Periksa dokumen PDF SPJ ${String(c.no).padStart(2,'0')} pada panel kiri, lalu langsung tetapkan skor <b>0–4</b> dan catatan di bawah.</div>`
+      : `<div class="rc2-review-summary"><div><small>Transaksi acuan</small><strong>${fmtNum(metrics.total_count)}</strong></div><div><small>Sesuai</small><strong>${fmtNum(metrics.sesuai_count)}</strong></div><div><small>Tidak sesuai</small><strong>${fmtNum(metrics.tidak_sesuai_count)}</strong></div><div><small>Belum diputuskan</small><strong>${fmtNum(metrics.pending_count)}</strong></div><div><small>Perlu dicek</small><strong>${fmtNum(metrics.perlu_cek_count)}</strong></div></div><div class="rc2-coverage"><div><span>Cakupan keputusan DINAS</span><b>${Number(metrics.coverage_percent||0).toFixed(1)}%</b></div><div class="f2-progressbar"><i style="width:${Math.max(0,Math.min(100,metrics.coverage_percent))}%"></i></div></div>${tools}${data.pager}${data.rows||msg(c.transaction_count?'Tidak ada transaksi pada filter ini.':'Tidak ada transaksi acuan untuk komponen ini.','info')}${data.pager}`;
+    host.innerHTML=`${staleNotice}${dirty}${txSummaryHtml}${rc2ScorePanel('F2',c,st,wb,metrics,readonly)}`;
   };
 
   window.setPhase1DecisionRc2 = function(id,status){
@@ -16757,13 +16807,19 @@ window.removeTaxAllocationV2523=async function(id){
     });
   };
 
+  window.openPhase2FromFase1Rc2 = function(npsn,idPeriode){
+    state.selectedNpsn=npsn||state.selectedNpsn;
+    state.selectedPeriode=idPeriode||state.selectedPeriode;
+    loadView('penilaianFase2');
+  };
+
   window.approveFase1DinasRc2 = async function(idAsesmen,button){
     if(!isDinas()){toast('Persetujuan Fase 1 merupakan kewenangan DINAS.','warning');return;}
     const catatan=document.getElementById('rc2F1DinasNote')?.value.trim()||'Disetujui DINAS';
-    const ok=await rc2ConfirmAction_({title:'Setujui Penilaian Fase 1?',message:'Pastikan skor, catatan Pengawas, dan bukti sudah diperiksa. Setelah disetujui, proses dapat dilanjutkan ke Rekonsiliasi sesuai workflow.',confirmLabel:'Setujui Fase 1'});
+    const ok=await rc2ConfirmAction_({title:'Setujui Fase 1 & Siapkan Fase 2?',message:'Hasil Fase 1 akan disetujui dan Rekonsiliasi dicatat otomatis sehingga sekolah langsung siap dinilai pada Fase 2.',confirmLabel:'Setujui & Siapkan Fase 2'});
     if(!ok)return;
     return window.rc2RunAssessmentAction_(`f1-approve-${idAsesmen}`,button,'Menyimpan persetujuan...',async()=>{
-      try{await api('approvePenilaianFase1Dinas',{data:{id_asesmen:idAsesmen,catatan}});toast('Fase 1 disetujui DINAS. Sekolah dapat melanjutkan ke Rekonsiliasi sesuai tahap aktif.','ok',6000);await loadPenilaianFase1Rc2();window.renderRoleReadinessPanel?.();}
+      try{await api('approvePenilaianFase1Dinas',{data:{id_asesmen:idAsesmen,catatan,auto_reconcile:true}});toast('Fase 1 disetujui & rekonsiliasi tercatat otomatis. Sekolah siap dinilai pada Fase 2.','ok',6000);await loadPenilaianFase1Rc2();window.renderRoleReadinessPanel?.();}
       catch(e){toast(errorText(e),'error',7000);}
     });
   };
@@ -16782,7 +16838,7 @@ window.removeTaxAllocationV2523=async function(id){
 
   window.savePhase2ComponentRc2 = async function(status,button){
     const st=window.__phase2ReviewState||{},wb=st.workbench||{},c=f2CurrentComponentRc2_();
-    if(!c||wb.read_only||!wb.can_save){toast('Penilaian Fase 2 belum dapat disimpan. Periksa persetujuan Fase 1, Rekonsiliasi, dan tahap aktif DINAS.','warning',7000);return;}
+    if(!c||wb.read_only||!wb.can_save){toast('Penilaian Fase 2 belum dapat disimpan. Periksa persetujuan Fase 1 dan saklar Penilaian Fase 2 DINAS.','warning',7000);return;}
     const {score,note}=scoreAndNote('F2'),metrics=metricsFor('F2',st,c),saved=c.review||{},fullReview=!!c.requires_full_review||!!saved.review_stale||!!saved.re_review_required;
     if(status==='SELESAI'&&(!Number.isFinite(score)||score===null||score<0||score>4)){toast('Masukkan skor komponen antara 0 sampai 4.','warning');return;}
     if(score!==null&&(!Number.isFinite(score)||score<0||score>4)){toast('Skor komponen harus 0 sampai 4.','warning');return;}
@@ -16791,7 +16847,7 @@ window.removeTaxAllocationV2523=async function(id){
     if(status==='SELESAI'&&fullReview&&metrics.pending_count>0){toast(`Masih ada ${metrics.pending_count} transaksi yang belum diputuskan. Seluruh transaksi wajib diperiksa ulang sebelum komponen selesai.`,'warning',7000);return;}
     if(status==='SELESAI'&&!fullReview&&metrics.pending_count>0&&!note){toast('Masih ada transaksi belum diputuskan. Isi catatan DINAS sebelum menyelesaikan komponen.','warning',7000);return;}
     if(status==='SELESAI'&&metrics.recommended_score!=null&&Math.abs(score-metrics.recommended_score)>0.25&&!note){toast('Skor berbeda lebih dari 0,25 dari rekomendasi sistem. Catatan DINAS wajib diisi.','warning',7000);return;}
-    const sspNoBku=[8,9].includes(Number(c.no))&&!!c.document?.file_id&&Number(c.transaction_count)===0;
+    const sspNoBku=wb.bku_mode!=='VISUAL_PDF'&&[8,9].includes(Number(c.no))&&!!c.document?.file_id&&Number(c.transaction_count)===0;
     const sspDecision=document.getElementById('f2SspReconciliation')?.value||String(saved.ssp_rekonsiliasi||'');
     const sspReason=document.getElementById('f2SspReason')?.value||String(saved.ssp_alasan||'');
     if(status==='SELESAI'&&sspNoBku){
