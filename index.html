@@ -2473,13 +2473,66 @@ function head(title,desc=''){
 }
 function emptyRow(cols,text='Tidak ada data.'){ return `<tr><td colspan="${cols}" class="muted" style="text-align:center;padding:25px">${esc(text)}</td></tr>`; }
 
-async function api(action, payload={}){
+const _API_READ_CACHE_TTL_MS_ = {
+  getPeriodeSPJ: 60000,
+  getMasterSPJ: 120000,
+  getMasterIndikator: 120000,
+  getPaketKonfigurasiPemeriksaan: 60000,
+  getSekolah: 60000,
+  getWorkflowOverview: 45000,
+  getMaintenanceStatus: 60000,
+  getTutorialSimpelSpj: 180000
+};
+const _API_READ_SAFE_RETRY_ = new Set([
+  'getSession','refreshSession','getMaintenanceStatus','getWorkflowOverview',
+  'getPeriodeSPJ','getMasterSPJ','getMasterIndikator','getPaketKonfigurasiPemeriksaan',
+  'getSekolah','getSekolahByUser','getPenugasanPengawas','getPenugasanDashboardDinas',
+  'getStatusSPJ','getRingkasanSPJ','getPipelinePenilaianSPJ','getDokumenSPJ',
+  'getRekapPaguRKAS','rkasAktif','getTutorialSimpelSpj','getKesiapanSekolahBinaan',
+  'getDaftarArsipPenilaianV5','getPaketPenilaianSPJ','getBkuBookSummaries'
+]);
+const _apiReadCache_ = new Map();
+const _inFlightApiRead_ = new Map();
+window.__activeApiReadCount = 0;
+window.__activeApiWriteCount = 0;
+window.__activeUploadCount = 0;
+
+function clearFrontendApiReadCache_(){
+  try{ _apiReadCache_.clear(); }catch(_){}
+}
+window.clearFrontendApiReadCache_ = clearFrontendApiReadCache_;
+
+function fmtDateId(v, showTime = false){
+  if(v == null || v === '' || v === '-') return '-';
+  if(v instanceof Date){
+    if(isNaN(v.getTime())) return '-';
+    const datePart = new Intl.DateTimeFormat('en-GB', { day:'2-digit', month:'2-digit', year:'numeric', timeZone:'Asia/Jakarta' }).format(v);
+    if(!showTime) return datePart;
+    const timePart = new Intl.DateTimeFormat('en-GB', { hour:'2-digit', minute:'2-digit', hour12:false, timeZone:'Asia/Jakarta' }).format(v);
+    return `${datePart} ${timePart} WIB`;
+  }
+  const raw = String(v).trim();
+  if(!raw || raw === '-' || raw === 'null' || raw === 'undefined') return '-';
+  const ddmmyyyy = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if(ddmmyyyy) return raw;
+  const isoDateOnly = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:T00:00:00(?:\.000)?Z|\s+00:00:00)?$/);
+  if(isoDateOnly && !showTime) return `${isoDateOnly[3]}/${isoDateOnly[2]}/${isoDateOnly[1]}`;
+  if(isoDateOnly && showTime) return `${isoDateOnly[3]}/${isoDateOnly[2]}/${isoDateOnly[1]}`;
+  const d = new Date(raw);
+  if(!isNaN(d.getTime())){
+    const datePart = new Intl.DateTimeFormat('en-GB', { day:'2-digit', month:'2-digit', year:'numeric', timeZone:'Asia/Jakarta' }).format(d);
+    if(!showTime) return datePart;
+    const timePart = new Intl.DateTimeFormat('en-GB', { hour:'2-digit', minute:'2-digit', hour12:false, timeZone:'Asia/Jakarta' }).format(d);
+    return `${datePart} ${timePart} WIB`;
+  }
+  return raw;
+}
+window.fmtDateId = fmtDateId;
+
+async function _executeApiFetchOnce_(action, payload, requestToken){
   const _apiStartedAt = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-  // Ikat respons ke identitas sesi yang memulai request. Respons lama tidak
-  // boleh mengisi UI setelah logout atau pergantian akun.
-  const requestToken = String(state.token || '');
   const body = { action, ...payload };
-  if(state.token) body.token = state.token;
+  if(requestToken) body.token = requestToken;
 
   const serializedBody=JSON.stringify(body);
   if(serializedBody.length>2400000){
@@ -2501,21 +2554,28 @@ async function api(action, payload={}){
       'Periksa URL deployment /exec, status deployment Apps Script, dan hak akses Web App.'
     );
     err.code='NETWORK_FETCH_FAILED';
+    err.retryable=true;
     err.apiUrl=API_URL;
     err.original=networkErr;
     throw err;
   }
 
-  if(!response.ok) throw new Error(`Server HTTP ${response.status} — ${API_URL}`);
+  if(!response.ok){
+    const httpErr=new Error(`Server HTTP ${response.status} — ${API_URL}`);
+    httpErr.retryable=(response.status===429||response.status>=500);
+    throw httpErr;
+  }
 
   let data;
   try{
     data=await response.json();
   }catch(parseErr){
-    throw new Error('Server dapat dijangkau tetapi respons bukan JSON. Pastikan URL yang digunakan adalah URL Web App /exec terbaru.');
+    const parseError=new Error('Server dapat dijangkau tetapi respons bukan JSON. Pastikan URL yang digunakan adalah URL Web App /exec terbaru.');
+    parseError.retryable=true;
+    throw parseError;
   }
 
-  if(requestToken && requestToken !== String(state.token || '')){
+  if(requestToken && requestToken !== String(state.token || '') && action !== 'logout'){
     const staleError = new Error('Respons diabaikan karena sesi pengguna telah berubah. Silakan muat ulang tampilan.');
     staleError.code = 'STALE_SESSION_RESPONSE';
     throw staleError;
@@ -2526,12 +2586,76 @@ async function api(action, payload={}){
     if (/sesi login tidak valid|sesi berakhir|sesi maksimum|akun anda telah dinonaktifkan|akun tidak aktif/i.test(failureMessage) && state.token) {
       expireFrontendSession_(failureMessage);
     }
-    throw new Error(failureMessage);
+    const appErr=new Error(failureMessage);
+    if(/too many simultaneous invocations|exceeded maximum execution|service invoked too many times|lock/i.test(failureMessage)){
+      appErr.retryable=true;
+    }
+    throw appErr;
   }
   const _apiElapsedMs = Math.round(((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - _apiStartedAt);
   if (_apiElapsedMs >= 1200) console.warn('[SIMPEL SPJ PERF] API lambat:', action, _apiElapsedMs + ' ms');
   if (data && data._perf) console.info('[SIMPEL SPJ PERF DETAIL]', action, data._perf);
   return data;
+}
+
+async function api(action, payload={}){
+  // Ikat respons ke identitas sesi yang memulai request. Respons lama tidak
+  // boleh mengisi UI setelah logout atau pergantian akun.
+  const requestToken = String((payload && payload.token) || state.token || '');
+  const isReadAction = _API_READ_SAFE_RETRY_.has(action) || !!_API_READ_CACHE_TTL_MS_[action] || /^(get|list|cariGlobal|rkasAktif|rkasHistory|verifikasiPengesahan)/i.test(String(action||''));
+  const cacheTtl = _API_READ_CACHE_TTL_MS_[action] || 0;
+  const cacheKey = isReadAction ? `${action}|${requestToken.slice(-12)}|${JSON.stringify(payload||{})}` : '';
+
+  if(!isReadAction){
+    clearFrontendApiReadCache_();
+  }else if(cacheTtl && _apiReadCache_.has(cacheKey)){
+    const entry = _apiReadCache_.get(cacheKey);
+    if(entry && (Date.now() - entry.at) < cacheTtl){
+      return entry.data;
+    }
+    _apiReadCache_.delete(cacheKey);
+  }
+
+  if(isReadAction && _inFlightApiRead_.has(cacheKey)){
+    return _inFlightApiRead_.get(cacheKey);
+  }
+
+  const runPromise = (async()=>{
+    if(isReadAction) window.__activeApiReadCount = (window.__activeApiReadCount || 0) + 1;
+    else window.__activeApiWriteCount = (window.__activeApiWriteCount || 0) + 1;
+    try{
+      const maxAttempts = isReadAction ? 3 : 1;
+      let lastErr = null;
+      for(let attempt=0; attempt<maxAttempts; attempt++){
+        try{
+          const res = await _executeApiFetchOnce_(action, payload, requestToken);
+          if(cacheTtl && res && res.success){
+            _apiReadCache_.set(cacheKey, { at: Date.now(), data: res });
+          }
+          return res;
+        }catch(err){
+          lastErr = err;
+          if(!isReadAction || !err?.retryable || attempt >= maxAttempts - 1) throw err;
+          const jitter = 350 * (attempt + 1) + Math.floor(Math.random() * 250);
+          await new Promise(resolve => setTimeout(resolve, jitter));
+        }
+      }
+      throw lastErr;
+    }finally{
+      if(isReadAction) window.__activeApiReadCount = Math.max(0, (window.__activeApiReadCount || 1) - 1);
+      else window.__activeApiWriteCount = Math.max(0, (window.__activeApiWriteCount || 1) - 1);
+    }
+  })();
+
+  if(isReadAction){
+    _inFlightApiRead_.set(cacheKey, runPromise);
+    try{
+      return await runPromise;
+    }finally{
+      _inFlightApiRead_.delete(cacheKey);
+    }
+  }
+  return await runPromise;
 }
 async function safeApi(action,payload={},fallback=null){ try{return await api(action,payload);}catch(e){ console.error('[SIMPEL SPJ API]',action,e); if(fallback && typeof fallback==='object' && !Array.isArray(fallback)) return Object.assign({},fallback,{_error:e.message||String(e)}); return fallback; } }
 
@@ -3171,18 +3295,92 @@ async function restoreSession(){
   }catch(e){clearSensitiveFrontendCaches_('restore-failed');state.token=''; state.user=null; sessionStorage.removeItem('simpel_token'); authView();}
 }
 
-async function logout(){
+function hasActiveProcessOrUnsavedWork_(){
+  const reasons = [];
+  if((window.__activeUploadCount || 0) > 0) reasons.push('Proses unggah file ke server sedang berjalan');
+  if((window.__activeApiWriteCount || 0) > 0) reasons.push('Proses penyimpanan data ke server sedang berjalan');
+  if(window._taxReconV2523State?.ocrRunning || window._evidenceCoverageState?.invoiceOcrRunning) reasons.push('Pembacaan dokumen OCR sedang berjalan');
+  if(window.__phase1ReviewState?.dirty || window.__phase2ReviewState?.dirty) reasons.push('Ada perubahan penilaian yang belum disimpan');
+  return { active: reasons.length > 0, reasons };
+}
+window.hasActiveProcessOrUnsavedWork_ = hasActiveProcessOrUnsavedWork_;
+
+function confirmAppExitDialog_(status){
+  return new Promise(resolve => {
+    document.getElementById('appExitConfirmModal')?.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'appExitConfirmModal';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-labelledby', 'appExitDialogTitle');
+    wrap.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.58);z-index:10120;display:flex;align-items:center;justify-content:center;padding:16px';
+    const warningHtml = status && status.active
+      ? `<div class="message warning" style="margin:12px 0;text-align:left"><b>Perhatian: masih ada proses/perubahan aktif!</b><ul style="margin:6px 0 0 18px;padding:0">${status.reasons.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`
+      : `<p class="muted" style="margin:8px 0 0;line-height:1.55">Pastikan seluruh dokumen, upload, atau nilai sudah tersimpan sebelum meninggalkan SIMPEL SPJ.</p>`;
+    wrap.innerHTML = `<div style="background:var(--surface,#fff);color:var(--text,#172033);width:min(460px,100%);border-radius:18px;padding:22px;box-shadow:0 24px 64px rgba(0,0,0,.28);border:1px solid var(--border,#e5e7eb)">
+      <h3 id="appExitDialogTitle" style="margin:0;font-size:1.15rem">Konfirmasi Keluar dari Aplikasi</h3>
+      ${warningHtml}
+      <p style="margin:14px 0 0;font-weight:600">Apakah Anda yakin ingin keluar dari SIMPEL SPJ sekarang?</p>
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px">
+        <button type="button" class="btn btn-light" id="appExitCancelBtn">Batal, Tetap di Aplikasi</button>
+        <button type="button" class="btn ${status?.active ? 'btn-danger' : 'btn-primary'}" id="appExitConfirmBtn">Ya, Keluar Aplikasi</button>
+      </div>
+    </div>`;
+    const cleanup = (confirmed) => {
+      document.removeEventListener('keydown', onKey);
+      wrap.remove();
+      resolve(confirmed);
+    };
+    const onKey = (ev) => {
+      if(ev.key === 'Escape'){
+        ev.preventDefault();
+        cleanup(false);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    wrap.addEventListener('click', (ev) => { if(ev.target === wrap) cleanup(false); });
+    document.body.appendChild(wrap);
+    wrap.querySelector('#appExitCancelBtn')?.addEventListener('click', () => cleanup(false));
+    wrap.querySelector('#appExitConfirmBtn')?.addEventListener('click', () => cleanup(true));
+    wrap.querySelector('#appExitCancelBtn')?.focus();
+  });
+}
+window.confirmAppExitDialog_ = confirmAppExitDialog_;
+
+if(!window.__simpelBeforeUnloadBound){
+  window.__simpelBeforeUnloadBound = true;
+  window.addEventListener('beforeunload', (e) => {
+    if(window._confirmedAppLogout) return;
+    const active = hasActiveProcessOrUnsavedWork_().active;
+    if(state.token || active){
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+}
+
+async function logout(options={}){
+  const force = !!(options && options.force === true);
+  if(!force && (state.token || hasActiveProcessOrUnsavedWork_().active)){
+    const ok = await confirmAppExitDialog_(hasActiveProcessOrUnsavedWork_());
+    if(!ok) return;
+  }
+  window._confirmedAppLogout = true;
   stopSessionHeartbeat();
+  if(window.__simpelMaintenancePoll){ clearInterval(window.__simpelMaintenancePoll); window.__simpelMaintenancePoll=null; }
+  if(window.__simpelActiveTransactionPoll){ clearInterval(window.__simpelActiveTransactionPoll); window.__simpelActiveTransactionPoll=null; }
   const tokenToRevoke = String(state.token || '');
   // Putus sesi lokal terlebih dahulu agar request lama tidak dapat mengisi UI
   // setelah pengguna menekan Logout. Token lama hanya dipakai untuk revoke.
   invalidateRkasFrontendCaches();
+  clearFrontendApiReadCache_();
   clearSensitiveFrontendCaches_('logout');
   state.token=''; state.user=null;
   try{sessionStorage.removeItem('simpel_token');}catch(_){}
   resetViewNavigationState();
   try{if(tokenToRevoke) await api('logout',{token:tokenToRevoke});}catch(e){}
   authView(msg('Anda telah keluar dari aplikasi.','ok'));
+  setTimeout(()=>{ window._confirmedAppLogout = false; }, 1200);
 }
 
 async function startApp(){
@@ -3352,7 +3550,7 @@ function renderShell(){
     const fx=changed?showSubmenuMotivation(sidebarViewLabel_(target)):null;
     try{await loadView(target);}finally{fx?.finish();}
   });
-  $('#logoutBtn').onclick = logout; $$('[data-action="logout"]').forEach(x=>x.onclick=logout); 
+  $('#logoutBtn').onclick = () => logout(); $$('[data-action="logout"]').forEach(x=>x.onclick=()=>logout()); 
   $('#menuBtn').onclick = () => $('#sidebar')?.classList.toggle('open');
   initGlobalSearch();
   checkMaintenanceForCurrentUser_();
@@ -3500,6 +3698,15 @@ function resetViewNavigationState(){
   try{
     if(_viewNavPending && typeof _viewNavPending.resolve === 'function') _viewNavPending.resolve();
   }catch(e){}
+  if(window.__simpelActiveTransactionPoll){
+    clearInterval(window.__simpelActiveTransactionPoll);
+    window.__simpelActiveTransactionPoll = null;
+  }
+  if(window._dinasMassOcrPollTimer){
+    clearInterval(window._dinasMassOcrPollTimer);
+    window._dinasMassOcrPollTimer = null;
+  }
+  try{ if(typeof _rkasReplaceGuard_ === 'function') _rkasReplaceGuard_(); }catch(_){}
   _viewNavPending = null;
   _viewNavRunning = false;
   window.__SIMPEL_VIEW_TRANSITION_ACTIVE = false;
@@ -3706,7 +3913,7 @@ window.openBkuOcrReviewCase=async function(jobId){
       </tr></thead><tbody>${rows.map(x=>{
         const key=String(x.row_key||'');
         return `<tr>
-          <td>${esc(key)}</td><td>${esc(x.tanggal_transaksi||'-')}</td>
+          <td>${esc(key)}</td><td>${esc(fmtDateId(x.tanggal_transaksi))}</td>
           <td>${esc(x.description_candidate||x.raw_text||'-')}</td>
           <td>${x.penerimaan==null?'Belum terbaca':fmtRupiah(x.penerimaan)}</td>
           <td>${x.pengeluaran==null?'Belum terbaca':fmtRupiah(x.pengeluaran)}</td>
@@ -4534,7 +4741,7 @@ window.renderEvidenceCoveragePanel=function(){
       ${selected.catatan_review?`<div class="message warn" style="margin-top:10px">Catatan Pengawas: ${esc(selected.catatan_review)}</div>`:''}
       ${reviewer&&selected.status_verifikasi==='DIAJUKAN'?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-primary" onclick="reviewEvidenceRegistrationFromUi('${esc(selected.id_evidence)}','DISETUJUI')">Setujui</button><button class="btn btn-light" onclick="reviewEvidenceRegistrationFromUi('${esc(selected.id_evidence)}','PERLU_PERBAIKAN')">Minta perbaikan</button><button class="btn btn-light" onclick="reviewEvidenceRegistrationFromUi('${esc(selected.id_evidence)}','DITOLAK')">Tolak</button></div>`:''}
     </div>`:'';
-  const registryTable=`<div class="table-wrap" style="margin-top:12px"><table class="friendly-table"><thead><tr><th>Dokumen</th><th>Tanggal</th><th>Nilai dokumen</th><th>Alokasi</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${regs.map(r=>`<tr><td>${esc(r.nama_file)}<div class="muted">${esc(r.jenis_dokumen)} · ${esc(r.nomor_dokumen||'-')}</div></td><td>${esc(String(r.tanggal_dokumen||'').slice(0,10))}</td><td>${r.evidence_type==='INVOICE'?fmtRupiah(r.nilai_dokumen):'Non-moneter'}</td><td>${r.evidence_type==='INVOICE'?fmtRupiah(r.allocated_total||0):`${fmtNum((r.allocations||[]).length)} transaksi`}</td><td>${badge(r.status_verifikasi,statusColor(r.status_verifikasi))}</td><td><button class="btn btn-light btn-sm" onclick="selectEvidenceRegistration('${esc(r.id_evidence)}')">Buka</button></td></tr>`).join('')||emptyRow(6,'Belum ada dokumen yang diregistrasikan.')}</tbody></table></div>`;
+  const registryTable=`<div class="table-wrap" style="margin-top:12px"><table class="friendly-table"><thead><tr><th>Dokumen</th><th>Tanggal</th><th>Nilai dokumen</th><th>Alokasi</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${regs.map(r=>`<tr><td>${esc(r.nama_file)}<div class="muted">${esc(r.jenis_dokumen)} · ${esc(r.nomor_dokumen||'-')}</div></td><td>${esc(fmtDateId(r.tanggal_dokumen))}</td><td>${r.evidence_type==='INVOICE'?fmtRupiah(r.nilai_dokumen):'Non-moneter'}</td><td>${r.evidence_type==='INVOICE'?fmtRupiah(r.allocated_total||0):`${fmtNum((r.allocations||[]).length)} transaksi`}</td><td>${badge(r.status_verifikasi,statusColor(r.status_verifikasi))}</td><td><button class="btn btn-light btn-sm" onclick="selectEvidenceRegistration('${esc(r.id_evidence)}')">Buka</button></td></tr>`).join('')||emptyRow(6,'Belum ada dokumen yang diregistrasikan.')}</tbody></table></div>`;
   body.innerHTML=summaryHtml+registerForm+registryTable+selectedPanel;
   const date=document.getElementById('evidenceDate');if(date&&!date.value)date.value=st.id_periode.match(/^PER-(\d{4})-(\d{2})$/)?`${st.id_periode.slice(4,8)}-${st.id_periode.slice(9,11)}-01`:'';
   const invoiceFile=document.getElementById('evidenceFile');
@@ -5167,69 +5374,74 @@ window._hashUploadFileChunkedV248_ = async function(file,onProgress){
 };
 
 window._smartUploadFileV248_ = async function(file,idSpj,periode,onProgress,uploadOptions){
-  uploadOptions=uploadOptions||{};
-  const targetType=String(uploadOptions.target_type||'SPJ_DOCUMENT'),targetRecordId=String(uploadOptions.target_record_id||'');
-  const isPdf=/\.pdf$/i.test(file.name),mime=isPdf?'application/pdf':((String(file.type||'').toLowerCase()==='image/png'||/\.png$/i.test(file.name))?'image/png':'image/jpeg');
-  if(isPdf)window._validateUploadFileRc3_(file);else window._validateSpjPhotoFileV2454_(file);
-  if(!isPdf&&String(idSpj)!=='SPJ-10'&&targetType!=='TAX_MANUAL_EVIDENCE')throw new Error('Foto JPG/PNG hanya dapat diunggah pada komponen Foto/Dokumentasi atau lampiran pajak manual.');
-  const npsn=String(state.user?.npsn||state.user?.username||'');
-  // Recompute a deterministic content+context key on every invocation.
-  // Do not cache by name/size/lastModified alone: different files can share
-  // those metadata and must never inherit the previous file's upload session.
-  const report=(stage,uploaded,total,message)=>{
-    if(typeof onProgress==='function')onProgress({
-      stage:stage,uploaded_bytes:uploaded,total_bytes:total,
-      percent:total?Math.min(100,uploaded/total*100):0,message:message||''
+  window.__activeUploadCount = (window.__activeUploadCount || 0) + 1;
+  try{
+    uploadOptions=uploadOptions||{};
+    const targetType=String(uploadOptions.target_type||'SPJ_DOCUMENT'),targetRecordId=String(uploadOptions.target_record_id||'');
+    const isPdf=/\.pdf$/i.test(file.name),mime=isPdf?'application/pdf':((String(file.type||'').toLowerCase()==='image/png'||/\.png$/i.test(file.name))?'image/png':'image/jpeg');
+    if(isPdf)window._validateUploadFileRc3_(file);else window._validateSpjPhotoFileV2454_(file);
+    if(!isPdf&&String(idSpj)!=='SPJ-10'&&targetType!=='TAX_MANUAL_EVIDENCE')throw new Error('Foto JPG/PNG hanya dapat diunggah pada komponen Foto/Dokumentasi atau lampiran pajak manual.');
+    const npsn=String(state.user?.npsn||state.user?.username||'');
+    // Recompute a deterministic content+context key on every invocation.
+    // Do not cache by name/size/lastModified alone: different files can share
+    // those metadata and must never inherit the previous file's upload session.
+    const report=(stage,uploaded,total,message)=>{
+      if(typeof onProgress==='function')onProgress({
+        stage:stage,uploaded_bytes:uploaded,total_bytes:total,
+        percent:total?Math.min(100,uploaded/total*100):0,message:message||''
+      });
+    };
+    const idempotencyKey=await window._hashUploadFileChunkedV248_(file,(done,total)=>{
+      report('HASHING',0,file.size,`Menyiapkan identitas file: ${done}/${total} bagian...`);
     });
-  };
-  const idempotencyKey=await window._hashUploadFileChunkedV248_(file,(done,total)=>{
-    report('HASHING',0,file.size,`Menyiapkan identitas file: ${done}/${total} bagian...`);
-  });
-  report('PREPARING',0,file.size,'Menyiapkan unggahan aman...');
-  const begin=await api('beginSpjUpload',{data:{
-    id_periode:periode,id_spj:idSpj,target_type:targetType,target_record_id:targetRecordId,nama_file:file.name,mimeType:mime,
-    size_bytes:file.size,idempotency_key:idempotencyKey
-  }});
-  if(begin.status==='COMPLETE'){
-    report('COMPLETE',file.size,file.size,'Dokumen sudah tersimpan.');
-    return begin.result||{success:true};
-  }
-  const uploadId=begin.upload_id,chunkSize=Number(begin.chunk_size_bytes)||window.SIMPEL_UPLOAD_RC3.CHUNK_SIZE;
-  let offset=Math.max(0,Number(begin.next_offset)||0),attempts=0;
-  while(offset<file.size){
-    const end=Math.min(file.size,offset+chunkSize);
-    const base64=await window._readUploadChunkBase64V248_(file.slice(offset,end));
-    let result=null,lastError=null;
-    for(let retry=0;retry<3;retry++){
-      try{
-        result=await api('uploadSpjUploadChunk',{data:{upload_id:uploadId,offset:offset,chunk_base64:base64}});
-        break;
-      }catch(err){
-        lastError=err;
-        if(retry<2)await new Promise(resolve=>setTimeout(resolve,500*(retry+1)));
+    report('PREPARING',0,file.size,'Menyiapkan unggahan aman...');
+    const begin=await api('beginSpjUpload',{data:{
+      id_periode:periode,id_spj:idSpj,target_type:targetType,target_record_id:targetRecordId,nama_file:file.name,mimeType:mime,
+      size_bytes:file.size,idempotency_key:idempotencyKey
+    }});
+    if(begin.status==='COMPLETE'){
+      report('COMPLETE',file.size,file.size,'Dokumen sudah tersimpan.');
+      return begin.result||{success:true};
+    }
+    const uploadId=begin.upload_id,chunkSize=Number(begin.chunk_size_bytes)||window.SIMPEL_UPLOAD_RC3.CHUNK_SIZE;
+    let offset=Math.max(0,Number(begin.next_offset)||0),attempts=0;
+    while(offset<file.size){
+      const end=Math.min(file.size,offset+chunkSize);
+      const base64=await window._readUploadChunkBase64V248_(file.slice(offset,end));
+      let result=null,lastError=null;
+      for(let retry=0;retry<3;retry++){
+        try{
+          result=await api('uploadSpjUploadChunk',{data:{upload_id:uploadId,offset:offset,chunk_base64:base64}});
+          break;
+        }catch(err){
+          lastError=err;
+          if(retry<2)await new Promise(resolve=>setTimeout(resolve,500*(retry+1)));
+        }
       }
+      if(!result)throw new Error('Koneksi terputus saat mengunggah. Sesi tersimpan; pilih file yang sama kembali untuk melanjutkan. '+errorText(lastError));
+      if(result.status==='COMPLETE'){
+          report('COMPLETE',file.size,file.size,'Dokumen berhasil disimpan.');
+        return result.result||{success:true};
+      }
+      const next=Math.max(0,Number(result.next_offset)||0);
+      if(next<=offset)throw new Error('Proses belum bergerak ke potongan berikutnya. Sesi tetap tersimpan; pilih file yang sama untuk melanjutkan.');
+      offset=next;attempts++;
+      report('UPLOADING',offset,file.size,`Mengunggah ${window._formatBytesV2454_(offset)} dari ${window._formatBytesV2454_(file.size)} (${Math.round(offset/file.size*100)}%).`);
     }
-    if(!result)throw new Error('Koneksi terputus saat mengunggah. Sesi tersimpan; pilih file yang sama kembali untuk melanjutkan. '+errorText(lastError));
-    if(result.status==='COMPLETE'){
-        report('COMPLETE',file.size,file.size,'Dokumen berhasil disimpan.');
-      return result.result||{success:true};
+    // Jika respons terakhir hilang setelah Drive menyelesaikan file, begin dengan key yang sama
+    // akan mengambil hasil final tanpa membuat file kedua.
+    const resumed=await api('beginSpjUpload',{data:{
+      id_periode:periode,id_spj:idSpj,target_type:targetType,target_record_id:targetRecordId,nama_file:file.name,mimeType:mime,
+      size_bytes:file.size,idempotency_key:idempotencyKey
+    }});
+    if(resumed.status==='COMPLETE'){
+      report('COMPLETE',file.size,file.size,'Dokumen berhasil disimpan.');
+      return resumed.result||{success:true};
     }
-    const next=Math.max(0,Number(result.next_offset)||0);
-    if(next<=offset)throw new Error('Proses belum bergerak ke potongan berikutnya. Sesi tetap tersimpan; pilih file yang sama untuk melanjutkan.');
-    offset=next;attempts++;
-    report('UPLOADING',offset,file.size,`Mengunggah ${window._formatBytesV2454_(offset)} dari ${window._formatBytesV2454_(file.size)} (${Math.round(offset/file.size*100)}%).`);
+    throw new Error('Unggahan hampir selesai tetapi belum mendapat konfirmasi penyimpanan. Pilih file yang sama kembali; sistem akan melanjutkan sesi yang sama.');
+  }finally{
+    window.__activeUploadCount = Math.max(0, (window.__activeUploadCount || 1) - 1);
   }
-  // Jika respons terakhir hilang setelah Drive menyelesaikan file, begin dengan key yang sama
-  // akan mengambil hasil final tanpa membuat file kedua.
-  const resumed=await api('beginSpjUpload',{data:{
-    id_periode:periode,id_spj:idSpj,target_type:targetType,target_record_id:targetRecordId,nama_file:file.name,mimeType:mime,
-    size_bytes:file.size,idempotency_key:idempotencyKey
-  }});
-  if(resumed.status==='COMPLETE'){
-    report('COMPLETE',file.size,file.size,'Dokumen berhasil disimpan.');
-    return resumed.result||{success:true};
-  }
-  throw new Error('Unggahan hampir selesai tetapi belum mendapat konfirmasi penyimpanan. Pilih file yang sama kembali; sistem akan melanjutkan sesi yang sama.');
 };
 
 
@@ -5643,8 +5855,8 @@ async function renderStatusSekolah(){
         <div class="school-summary-card"><small>Fase 1 Pengawas</small><strong>${pipeline.phase1_done?'SELESAI':'BELUM'}</strong><span class="muted">${pipeline.phase1_score==null?'Belum ada nilai':esc(pipeline.phase1_score)}</span></div>
         <div class="school-summary-card"><small>Nilai Fase 2</small><strong>${esc(nilai??'-')}</strong><span class="muted">${pipeline.final_done?'FINAL DINAS':pipeline.phase2_done?'Menunggu Finalisasi':'Belum Fase 2'}</span></div>
       </div>
-      <div class="panel" style="margin-top:14px"><h3>👤 Pengawas & Penugasan</h3><div class="muted">${esc(pengawas.nama_pengawas||pengawas.id_pengawas||'Belum ada pengawas')} · ${esc(pengawas.tanggal_mulai||'-')} s.d. ${esc(pengawas.tanggal_selesai||'-')}</div></div>
-      <div class="panel" style="margin-top:14px"><h3>💰 RKAS yang Disetujui</h3><div class="muted" style="margin-bottom:10px">${isDinas()||isSchool()?'Menampilkan data dengan status APPROVED yang diberikan backend.':'Untuk PENGAWAS, backend hanya menyediakan ringkasan pagu sekolah binaan; rincian RKAS tetap mengikuti hak akses backend.'}</div><div class="table-wrap"><table class="friendly-table"><thead><tr><th>${isDinas()||isSchool()?'Versi':'Sekolah'}</th><th>Status</th><th>Total Pagu</th>${isDinas()||isSchool()?'<th>Update</th>':''}</tr></thead><tbody>${rkas.map(x=>`<tr><td>${esc(isDinas()||isSchool()?(x.versi_rkas||x.id_rkas||'-'):(x.nama_sekolah||npsn))}</td><td>${badge(x.status_rkas||'APPROVED','success')}</td><td>${fmtRupiah(x.pagu||x.total_pagu||x.nilai_pagu||0)}</td>${isDinas()||isSchool()?`<td>${esc(x.update_at||'-')}</td>`:''}</tr>`).join('')||emptyRow(isDinas()||isSchool()?4:3,'Belum ada RKAS APPROVED.')}</tbody></table></div></div>
+      <div class="panel" style="margin-top:14px"><h3>👤 Pengawas & Penugasan</h3><div class="muted">${esc(pengawas.nama_pengawas||pengawas.id_pengawas||'Belum ada pengawas')} · ${esc(fmtDateId(pengawas.tanggal_mulai))} s.d. ${esc(fmtDateId(pengawas.tanggal_selesai))}</div></div>
+      <div class="panel" style="margin-top:14px"><h3>💰 RKAS yang Disetujui</h3><div class="muted" style="margin-bottom:10px">${isDinas()||isSchool()?'Menampilkan data dengan status APPROVED yang diberikan backend.':'Untuk PENGAWAS, backend hanya menyediakan ringkasan pagu sekolah binaan; rincian RKAS tetap mengikuti hak akses backend.'}</div><div class="table-wrap"><table class="friendly-table"><thead><tr><th>${isDinas()||isSchool()?'Versi':'Sekolah'}</th><th>Status</th><th>Total Pagu</th>${isDinas()||isSchool()?'<th>Update</th>':''}</tr></thead><tbody>${rkas.map(x=>`<tr><td>${esc(isDinas()||isSchool()?(x.versi_rkas||x.id_rkas||'-'):(x.nama_sekolah||npsn))}</td><td>${badge(x.status_rkas||'APPROVED','success')}</td><td>${fmtRupiah(x.pagu||x.total_pagu||x.nilai_pagu||0)}</td>${isDinas()||isSchool()?`<td>${esc(fmtDateId(x.update_at))}</td>`:''}</tr>`).join('')||emptyRow(isDinas()||isSchool()?4:3,'Belum ada RKAS APPROVED.')}</tbody></table></div></div>
       <div class="panel" style="margin-top:14px"><h3>📄 SPJ yang Diinput</h3><div class="table-wrap"><table class="friendly-table"><thead><tr><th>Komponen</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>${docRows||emptyRow(3,'Belum ada status SPJ.')}</tbody></table></div></div>
       <div class="panel" style="margin-top:14px"><h3>📝 Pipeline Penilaian DINAS</h3>${rc2PipelineCards_(pipeline)}
         ${detailRows?`<div class="table-wrap" style="margin-top:12px"><table class="friendly-table"><thead><tr><th>Indikator</th><th>Nama</th><th>Skor</th><th>Status</th><th>Catatan Verifikasi</th></tr></thead><tbody>${detailRows}</tbody></table></div>`:msg('Detail Penilaian Fase 1 belum tersedia untuk periode ini.','warning')}
@@ -5769,9 +5981,7 @@ function invalidateRkasFrontendCaches(){
 }
 
 function formatBkuDateClient(v){
-  const s=String(v??'').trim(),m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if(m){const months=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];return `${m[3]} ${months[Number(m[2])-1]||m[2]} ${m[1]}`;}
-  const d=new Date(v);return Number.isNaN(d.getTime())?(s||'-'):new Intl.DateTimeFormat('id-ID',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Jakarta'}).format(d);
+  return fmtDateId(v, false);
 }
 function bkuStatusLabelClient(v){
   const raw=String(v||'').trim(),key=(raw.includes('|')?raw.split('|').pop():raw).toUpperCase();
@@ -7217,14 +7427,7 @@ window.openDinasSchoolRkas = function(npsn){
 };
 
 function formatTanggalPenugasan(v){
-  if(v==null || v==='') return '-';
-  const raw=String(v).trim();
-  if(/^\d{2}\/\d{2}\/\d{4}$/.test(raw)) return raw;
-  const m=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if(m) return `${m[3]}/${m[2]}/${m[1]}`;
-  const d=new Date(raw);
-  if(!isNaN(d.getTime())) return `${String(d.getUTCDate()).padStart(2,'0')}/${String(d.getUTCMonth()+1).padStart(2,'0')}/${d.getUTCFullYear()}`;
-  return raw;
+  return fmtDateId(v, false);
 }
 
 // Cache lokal frontend untuk penugasan pengawas
@@ -7258,12 +7461,7 @@ function workflowPhaseMeta(phase){
   return map[p]||{label:p,cls:'neutral'};
 }
 function fmtWorkflowDate(v){
-  if(!v) return '-';
-  const d=new Date(v);
-  if(!isNaN(d.getTime())) return d.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'});
-  const m=String(v).match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if(m){ const x=new Date(Number(m[1]),Number(m[2])-1,Number(m[3])); return x.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}); }
-  return String(v);
+  return fmtDateId(v, false);
 }
 function workflowDateInput(v){
   if(!v)return'';
@@ -8204,7 +8402,7 @@ window.refreshDinasMassOcrStatus = async function(){
         :`Alihkan ${failed} Gagal ke PDF Viewer`;
     }
     const bh=wk.bku_heartbeat||{};
-    const heartbeatText=(hb.at?`Worker generik: ${hb.status} · ${new Date(hb.at).toLocaleString('id-ID')}`:'Worker generik belum mengirim heartbeat.')+' '+(bh.at?`Worker BKU: ${bh.status} · ${new Date(bh.at).toLocaleString('id-ID')}`:'Worker BKU belum mengirim heartbeat.');
+    const heartbeatText=(hb.at?`Worker generik: ${hb.status} · ${fmtDateId(hb.at,true)}`:'Worker generik belum mengirim heartbeat.')+' '+(bh.at?`Worker BKU: ${bh.status} · ${fmtDateId(bh.at,true)}`:'Worker BKU belum mengirim heartbeat.');
     const triggerText=`Trigger generik ${wk.generic_trigger_installed?'terpasang':'tidak ditemukan'}; trigger BKU ${wk.bku_trigger_installed?'terpasang':'tidak ditemukan'}.`;
     detail.textContent=heartbeatText+' '+triggerText+' '+(r.paused?'Proses dijeda. Checkpoint inventaris dan hasil OCR yang sudah tersimpan dipertahankan.':
       (inv.status==='RUNNING'?`Menyiapkan antrean: ${Number(inv.cursor||0)} dari ${Number(inv.discovered||0)} dokumen diperiksa.`:
@@ -8765,8 +8963,8 @@ async function masterSpjView(){
       <td>${esc(x.nama_periode)}</td>
       <td>${esc(rc2SafePeriodYear_(x)||year)}</td>
       <td>${esc(x.frekuensi || freqLabel)}</td>
-      <td>${esc(String(x.tanggal_mulai || '-').replace(/T00:00:00\.000Z$/, ''))}</td>
-      <td>${esc(String(x.tanggal_selesai || '-').replace(/T00:00:00\.000Z$/, ''))}</td>
+      <td>${esc(fmtDateId(x.tanggal_mulai))}</td>
+      <td>${esc(fmtDateId(x.tanggal_selesai))}</td>
       <td>${badge(x.status, x.status === 'AKTIF' ? 'success' : 'warning')}</td>
     </tr>`).join('') || emptyRow(6);
 
@@ -9450,7 +9648,7 @@ function _v217PdfCompareHtml_(r){
   const correction=r.correction||null;
   const correctionStatus=correction?.status||'';
   const correctionStatusLabel=correctionStatus==='DISETUJUI_PENGAWAS'?'DISETUJUI PENGAWAS':correctionStatus==='DITOLAK_PENGAWAS'?'DITOLAK PENGAWAS':'MENUNGGU VERIFIKASI';
-  const correctionInfo=correction?`<div class="message warning" style="margin:8px 0"><b>Koreksi manual sekolah tercatat.</b> Status: ${esc(correctionStatusLabel)} • Pengaju: ${esc(correction.created_by||'-')} • ${esc(correction.created_at||'-')}<br>Alasan sekolah: ${esc(correction.reason||'-')}${correction.reviewed_by?`<br>Ditinjau oleh: ${esc(correction.reviewed_by)} • ${esc(correction.reviewed_at||'-')}`:''}${correction.review_note?`<br>Catatan Pengawas: ${esc(correction.review_note)}`:''}<br><small>${correctionStatus==='DISETUJUI_PENGAWAS'?'Koreksi telah diverifikasi dan digunakan pada perbandingan.':correctionStatus==='DITOLAK_PENGAWAS'?'Koreksi ditolak; perbandingan menggunakan nilai OCR asli.':'Koreksi menunggu pemeriksaan Pengawas.'}</small>${isPengawas()&&correctionStatus==='DIAJUKAN_SEKOLAH'?`<div class="toolbar" style="margin-top:8px"><button class="btn btn-primary btn-sm" onclick="reviewDerivedPdfOcrCorrection('DISETUJUI','${esc(r.book_type)}','${esc(r.document?.file_id||'')}','${esc(correction.id_koreksi)}')">Setujui Koreksi</button><button class="btn btn-light btn-sm" onclick="reviewDerivedPdfOcrCorrection('DITOLAK','${esc(r.book_type)}','${esc(r.document?.file_id||'')}','${esc(correction.id_koreksi)}')">Tolak Koreksi</button></div>`:''}</div>`:'';
+  const correctionInfo=correction?`<div class="message warning" style="margin:8px 0"><b>Koreksi manual sekolah tercatat.</b> Status: ${esc(correctionStatusLabel)} • Pengaju: ${esc(correction.created_by||'-')} • ${esc(fmtDateId(correction.created_at))}<br>Alasan sekolah: ${esc(correction.reason||'-')}${correction.reviewed_by?`<br>Ditinjau oleh: ${esc(correction.reviewed_by)} • ${esc(fmtDateId(correction.reviewed_at))}`:''}${correction.review_note?`<br>Catatan Pengawas: ${esc(correction.review_note)}`:''}<br><small>${correctionStatus==='DISETUJUI_PENGAWAS'?'Koreksi telah diverifikasi dan digunakan pada perbandingan.':correctionStatus==='DITOLAK_PENGAWAS'?'Koreksi ditolak; perbandingan menggunakan nilai OCR asli.':'Koreksi menunggu pemeriksaan Pengawas.'}</small>${isPengawas()&&correctionStatus==='DIAJUKAN_SEKOLAH'?`<div class="toolbar" style="margin-top:8px"><button class="btn btn-primary btn-sm" onclick="reviewDerivedPdfOcrCorrection('DISETUJUI','${esc(r.book_type)}','${esc(r.document?.file_id||'')}','${esc(correction.id_koreksi)}')">Setujui Koreksi</button><button class="btn btn-light btn-sm" onclick="reviewDerivedPdfOcrCorrection('DITOLAK','${esc(r.book_type)}','${esc(r.document?.file_id||'')}','${esc(correction.id_koreksi)}')">Tolak Koreksi</button></div>`:''}</div>`:'';
   const editor=isSchool()?`<div class="panel" style="margin-top:10px;border:1px solid #d8e2ec">
     <b>Perbaiki angka hasil OCR</b>
     <p class="muted" style="margin:5px 0 10px">Periksa angka pada PDF asli di sebelah kiri. Jika OCR salah membaca atau tidak menemukan angka, isi nilai yang benar di bawah ini. Angka harus berupa rupiah tanpa titik pemisah ribuan.</p>
@@ -9757,7 +9955,7 @@ async function tutorialV5View(){
 
 function reportPhaseLabelRc2(p){return p==='FASE2'?'FASE 2':p==='GABUNGAN'?'FASE 1 & FASE 2':'FASE 1';}
 function reportScopeLabelRc2(s){return ({ALL:'REKAP SEMUA SEKOLAH',KECAMATAN:'REKAP PER KECAMATAN',SEKOLAH:'PER SEKOLAH',BINAAN:'REKAP SEKOLAH BINAAN',OWN:'SEKOLAH SENDIRI'})[s]||s;}
-function reportDateRc2(v){try{return new Date(v||Date.now()).toLocaleString('id-ID');}catch(e){return String(v||'');}}
+function reportDateRc2(v){return fmtDateId(v||new Date(), true);}
 function reportStatusTextRc2(row,phase){
   if(phase==='FASE1')return row.phase1_approved?'DISETUJUI DINAS':row.phase1_submitted?'DIAJUKAN KE DINAS':String(row.phase1_state||'BELUM').replaceAll('_',' ');
   if(phase==='FASE2')return row.phase2_done?'FASE 2 SELESAI':row.ready_for_phase2?'SIAP FASE 2':'BELUM SIAP FASE 2';
@@ -9830,7 +10028,7 @@ function renderAssessmentSchoolRc2(matrix,detail){
   const instr2=(f2.components||[]).map(x=>`<tr><td>${fmtNum(x.no)}</td><td>${esc(x.nama)}</td><td>${esc(x.status_dokumen||'-')}</td><td>${x.skor==null?'-':Number(x.skor).toFixed(2)}</td><td>${x.skor_rekomendasi==null?'-':Number(x.skor_rekomendasi).toFixed(2)}</td><td>${esc(x.catatan_dinas||'-')}</td></tr>`).join('');
   return `<div id="assessmentReportPrintableRc2" class="report-print-sheet">${assessmentReportLetterheadRc2(matrix,title,school)}
     <div class="report-meta"><b>NPSN</b><span>${esc(school.npsn||matrix.npsn||'-')}</span><b>Nama Sekolah</b><span>${esc(school.nama_sekolah||'-')}</span><b>Kecamatan</b><span>${esc(school.kecamatan||'-')}</span><b>Kelengkapan</b><span>BKU ${r.bku_ready?'VALID':'BELUM'} • Dokumen ${fmtNum(r.documents_complete_count||0)}/10</span></div>
-    ${showF1?`<div class="report-section-title">Penilaian Fase 1 oleh Pengawas — SPJ 01–04</div><div class="report-meta"><b>Status</b><span>${r.phase1_approved?'DISETUJUI DINAS':esc(String(r.phase1_state||'-').replaceAll('_',' '))}</span><b>Nilai Fase 1</b><span>${r.phase1_score==null?'-':Number(r.phase1_score).toFixed(2)} / 100</span><b>Persetujuan DINAS</b><span>${esc(r.phase1_approved_at||'-')}</span></div><div class="table-wrap"><table class="report-table"><thead><tr><th>No</th><th>4 Komponen Fase 1</th><th>Status Dokumen</th><th>Skor 0–4</th><th>Catatan Pengawas</th></tr></thead><tbody>${instr1||emptyRow(5)}</tbody></table></div>`:''}
+    ${showF1?`<div class="report-section-title">Penilaian Fase 1 oleh Pengawas — SPJ 01–04</div><div class="report-meta"><b>Status</b><span>${r.phase1_approved?'DISETUJUI DINAS':esc(String(r.phase1_state||'-').replaceAll('_',' '))}</span><b>Nilai Fase 1</b><span>${r.phase1_score==null?'-':Number(r.phase1_score).toFixed(2)} / 100</span><b>Persetujuan DINAS</b><span>${esc(fmtDateId(r.phase1_approved_at))}</span></div><div class="table-wrap"><table class="report-table"><thead><tr><th>No</th><th>4 Komponen Fase 1</th><th>Status Dokumen</th><th>Skor 0–4</th><th>Catatan Pengawas</th></tr></thead><tbody>${instr1||emptyRow(5)}</tbody></table></div>`:''}
     ${showF2?`<div class="report-section-title">Penilaian Fase 2 oleh DINAS — SPJ 05–10</div><div class="report-meta"><b>Rekonsiliasi</b><span>${r.reconciliation_done?'SELESAI':'BELUM'}</span><b>Status Fase 2</b><span>${r.phase2_done?'SELESAI':'BELUM'}</span><b>Nilai Fase 2</b><span>${r.phase2_score==null?'-':Number(r.phase2_score).toFixed(2)} / 100</span><b>Nilai Akhir Gabungan</b><span>${r.final_score==null?'-':Number(r.final_score).toFixed(2)} / 100</span><b>Finalisasi</b><span>${r.final_done?'FINAL':'BELUM FINAL'}</span></div><div class="table-wrap"><table class="report-table"><thead><tr><th>No</th><th>6 Komponen Fase 2</th><th>Status Dokumen</th><th>Skor 0–4</th><th>Rekomendasi</th><th>Catatan DINAS</th></tr></thead><tbody>${instr2||emptyRow(6)}</tbody></table></div>`:''}
     ${isDinas()?'<div class="muted" style="margin-top:12px">DINAS dapat membuat PDF per sekolah yang dilanjutkan dengan 10 lampiran dokumen scan PDF.</div>':''}</div>`;
 }
@@ -11298,7 +11496,7 @@ window.refreshMaintenanceControl=async function(){
     panel.innerHTML=`
       <div class="cards" style="margin-bottom:16px">
         <div class="stat"><small>Status aplikasi</small><strong style="color:${active?'var(--danger,#b42318)':'var(--success,#16794c)'}">${active?'MAINTENANCE AKTIF':'OPERASIONAL'}</strong></div>
-        <div class="stat"><small>Perubahan terakhir</small><strong style="font-size:1rem">${esc(r.updated_at||'Belum ada perubahan')}</strong></div>
+        <div class="stat"><small>Perubahan terakhir</small><strong style="font-size:1rem">${esc(r.updated_at?fmtDateId(r.updated_at,true):'Belum ada perubahan')}</strong></div>
         <div class="stat"><small>Pesan untuk pengguna</small><strong style="font-size:1rem">${esc(r.message||'-')}</strong></div>
       </div>
       <div class="message ${active?'warning':'ok'}">${active?'<b>Akses sekolah dan pengawas sedang dihentikan.</b> Dinas tetap dapat masuk untuk troubleshooting.':'<b>Aplikasi beroperasi normal.</b> Aktifkan maintenance hanya ketika diperlukan.'}</div>
@@ -11376,8 +11574,8 @@ window.refreshMaintenanceControl=async function(){
     await refreshActiveTransactionMonitor_();
     if(!window.__simpelActiveTransactionPoll){
       window.__simpelActiveTransactionPoll=setInterval(()=>{
-        if($('#activeTransactionMonitorPanel'))refreshActiveTransactionMonitor_();
-      },15000);
+        if(document.visibilityState==='visible' && $('#activeTransactionMonitorPanel')) refreshActiveTransactionMonitor_();
+      },30000);
     }
   }catch(e){panel.innerHTML=msg(errorText(e)||'Status maintenance tidak dapat dibaca.','error');}
 };
@@ -11403,7 +11601,7 @@ async function runDataIntegrityAudit_(){
         <div class="stat"><small>Draft OCR</small><strong>${Number(c.ocr_drafts)||0}</strong></div>
       </div>
       ${f.length?`<div class="table-responsive"><table class="table"><thead><tr><th>Prioritas</th><th>Kode</th><th>Temuan</th><th>Rekomendasi</th></tr></thead><tbody>${f.map(x=>`<tr><td>${esc(x.severity||'-')}</td><td>${esc(x.code||'-')}</td><td>${esc(x.detail||'-')}</td><td>${esc(x.recommended_action||'-')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="message ok">Tidak ditemukan anomali pada kontrol yang diperiksa.</div>'}
-      <small class="muted">Diperiksa: ${esc(r.generated_at||'-')}. Tidak ada data yang diubah.</small>`;
+      <small class="muted">Diperiksa: ${esc(fmtDateId(r.generated_at,true))}. Tidak ada data yang diubah.</small>`;
   }catch(e){body.innerHTML=msg(errorText(e)||'Audit integritas data gagal.','error');}
   finally{if(button)button.disabled=false;}
 }
@@ -11485,7 +11683,7 @@ async function runAssessmentScoringAudit_(){
         <tr><td>Pesan workflow</td><td>${Number(r.workflow_messages?.total)||0} pesan; rekonsiliasi: ${r.workflow_messages?.reconciliation_exists?'ada':'tidak ada'}; finalisasi: ${r.workflow_messages?.finalization_exists?'ada':'tidak ada'}</td></tr>
       </tbody></table></div>
       ${f.length?`<div class="table-responsive"><table class="table"><thead><tr><th>Prioritas</th><th>Kode</th><th>Temuan</th><th>Rekomendasi</th></tr></thead><tbody>${f.map(x=>`<tr><td>${esc(x.severity||'-')}</td><td>${esc(x.code||'-')}</td><td>${esc(x.detail||'-')}</td><td>${esc(x.recommended_action||'-')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="message ok">Tidak ditemukan ketidaksesuaian pada kontrol yang diperiksa.</div>'}
-      <small class="muted">Diperiksa: ${esc(r.generated_at||'-')}. Tidak ada data yang diubah.</small>`;
+      <small class="muted">Diperiksa: ${esc(fmtDateId(r.generated_at,true))}. Tidak ada data yang diubah.</small>`;
   }catch(e){body.innerHTML=msg(errorText(e)||'Audit integritas penilaian gagal.','error');}
   finally{if(button)button.disabled=false;}
 }
@@ -11540,7 +11738,7 @@ async function runTransactionRecoveryReport_(){
         <div class="stat"><small>Informasi</small><strong>${Number(s.INFO)||0}</strong></div>
       </div>
       <div class="message warning"><b>Mode read-only.</b> ${esc(r.warning||'Tidak ada perubahan data yang dilakukan.')}</div>
-      <p class="muted">Diperiksa: ${esc(r.generated_at||'-')} · Upload: ${Number(r.scanned?.upload_sessions?.sampled)||0}/${Number(r.scanned?.upload_sessions?.total)||0} · Dokumen: ${Number(r.scanned?.documents?.sampled)||0}/${Number(r.scanned?.documents?.total)||0} · Event OCR: ${Number(r.scanned?.ocr_events?.sampled)||0}/${Number(r.scanned?.ocr_events?.total)||0} · Draft sampel: ${Number(r.scanned?.drafts)||0}</p>
+      <p class="muted">Diperiksa: ${esc(fmtDateId(r.generated_at,true))} · Upload: ${Number(r.scanned?.upload_sessions?.sampled)||0}/${Number(r.scanned?.upload_sessions?.total)||0} · Dokumen: ${Number(r.scanned?.documents?.sampled)||0}/${Number(r.scanned?.documents?.total)||0} · Event OCR: ${Number(r.scanned?.ocr_events?.sampled)||0}/${Number(r.scanned?.ocr_events?.total)||0} · Draft sampel: ${Number(r.scanned?.drafts)||0}</p>
       ${r.sampling_limited?'<div class="message warning">Audit menggunakan sampel data terbaru untuk menjaga batas waktu eksekusi dan kuota Drive. Gunakan filter NPSN/periode atau jalankan audit bertahap untuk cakupan lengkap.</div>':''}
       ${rows.length?`<div class="table-responsive"><table class="table"><thead><tr><th>Prioritas</th><th>Temuan</th><th>Referensi</th><th>NPSN / Periode</th><th>Detail & tindakan</th></tr></thead><tbody>${rows.map(x=>`<tr><td><span class="badge">${esc(x.severity||'-')}</span></td><td><b>${esc(x.kind||'-')}</b><br><small>${esc(x.status||'-')}</small></td><td>${esc(x.reference||'-')}</td><td>${esc(x.npsn||'-')}<br>${esc(x.id_periode||'-')}</td><td>${esc(x.detail||'-')}<br><small class="muted">Tindakan: ${esc(x.recommended_action||'-')}</small></td></tr>`).join('')}</tbody></table></div>`:'<div class="message ok">Tidak ditemukan anomali berdasarkan pemeriksaan yang tersedia.</div>'}
       ${r.truncated?'<div class="message warning">Hasil dibatasi 300 temuan. Gunakan filter NPSN atau periode untuk pemeriksaan lebih spesifik.</div>':''}`;
@@ -11560,11 +11758,11 @@ async function refreshActiveTransactionMonitor_(){
       <div class="cards" style="margin-bottom:12px">
         <div class="stat"><small>Permintaan aktif terpantau</small><strong style="font-size:1.5rem">${count}</strong></div>
         <div class="stat"><small>Lease kedaluwarsa dibersihkan</small><strong>${Number(r.stale_cleaned)||0}</strong></div>
-        <div class="stat"><small>Pemeriksaan</small><strong style="font-size:.95rem">${esc(r.checked_at||'-')}</strong></div>
+        <div class="stat"><small>Pemeriksaan</small><strong style="font-size:.95rem">${esc(fmtDateId(r.checked_at,true))}</strong></div>
       </div>
       ${count===0
         ?'<div class="message ok"><b>Tidak ada permintaan kritis yang terpantau saat pemeriksaan ini.</b><br><small>Ini bukan jaminan bahwa tidak ada proses Drive/Sheets yang masih menyelesaikan commit.</small></div>'
-        :`<div class="table-responsive"><table class="table"><thead><tr><th>Proses</th><th>Role</th><th>Mulai</th><th>Durasi</th></tr></thead><tbody>${items.map(x=>`<tr><td>${esc(x.action||'-')}</td><td>${esc(x.role||'-')}</td><td>${esc(x.started_at||'-')}</td><td>${Number(x.elapsed_seconds)||0} dtk</td></tr>`).join('')}</tbody></table></div>`}
+        :`<div class="table-responsive"><table class="table"><thead><tr><th>Proses</th><th>Role</th><th>Mulai</th><th>Durasi</th></tr></thead><tbody>${items.map(x=>`<tr><td>${esc(x.action||'-')}</td><td>${esc(x.role||'-')}</td><td>${esc(fmtDateId(x.started_at,true))}</td><td>${Number(x.elapsed_seconds)||0} dtk</td></tr>`).join('')}</tbody></table></div>`}
       ${r.truncated?'<div class="message warning">Daftar dipotong; lebih dari 100 permintaan aktif.</div>':''}
       <small class="muted">${esc(r.note||'Monitor diagnostik; bukan bukti commit transaksi.')}</small>`;
   }catch(e){body.innerHTML=msg(errorText(e)||'Monitor transaksi tidak dapat dibaca.','error');}
@@ -11588,8 +11786,8 @@ async function submitMaintenanceChange_(enabled,message){
 async function checkMaintenanceForCurrentUser_(){
   if(!window.__simpelMaintenancePoll){
     window.__simpelMaintenancePoll=setInterval(()=>{
-      if(state.token)checkMaintenanceForCurrentUser_();
-    },60000);
+      if(state.token && document.visibilityState==='visible') checkMaintenanceForCurrentUser_();
+    },300000);
   }
   if(!state.token)return;
   try{
@@ -12686,7 +12884,7 @@ function _rkasReplaceGuard_(){
     modal.remove();
   }
 }
-setInterval(_rkasReplaceGuard_, 1000);
+// Dipanggil otomatis saat navigasi view (resetViewNavigationState) tanpa polling 1 detik.
 
 window.openRkasReplaceModal=async function(){
   // HARD GUARD: Reset/Ganti hanya boleh dipanggil dari submenu RKAS Dinas.
@@ -16131,7 +16329,7 @@ window.renderTaxReconciliationPanelV2523=function(){
   const verifiedEvidences=evidences.filter(x=>String(x.status)==='VERIFIED_BY_SCHOOL');
   const selected=evidences.find(x=>x.id_tax_evidence===st.selected_id)||null;
   const amountLabel=dir==='PUNGUT'?'Nilai pungutan (Rp)':'Nilai setoran (Rp)';
-  const formatDate=x=>x?String(x).slice(0,10):'-';
+  const formatDate=x=>fmtDateId(x,false);
 
   const docsHtml=docs.length?docs.map(x=>{
     const evidence=(d.evidence||[]).find(v=>String(v.file_id||'')===String(x.file_id||''));
@@ -16184,7 +16382,7 @@ window.renderTaxReconciliationPanelV2523=function(){
     const status=paid?badge('Dibayar · PPMSE','success'):verified?badge('Menunggu cocok BKU','warning'):badge('Perlu diperiksa','secondary');
     const pages=x.source_page_start?`Hal. ${x.source_page_start}${x.source_page_end&&x.source_page_end!==x.source_page_start?'-'+x.source_page_end:''}`:'-';
     const action=st.role==='SEKOLAH'&&!verified?`<button class="btn btn-light btn-sm" type="button" onclick="editSiplahInvoiceDraftV2512('${esc(x.id_tax_evidence)}')">Periksa</button>`:'';
-    return `<tr><td>${esc(x.nomor_invoice||'-')}<small class="muted">${esc(pages)}</small></td><td>${esc(x.tanggal_invoice||'-')}</td><td>${fmtRupiah(x.total_invoice||0)}</td><td>${fmtRupiah(x.ppn||0)}</td><td>${fmtRupiah(x.pph22||0)}</td><td>${status}</td><td>${action}</td></tr>`;
+    return `<tr><td>${esc(x.nomor_invoice||'-')}<small class="muted">${esc(pages)}</small></td><td>${esc(fmtDateId(x.tanggal_invoice))}</td><td>${fmtRupiah(x.total_invoice||0)}</td><td>${fmtRupiah(x.ppn||0)}</td><td>${fmtRupiah(x.pph22||0)}</td><td>${status}</td><td>${action}</td></tr>`;
   }).join('');
   const sipEditor=sipEditing?`<form class="panel" onsubmit="saveSiplahInvoiceDraftV2512(event)" style="margin-top:10px"><b>Periksa rincian invoice SIPLah</b><div class="muted">${esc(sipEditing.nama_file||'PDF')} · ${esc(sipEditing.nomor_invoice||'')} · halaman ${fmtNum(sipEditing.source_page_start||0)}-${fmtNum(sipEditing.source_page_end||0)}</div><div class="spj-simple-form-grid"><div class="field"><label>Nomor invoice</label><input id="sipReviewNumber" required value="${esc(sipEditing.nomor_invoice||'')}"></div><div class="field"><label>Tanggal invoice</label><input id="sipReviewDate" type="date" required value="${esc(sipEditing.tanggal_invoice||'')}"></div><div class="field"><label>Nama penyedia</label><input id="sipReviewVendor" value="${esc(sipEditing.vendor||'')}"></div><div class="field"><label>Total invoice (Rp)</label><input id="sipReviewAmount" type="number" min="1" required value="${esc(sipEditing.total_invoice||0)}"></div><div class="field"><label>PPN (Rp)</label><input id="sipReviewPpn" type="number" min="0" value="${esc(sipEditing.ppn||0)}"></div><div class="field"><label>PPh 22 (Rp)</label><input id="sipReviewPph22" type="number" min="0" value="${esc(sipEditing.pph22||0)}"></div><div class="field"><label>Nomor pesanan</label><input id="sipReviewOrder" value="${esc(sipEditing.order_number||'')}"></div><div class="field"><label>Tanggal pembayaran</label><input id="sipReviewPaymentDate" type="date" value="${esc(sipEditing.payment_date||'')}"></div></div><div class="spj-simple-form-actions"><button class="btn btn-light" type="button" onclick="cancelSiplahInvoiceDraftV2512()">Batal</button><button class="btn btn-primary" type="submit">Konfirmasi rincian pajak</button></div></form>`:'';
   const unifiedTaxHtml=`<div class="panel" style="margin:10px 0"><b>Ringkasan perpajakan terintegrasi</b><div class="form-grid" style="margin-top:8px"><div><small class="muted">Invoice SIPLah ditangani PPMSE</small><h3>${fmtNum(siplahSummary.paid_handled_count||0)} / ${fmtNum(siplahSummary.invoice_count||0)}</h3></div><div><small class="muted">Pajak manual dipungut</small><h3>${fmtRupiah(manualSummary.pungut_total||0)}</h3></div><div><small class="muted">Setoran SSP teralokasi</small><h3>${fmtRupiah(manualSummary.linked_to_ssp_total||0)}</h3></div><div><small class="muted">Sisa pungutan manual (indikator agregat)</small><h3>${fmtRupiah(manualSummary.outstanding_reference_total||0)}</h3></div></div><details class="spj-simple-details"><summary>Rincian invoice SIPLah (${fmtNum(sipInvoices.length)})</summary><div class="table-wrap"><table class="friendly-table"><thead><tr><th>Invoice / halaman</th><th>Tanggal</th><th>Total</th><th>PPN</th><th>PPh 22</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${sipRows||'<tr><td colspan="7" class="muted">Belum ada invoice SIPLah terdaftar.</td></tr>'}</tbody></table></div></details>${sipEditor}<small class="muted">Pajak SIPLah ditandai ditangani PPMSE setelah invoice dikonfirmasi dan pembayaran cocok dengan BKU. SSP sekolah tidak diminta untuk komponen yang ditangani PPMSE. Pungutan manual dan SSP direkonsiliasi terpisah. Ringkasan ini tidak mengubah formula skor resmi.</small></div>`;
@@ -16209,7 +16407,7 @@ window.renderTaxReconciliationPanelV2523=function(){
           (x.candidate_amount!=null||x.words_amount!=null||x.balance_delta!=null?
             `<span class="spj-ocr-needs-review">Perlu konfirmasi</span><small>Angka: ${x.candidate_amount==null?'-':fmtRupiah(x.candidate_amount)} · Terbilang: ${x.words_amount==null?'-':fmtRupiah(x.words_amount)}</small>`:
             '<span class="spj-ocr-needs-review">Belum terbaca</span>');
-        return `<tr><td>${esc(x.tax_type||x.kind||'-')}</td><td>${esc(x.date||x.month||'-')}</td><td>${esc(x.billing_code||x.ntpn||x.receipt_number||'-')}</td><td>${amountCell}</td>
+        return `<tr><td>${esc(x.tax_type||x.kind||'-')}</td><td>${esc(x.date?fmtDateId(x.date):(x.month||'-'))}</td><td>${esc(x.billing_code||x.ntpn||x.receipt_number||'-')}</td><td>${amountCell}</td>
           <td><div class="spj-ocr-actions"><button class="btn btn-light btn-sm" type="button" onclick="editTaxOcrItemV2546(${i})">Edit</button><button class="btn btn-light btn-sm spj-delete-action" type="button" onclick="deleteTaxOcrItemV2546(${i})">Hapus</button></div></td></tr>`;
       }).join('')||'<tr><td colspan="5" class="muted">Tidak ada rincian aktif.</td></tr>'}</tbody></table></div>
     ${deletedOcrItemCount?`<small class="muted">${fmtNum(deletedOcrItemCount)} baris dikecualikan; sumber OCR tetap disimpan.</small>`:''}
