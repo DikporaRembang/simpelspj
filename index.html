@@ -207,20 +207,24 @@ code{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
 @keyframes loadingSweep{
   to{transform:rotate(360deg)}
 }
+@keyframes kincirSpin{
+  from{transform:rotate(0deg)}
+  to{transform:rotate(360deg)}
+}
 @keyframes loadingHalo{
-  0%,100%{transform:scale(.88);opacity:.28}
-  50%{transform:scale(1.06);opacity:.62}
+  0%,100%{transform:scale(.92);opacity:.36}
+  50%{transform:scale(1.06);opacity:.72}
 }
 .loading-container{
   --loading-progress:0%;
   position:relative;
-  min-height:210px;
+  min-height:200px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:30px 20px;gap:9px;
+  padding:26px 20px;gap:12px;
   overflow:hidden;
 }
 .loading-visual{
-  position:relative;width:132px;height:132px;
+  position:relative;width:96px;height:96px;
   display:grid;place-items:center;
 }
 .loading-ring{
@@ -232,15 +236,30 @@ code{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
   transition:none;
 }
 .loading-halo{
-  position:absolute;width:92px;height:92px;border-radius:50%;
-  background:radial-gradient(circle,rgba(8,127,91,.18),rgba(8,127,91,.05) 52%,transparent 72%);
-  animation:loadingHalo 2.7s ease-in-out infinite;
+  position:absolute;inset:2px;border-radius:50%;
+  background:radial-gradient(circle,rgba(8,127,91,.16),rgba(8,127,91,.04) 58%,transparent 74%);
+  animation:loadingHalo 2.6s ease-in-out infinite;
+}
+.loading-kincir-ring{
+  position:absolute;inset:6px;border-radius:50%;
+  border:2px solid rgba(8,127,91,.10);
+  border-top-color:rgba(8,127,91,.42);
+  border-right-color:rgba(200,162,74,.32);
+  animation:loadingSweep 2.8s linear infinite reverse;
 }
 .loading-logo{
-  position:relative;z-index:2;width:66px;height:66px;object-fit:contain;
-  background:#fff;border-radius:17px;padding:7px;
-  box-shadow:0 8px 24px rgba(8,127,91,.15);
-  animation:loadingBreathe 2.7s ease-in-out infinite;
+  position:relative;z-index:2;width:70px;height:70px;object-fit:contain;
+  background:#fff;border-radius:50%;padding:8px;
+  border:1px solid rgba(16,42,67,.08);
+  box-shadow:0 8px 24px rgba(8,127,91,.14);
+}
+.loading-logo.loading-kincir{
+  transform-origin:center center;
+  will-change:transform;
+  animation:kincirSpin 1.9s linear infinite;
+}
+@media(prefers-reduced-motion:reduce){
+  .loading-logo.loading-kincir{animation-duration:6s}
 }
 .loading-sweep{
   position:absolute;inset:7px;border-radius:50%;
@@ -258,8 +277,8 @@ code{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
   animation:loadingOrbit 2.4s linear infinite;
 }
 .loading-text{
-  font-size:.92rem;font-weight:700;color:var(--navy);
-  letter-spacing:.05px;text-align:center;
+  font-size:.90rem;font-weight:700;color:var(--navy);
+  letter-spacing:.01em;text-align:center;
 }
 
 @keyframes smoothWelcome{
@@ -2216,7 +2235,16 @@ body[data-role] .content .spj-simple-details pre{white-space:pre-wrap;max-height
 <body>
 
 
-<div class="app" id="app"></div>
+<div class="app" id="app">
+  <div class="loading-container" style="min-height:100vh" role="status" aria-live="polite">
+    <div class="loading-visual" aria-hidden="true">
+      <span class="loading-halo"></span>
+      <span class="loading-kincir-ring"></span>
+      <img src="bidangsd.png" class="loading-logo loading-kincir" alt="Memuat SIMPEL SPJ" onerror="window.simpelLogoFallback_?.(this,'bidangsd.png','SP')">
+    </div>
+    <div class="loading-text">Menyiapkan SIMPEL SPJ...</div>
+  </div>
+</div>
 <script>
 'use strict';
 
@@ -2440,9 +2468,12 @@ let __loadingSeq = 0;
 
 function loading(text='Memuat data...', progress=null, detail='', steps=[]){
   const id = `loading-${Date.now()}-${++__loadingSeq}`;
-  return `<div class="loading-container" data-loading-id="${id}">
-    <img src="bidangsd.png" class="loading-logo" alt="Bidang SD" onerror="window.simpelLogoFallback_?.(this,'bidangsd.png','SP')">
-    <div class="loading-spinner" aria-hidden="true"></div>
+  return `<div class="loading-container" data-loading-id="${id}" role="status" aria-live="polite">
+    <div class="loading-visual" aria-hidden="true">
+      <span class="loading-halo"></span>
+      <span class="loading-kincir-ring"></span>
+      <img src="bidangsd.png" class="loading-logo loading-kincir" alt="Memuat" onerror="window.simpelLogoFallback_?.(this,'bidangsd.png','SP')">
+    </div>
     <div class="loading-text">${esc(text)}</div>
   </div>`;
 }
