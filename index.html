@@ -2654,6 +2654,7 @@ function authView(notice=''){
   $('#app').innerHTML=`
     <main class="v219-auth-page">
       <section class="v219-auth-photo">
+        <div class="v252-hero-bg" aria-hidden="true"></div>
         <div class="v219-auth-photo-shade"></div>
         <div class="v219-auth-photo-content">
           <div class="v219-auth-brand">
@@ -2664,10 +2665,11 @@ function authView(notice=''){
             </div>
           </div>
 
-          <div class="v219-auth-intro">
-            <small>SISTEM INFORMASI PENGELOLAAN &amp; PENILAIAN SPJ</small>
-            <h1>Sistem Penilaian SPJ BOS SD Kabupaten Rembang</h1>
-            <p>BKU scan resmi, dokumen pertanggungjawaban, pemeriksaan, tindak lanjut, dan penilaian SPJ dalam satu alur kerja yang ringkas.</p>
+          <div class="v219-auth-intro v252-morph-hero" data-morph-hero="login">
+            <small class="v252-morph-kicker" data-morph-slot="kicker">SISTEM INFORMASI PENGELOLAAN &amp; PENILAIAN SPJ</small>
+            <h1 class="v252-morph-title" data-morph-slot="title">Sistem Penilaian SPJ BOS SD Kabupaten Rembang</h1>
+            <p class="v252-morph-desc" data-morph-slot="desc">BKU scan resmi, dokumen pertanggungjawaban, pemeriksaan, tindak lanjut, dan penilaian SPJ dalam satu alur kerja yang ringkas.</p>
+            <div class="v252-morph-dots" aria-hidden="true"></div>
           </div>
 
           <div class="v219-auth-agency">
@@ -2764,7 +2766,113 @@ function authView(notice=''){
         </div>
       </section>
     </main>`;
+  initAuthHeroMorph_('login');
 }
+
+const HERO_MORPH_SLIDES_ = {
+  login: [
+    {
+      kicker: 'SISTEM INFORMASI PENGELOLAAN & PENILAIAN SPJ',
+      title: 'Sistem Penilaian SPJ BOS SD Kabupaten Rembang',
+      desc: 'BKU scan resmi, dokumen pertanggungjawaban, pemeriksaan, tindak lanjut, dan penilaian SPJ dalam satu alur kerja yang ringkas.'
+    },
+    {
+      kicker: 'TRANSPARANSI & AKUNTABILITAS DANA BOS SD',
+      title: 'Tata Kelola SPJ Tertib, Terukur & Akuntabel',
+      desc: 'Verifikasi kesesuaian belanja RKAS, pembacaan otomatis BKU dan bukti dukung, hingga pengesahan digital berjenjang.'
+    },
+    {
+      kicker: 'BIDANG PEMBINAAN SD • DINDIKPORA REMBANG',
+      title: 'Sinergi Sekolah, Pengawas & Dinas Pendidikan',
+      desc: 'Kolaborasi satu pintu antara Bendahara BOS, Pengawas Pembina, dan Bidang SD dalam lingkungan kerja yang resmi dan nyaman.'
+    }
+  ],
+  register: [
+    {
+      kicker: 'PENDAFTARAN AKUN RESMI',
+      title: 'Daftarkan akun Sekolah atau Pengawas',
+      desc: 'Gunakan identitas resmi. Akun DINAS tidak didaftarkan melalui halaman publik.'
+    },
+    {
+      kicker: 'SINKRONISASI DATA MASTER DINAS',
+      title: 'Pencocokan Otomatis NPSN Sekolah & NIP Pengawas',
+      desc: 'Cukup masukkan 8 digit NPSN atau 18 digit NIP aktif untuk mengisi identitas satuan pendidikan maupun pengawas secara otomatis.'
+    },
+    {
+      kicker: 'SATUAN PENDIDIKAN & PENGAWAS PEMBINA',
+      title: 'Satu Identitas Resmi Layanan SPJ BOS SD',
+      desc: 'Pastikan data Kepala Sekolah dan Bendahara BOS sesuai SK aktif agar laporan pengesahan tercatat sah di seluruh tahapan.'
+    }
+  ]
+};
+
+window.initAuthHeroMorph_ = function(mode){
+  if(window._authHeroMorphTimer){
+    clearInterval(window._authHeroMorphTimer);
+    window._authHeroMorphTimer=null;
+  }
+  if(window._authHeroMorphSwapTimer){
+    clearTimeout(window._authHeroMorphSwapTimer);
+    window._authHeroMorphSwapTimer=null;
+  }
+  const hero = document.querySelector(`.v252-morph-hero[data-morph-hero="${mode}"]`);
+  if(!hero) return;
+  const slides = HERO_MORPH_SLIDES_[mode] || HERO_MORPH_SLIDES_.login;
+  const kickerEl = hero.querySelector('[data-morph-slot="kicker"]');
+  const titleEl = hero.querySelector('[data-morph-slot="title"]');
+  const descEl = hero.querySelector('[data-morph-slot="desc"]');
+  const dotsWrap = hero.querySelector('.v252-morph-dots');
+  if(!kickerEl || !titleEl || !descEl || !dotsWrap) return;
+
+  dotsWrap.innerHTML = slides.map((_, i) =>
+    `<button type="button" class="v252-morph-dot${i===0?' is-active':''}" data-morph-index="${i}" aria-label="Tampilkan pesan ${i+1}"></button>`
+  ).join('');
+
+  let idx = 0;
+  let paused = false;
+  hero.addEventListener('mouseenter', () => { paused = true; });
+  hero.addEventListener('mouseleave', () => { paused = false; });
+
+  const applySlide = (nextIdx) => {
+    if(!hero.isConnected){
+      if(window._authHeroMorphTimer){ clearInterval(window._authHeroMorphTimer); window._authHeroMorphTimer=null; }
+      return;
+    }
+    if(nextIdx === idx) return;
+    idx = nextIdx;
+    dotsWrap.querySelectorAll('.v252-morph-dot').forEach((d, i) => d.classList.toggle('is-active', i === idx));
+    hero.classList.add('is-morphing-out');
+    if(window._authHeroMorphSwapTimer) clearTimeout(window._authHeroMorphSwapTimer);
+    window._authHeroMorphSwapTimer = setTimeout(() => {
+      if(!hero.isConnected) return;
+      const item = slides[idx];
+      kickerEl.textContent = item.kicker;
+      titleEl.textContent = item.title;
+      descEl.textContent = item.desc;
+      hero.classList.remove('is-morphing-out');
+      hero.classList.add('is-morphing-in');
+      setTimeout(() => hero.classList.remove('is-morphing-in'), 520);
+    }, 300);
+  };
+
+  dotsWrap.querySelectorAll('.v252-morph-dot').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = Number(btn.getAttribute('data-morph-index') || 0);
+      applySlide(target % slides.length);
+    });
+  });
+
+  if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  window._authHeroMorphTimer = setInterval(() => {
+    if(!hero.isConnected){
+      clearInterval(window._authHeroMorphTimer);
+      window._authHeroMorphTimer=null;
+      return;
+    }
+    if(paused || document.hidden) return;
+    applySlide((idx + 1) % slides.length);
+  }, 4600);
+};
 
 function setSealProgressVisual_(guard, pct){
   const fill=document.getElementById('slideGuardFill');
@@ -3012,16 +3120,28 @@ window.showRegisterView = function(e) {
   $('#app').innerHTML = `
     <main class="v219-register-page">
       <section class="v219-register-photo">
+        <div class="v252-hero-bg" aria-hidden="true"></div>
         <div class="v219-register-photo-shade"></div>
         <div class="v219-register-photo-content">
           <div class="v219-auth-brand">
             <img src="bidangsd.png" alt="Logo SIMPEL SPJ" onerror="window.simpelLogoFallback_?.(this,'bidangsd.png','SP')">
             <div><strong>SIMPEL SPJ</strong><span>Dindikpora Kabupaten Rembang</span></div>
           </div>
-          <div class="v219-register-intro">
-            <small>PENDAFTARAN AKUN</small>
-            <h1>Daftarkan akun Sekolah atau Pengawas</h1>
-            <p>Gunakan identitas resmi. Akun DINAS tidak didaftarkan melalui halaman publik.</p>
+          <div class="v219-register-intro v252-morph-hero" data-morph-hero="register">
+            <small class="v252-morph-kicker" data-morph-slot="kicker">PENDAFTARAN AKUN RESMI</small>
+            <h1 class="v252-morph-title" data-morph-slot="title">Daftarkan akun Sekolah atau Pengawas</h1>
+            <p class="v252-morph-desc" data-morph-slot="desc">Gunakan identitas resmi. Akun DINAS tidak didaftarkan melalui halaman publik.</p>
+            <div class="v252-morph-dots" aria-hidden="true"></div>
+          </div>
+          <div class="v219-auth-agency">
+            <div>
+              <img src="logorembang.png" alt="Kabupaten Rembang" onerror="window.simpelLogoFallback_?.(this,'logorembang.png','RB')">
+              <span><b>DINDIKPORA REMBANG</b><small>Pemerintah Kabupaten Rembang</small></span>
+            </div>
+            <div>
+              <img src="logopendidikan.png" alt="Kemdikdasmen" onerror="window.simpelLogoFallback_?.(this,'logopendidikan.png','KM')">
+              <span><b>KEMENDIKDASMEN RI</b><small>Direktorat Sekolah Dasar</small></span>
+            </div>
           </div>
         </div>
       </section>
@@ -3128,6 +3248,7 @@ window.showRegisterView = function(e) {
 
   // toggleRegisterFields() already refreshes the registration window.
   // Calling it again here caused two identical 10–15 second backend requests on form open.
+  initAuthHeroMorph_('register');
   toggleRegisterFields();
 
   $('#registerForm').onsubmit = async ev => {
@@ -17005,6 +17126,288 @@ body[data-role] .friendly-table th{
   .v219-auth-form .spj-seal-guard{gap:9px;padding:8px 10px}
   .spj-seal-badge{padding:4px 7px;font-size:.62rem}
   .spj-seal-status{font-size:.76rem}
+}
+</style>
+
+<style id="v252AuthHeroMorphMotion">
+/* ==========================================================================
+   V25.2 — AUTH & REGISTER HERO MORPH TYPOGRAPHY + ANIMATED EMBLEMS
+   Silky GPU-composited motion that keeps formal institutional clarity intact.
+   ========================================================================== */
+@keyframes v252KenBurns{
+  0%{transform:scale(1) translate3d(0,0,0)}
+  100%{transform:scale(1.075) translate3d(-1.4%,-1%,0)}
+}
+@keyframes v252AuroraBreath{
+  0%,100%{opacity:.62;transform:translate3d(0,0,0) scale(1)}
+  50%{opacity:.92;transform:translate3d(2.5%,-1.5%,0) scale(1.06)}
+}
+@keyframes v252PinwheelOrbit{
+  from{transform:rotate(0deg)}
+  to{transform:rotate(360deg)}
+}
+@keyframes v252HaloPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(238,217,164,.24),0 10px 26px rgba(0,0,0,.22)}
+  50%{box-shadow:0 0 0 7px rgba(238,217,164,0),0 14px 32px rgba(14,116,96,.28)}
+}
+@keyframes v252TextSheen{
+  0%,100%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+}
+@keyframes v252SealFloat{
+  0%,100%{transform:translate3d(0,0,0)}
+  50%{transform:translate3d(0,-3px,0)}
+}
+@keyframes v252EnterUp{
+  from{opacity:0;transform:translate3d(0,16px,0) scale(.985)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+@keyframes v252MobileBannerDrift{
+  0%{background-position:center 40%}
+  100%{background-position:center 55%}
+}
+
+/* Smooth animated background photography + atmospheric lighting */
+.v219-auth-photo,
+.v219-register-photo{
+  background:#0c2233!important;
+  overflow:hidden!important;
+}
+.v252-hero-bg{
+  position:absolute;
+  inset:-5%;
+  z-index:0;
+  background:url('https://raw.githubusercontent.com/DikporaRembang/simpelspj/main/kantordindikpora.jpeg') center 46%/cover no-repeat;
+  animation:v252KenBurns 24s ease-in-out infinite alternate;
+  will-change:transform;
+  pointer-events:none;
+}
+.v219-auth-photo-shade,
+.v219-register-photo-shade{
+  z-index:1;
+  overflow:hidden;
+}
+.v219-auth-photo-shade::after,
+.v219-register-photo-shade::after{
+  content:"";
+  position:absolute;
+  inset:-15%;
+  background:
+    radial-gradient(circle at 22% 24%,rgba(238,217,164,.17),transparent 36%),
+    radial-gradient(circle at 76% 78%,rgba(16,138,112,.18),transparent 42%);
+  animation:v252AuroraBreath 16s ease-in-out infinite;
+  pointer-events:none;
+}
+
+/* Brand top lockup: rotating circular kincir seal + shimmering SIMPEL SPJ title */
+.v219-auth-brand{
+  animation:v252EnterUp .65s cubic-bezier(.22,1,.36,1) both;
+}
+.v219-auth-brand img{
+  width:50px!important;
+  height:50px!important;
+  padding:5px!important;
+  border-radius:50%!important;
+  border:1.5px solid rgba(255,255,255,.85)!important;
+  background:#ffffff!important;
+  animation:v252PinwheelOrbit 16s linear infinite,v252HaloPulse 4.2s ease-in-out infinite!important;
+  will-change:transform;
+  transition:filter .25s ease;
+}
+.v219-auth-brand:hover img{
+  animation-duration:4s,4.2s!important;
+}
+.v219-auth-brand strong{
+  background:linear-gradient(105deg,#ffffff 12%,#f5dfa0 48%,#ffffff 84%)!important;
+  background-size:220% 100%!important;
+  -webkit-background-clip:text!important;
+  background-clip:text!important;
+  color:transparent!important;
+  -webkit-text-fill-color:transparent!important;
+  animation:v252TextSheen 7.5s ease-in-out infinite!important;
+  font-size:1.05rem!important;
+  font-weight:800!important;
+  letter-spacing:-.01em!important;
+}
+
+/* Form header kincir emblem subtle gentle motion */
+.v219-auth-card-head img,
+.v219-register-head img{
+  border-radius:50%!important;
+  padding:4px!important;
+  border:1px solid #e2e8f0!important;
+  animation:v252PinwheelOrbit 26s linear infinite;
+  will-change:transform;
+}
+.v219-auth-card,
+.v219-register-card{
+  animation:v252EnterUp .55s cubic-bezier(.22,1,.36,1) .06s both;
+}
+
+/* Morphing hero typography slots */
+.v252-morph-hero{
+  position:relative;
+  animation:v252EnterUp .72s cubic-bezier(.22,1,.36,1) .12s both;
+}
+.v252-morph-kicker,
+.v252-morph-title,
+.v252-morph-desc{
+  transition:
+    opacity .34s cubic-bezier(.22,1,.36,1),
+    transform .46s cubic-bezier(.22,1,.36,1),
+    filter .36s cubic-bezier(.22,1,.36,1);
+  will-change:opacity,transform,filter;
+}
+.v252-morph-kicker{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  transition-delay:0ms;
+}
+.v252-morph-kicker::before{
+  content:"";
+  width:18px;
+  height:2px;
+  border-radius:2px;
+  background:linear-gradient(90deg,#eed9a4,rgba(238,217,164,.25));
+}
+.v252-morph-title{
+  min-height:132px;
+  transition-delay:45ms;
+}
+.v252-morph-desc{
+  min-height:58px;
+  transition-delay:95ms;
+}
+.v252-morph-hero.is-morphing-out .v252-morph-kicker,
+.v252-morph-hero.is-morphing-out .v252-morph-title,
+.v252-morph-hero.is-morphing-out .v252-morph-desc{
+  opacity:0!important;
+  filter:blur(7px);
+  transform:translate3d(0,-10px,0) scale(.985);
+}
+.v252-morph-hero.is-morphing-in .v252-morph-kicker,
+.v252-morph-hero.is-morphing-in .v252-morph-title,
+.v252-morph-hero.is-morphing-in .v252-morph-desc{
+  opacity:1!important;
+  filter:blur(0px);
+  transform:translate3d(0,0,0) scale(1);
+}
+
+/* Minimal quiet carousel bars */
+.v252-morph-dots{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  margin-top:18px;
+}
+.v252-morph-dot{
+  width:20px;
+  height:4px!important;
+  min-height:4px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:999px!important;
+  background:rgba(255,255,255,.28)!important;
+  cursor:pointer;
+  transition:width .35s cubic-bezier(.22,1,.36,1),background-color .28s ease!important;
+}
+.v252-morph-dot:hover{
+  background:rgba(255,255,255,.55)!important;
+}
+.v252-morph-dot.is-active{
+  width:42px;
+  background:linear-gradient(90deg,#eed9a4,#ffffff)!important;
+}
+
+/* Official Agency Footer Cards (synced on both Login & Register) */
+.v219-auth-agency{
+  gap:14px!important;
+  padding-top:18px!important;
+  animation:v252EnterUp .78s cubic-bezier(.22,1,.36,1) .24s both;
+}
+.v219-auth-agency>div{
+  position:relative;
+  overflow:hidden;
+  gap:11px!important;
+  padding:10px 16px 10px 10px!important;
+  border-radius:14px!important;
+  border:1px solid rgba(255,255,255,.16)!important;
+  background:rgba(255,255,255,.075)!important;
+  backdrop-filter:blur(12px)!important;
+  -webkit-backdrop-filter:blur(12px)!important;
+  transition:transform .28s cubic-bezier(.22,1,.36,1),background-color .25s ease,border-color .25s ease!important;
+}
+.v219-auth-agency>div::after{
+  content:"";
+  position:absolute;
+  top:0;
+  left:-120%;
+  width:65%;
+  height:100%;
+  background:linear-gradient(105deg,transparent,rgba(255,255,255,.16),transparent);
+  transition:left .65s ease;
+  pointer-events:none;
+}
+.v219-auth-agency>div:hover{
+  transform:translateY(-2px);
+  background:rgba(255,255,255,.13)!important;
+  border-color:rgba(238,217,164,.42)!important;
+}
+.v219-auth-agency>div:hover::after{
+  left:140%;
+}
+.v219-auth-agency img{
+  width:38px!important;
+  height:38px!important;
+  padding:3px!important;
+  border-radius:10px!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.18);
+  animation:v252SealFloat 5.5s ease-in-out infinite;
+}
+.v219-auth-agency>div:nth-child(2) img{
+  animation-delay:1.8s;
+}
+.v219-auth-agency b{
+  color:#ffffff!important;
+  font-size:.69rem!important;
+  letter-spacing:.02em!important;
+}
+.v219-auth-agency small{
+  color:rgba(255,255,255,.72)!important;
+  font-size:.62rem!important;
+}
+
+@media(max-width:1050px){
+  .v219-auth-card-photo,
+  .v219-register-card-photo{
+    background-size:cover!important;
+    animation:v252MobileBannerDrift 18s ease-in-out infinite alternate;
+  }
+}
+
+@media(prefers-reduced-motion:reduce){
+  .v252-hero-bg,
+  .v219-auth-photo-shade::after,
+  .v219-register-photo-shade::after,
+  .v219-auth-brand img,
+  .v219-auth-brand strong,
+  .v219-auth-card-head img,
+  .v219-register-head img,
+  .v219-auth-agency img,
+  .v219-auth-card-photo,
+  .v219-register-card-photo,
+  .v219-auth-brand,
+  .v252-morph-hero,
+  .v219-auth-agency,
+  .v219-auth-card,
+  .v219-register-card{
+    animation:none!important;
+  }
+  .v219-auth-brand strong{
+    color:#ffffff!important;
+    -webkit-text-fill-color:#ffffff!important;
+  }
 }
 </style>
 
