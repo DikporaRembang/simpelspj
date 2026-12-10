@@ -31,6 +31,25 @@
 <meta name="twitter:title" content="SIMPEL SPJ — Kabupaten Rembang">
 <meta name="twitter:description" content="Sistem Informasi Pengelolaan dan Penilaian SPJ BOS SD Kabupaten Rembang">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/DikporaRembang/simpelspj/main/bidangsd.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+// Fallback logo otomatis jika path relatif belum tersedia (misalnya saat pratinjau lokal atau offline)
+window.simpelLogoFallback_ = function(img, ghName, label){
+  if(!img) return;
+  const triedGh = img.dataset.ghTried === '1';
+  if(!triedGh && ghName){
+    img.dataset.ghTried = '1';
+    img.src = 'https://raw.githubusercontent.com/DikporaRembang/simpelspj/main/' + ghName;
+    return;
+  }
+  img.onerror = null;
+  const shortText = String(label || 'SP').slice(0, 2).toUpperCase();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#102A43"/><rect x="4" y="4" width="56" height="56" rx="11" fill="none" stroke="#C8A24A" stroke-width="2"/><text x="32" y="39" text-anchor="middle" font-family="system-ui,sans-serif" font-size="22" font-weight="800" fill="#FFFFFF">${shortText}</text></svg>`;
+  img.src = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+};
+</script>
 <!-- SheetJS untuk membaca file Excel BKU secara lokal -->
 <script>
 // SheetJS dimuat hanya saat fitur Excel benar-benar dipakai agar startup lebih ringan.
@@ -78,7 +97,7 @@ function ensureXlsxLib(){
 html{scroll-behavior:smooth}
 body{
   margin:0;
-  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  font-family:'Plus Jakarta Sans',ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
   color:var(--text);
   background:
     radial-gradient(circle at 0 0,rgba(8,127,91,.045),transparent 30%),
@@ -90,7 +109,7 @@ button{cursor:pointer}
 .app{min-height:100vh}
 .hidden{display:none!important}
 .muted{color:var(--muted);font-size:.9rem}
-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+code{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
 
 /* ================= BRAND ================= */
 .brand{display:flex;align-items:center;gap:12px}
@@ -683,7 +702,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   --shadow:0 8px 28px rgba(15,35,55,.055);--shadow-lg:0 18px 48px rgba(15,35,55,.10);
   --radius:16px;--radius-sm:10px;
 }
-html,body{font-family:'Manrope',Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Arial,sans-serif}
+html,body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Arial,sans-serif}
 body{background:radial-gradient(circle at 0 0,rgba(8,127,91,.035),transparent 28%),radial-gradient(circle at 100% 0,rgba(200,162,74,.035),transparent 22%),var(--ivory)}
 .topbar{min-height:72px;padding:10px clamp(16px,3vw,30px);background:rgba(255,255,255,.965);border-bottom:1px solid #E6EBEF;box-shadow:0 4px 18px rgba(16,42,67,.035)}
 .app-logo{width:46px;height:46px;border-radius:13px;box-shadow:0 5px 16px rgba(16,42,67,.08)}
@@ -2210,56 +2229,56 @@ const FRONTEND_BUILD_ID = 'SIMPEL_SPJ_QA38_4_3_DASHBOARD_INTEGRATION';
 // 1. DEKLARASIKAN ROLE_MENUS DI SINI (PALING ATAS)
 window.ROLE_MENUS = {
   DINAS: [
-    { id:'home', label:'Dashboard' },
-    { id:'monitoringGlobal', label:'Monitoring Sekolah' },
+    { id:'home', label:'Beranda' },
+    { id:'monitoringGlobal', label:'Pantauan Sekolah' },
     { group:'PENILAIAN SPJ', items:[
       { id:'penilaianFase1', label:'Persetujuan Fase 1' },
       { id:'penilaianFase2', label:'Penilaian Fase 2 (05–10)' },
-      { id:'finalisasiSpj', label:'Finalisasi & Selesai' },
+      { id:'finalisasiSpj', label:'Finalisasi Penilaian' },
       { id:'arsipPenilaianV5', label:'Laporan Penilaian' }
     ]},
     { group:'PENGATURAN & AKUN', items:[
-      { id:'jadwalTahapan', label:'Tahapan Kerja (3 Saklar)' },
+      { id:'jadwalTahapan', label:'Pengaturan Tahap Kerja' },
       { id:'penugasan', label:'Penugasan Pengawas' },
-      { id:'monitoringPengawas', label:'Monitoring Pengawas' },
-      { id:'masterSpj', label:'Periodisasi & Standar' },
+      { id:'monitoringPengawas', label:'Pantauan Pengawas' },
+      { id:'masterSpj', label:'Periode & Standar SPJ' },
       { id:'ubahPassword', label:'Ubah Password' },
       { id:'pesan', label:'Pesan & Koordinasi' },
       { id:'tutorialV5', label:'Panduan' }
     ]},
     { group:'ADMINISTRASI LANJUTAN', items:[
       { id:'rekonsiliasi', label:'Rekonsiliasi Manual' },
-      { id:'keberatan', label:'Keberatan Overall' },
-      { id:'manajemenUser', label:'Pengguna' },
+      { id:'keberatan', label:'Keberatan Penilaian' },
+      { id:'manajemenUser', label:'Kelola Akun Pengguna' },
       { id:'sekolah', label:'Data Sekolah' },
       { id:'temuan', label:'Temuan Pemeriksaan' },
-      { id:'dbCheck', label:'Validasi Sistem' },
-      { id:'maintenanceControl', label:'Kontrol Maintenance' }
+      { id:'dbCheck', label:'Pemeriksaan Sistem' },
+      { id:'maintenanceControl', label:'Mode Pemeliharaan' }
     ]}
   ],
   PENGAWAS: [
-    { id:'home', label:'Dashboard' },
+    { id:'home', label:'Beranda' },
     { id:'penugasan', label:'Sekolah Binaan' },
     { id:'penilaianFase1', label:'Penilaian Fase 1 (01–04)' },
     { id:'arsipPenilaianV5', label:'Laporan Fase 1' },
     { group:'BANTUAN & AKUN', items:[
-      { id:'monitoringGlobal', label:'Monitoring Binaan' },
-      { id:'keberatan', label:'Klarifikasi Keberatan' },
-      { id:'jadwalTahapan', label:'Tahap Aktif DINAS' },
+      { id:'monitoringGlobal', label:'Pantauan Sekolah Binaan' },
+      { id:'keberatan', label:'Tanggapan Keberatan' },
+      { id:'jadwalTahapan', label:'Jadwal Tahap Aktif' },
       { id:'pesan', label:'Pesan & Koordinasi' },
       { id:'tutorialV5', label:'Panduan' },
       { id:'ubahPassword', label:'Ubah Password' }
     ]}
   ],
   SEKOLAH: [
-    { id:'home', label:'Dashboard' },
-    { id:'dokumenBulanan', label:'Upload Dokumen SPJ' },
-    { id:'perbaikanSpj', label:'Perbaikan SPJ' },
-    { id:'hasilPenilaian', label:'Hasil & Laporan' },
+    { id:'home', label:'Beranda' },
+    { id:'dokumenBulanan', label:'Unggah Dokumen SPJ' },
+    { id:'perbaikanSpj', label:'Perbaikan Dokumen' },
+    { id:'hasilPenilaian', label:'Hasil Penilaian' },
     { group:'BANTUAN & AKUN', items:[
       { id:'arsipPenilaianV5', label:'Cetak Laporan PDF' },
       { id:'keberatan', label:'Keberatan Penilaian' },
-      { id:'jadwalTahapan', label:'Tahap Aktif DINAS' },
+      { id:'jadwalTahapan', label:'Jadwal Tahap Aktif' },
       { id:'pesan', label:'Pesan & Koordinasi' },
       { id:'tutorialV5', label:'Panduan' },
       { id:'ubahPassword', label:'Ubah Password' }
@@ -2269,30 +2288,30 @@ window.ROLE_MENUS = {
 const ROLE_MENUS = window.ROLE_MENUS;
 
 const SUBMENU_TUTORIALS = {
-  jadwalTahapan:{title:'Tahapan Kerja Sederhana',text:'DINAS cukup mengaktifkan 3 kelompok tahap (Upload Sekolah, Fase 1 Pengawas, dan Fase 2 & Finalisasi DINAS). Sekolah dan Pengawas mengikuti tahap yang dibuka.',flow:['Upload Sekolah','Fase 1 Pengawas','Fase 2 & Finalisasi DINAS'],current:0},
-  manajemenUser:{title:'Kesiapan User',text:'DINAS memastikan akun Sekolah dan Pengawas siap sebelum pekerjaan operasional dimulai.',flow:['Master User','Kesiapan','Penugasan','Operasional'],current:1},
-  masterSpj:{title:'Master Periodisasi & Standar',text:'DINAS menetapkan periodisasi dan standar SPJ. Sekolah dan Pengawas tidak membuat periodisasi sendiri.',flow:['Periodisasi DINAS','Standar SPJ','Pelaksanaan'],current:0},
-  sekolah:{title:'Data Sekolah',text:'Identitas sekolah menjadi kunci relasi dokumen SPJ, penugasan Pengawas, pemeriksaan, dan hasil penilaian.',flow:['Identitas','Penugasan','SPJ','Hasil'],current:0},
-  penugasan:{title:'Penugasan Pengawas',text:'DINAS menetapkan sekolah binaan. Pengawas menilai Fase 1 (SPJ 01–04) untuk sekolah binaannya.',flow:['Sekolah Binaan','Penilaian Fase 1','Kirim DINAS'],current:1},
-  transaksi:{title:'Arsip BKU Digital Lama',text:'Alur BKU Digital telah dihentikan. Sistem memakai PDF BKU Scan Resmi bertanda tangan (SPJ-01) dan tetap menjaga arsip lama.',flow:['Arsip historis','BKU Scan Resmi','Penilaian'],current:1},
-  dokumenBulanan:{title:'Upload 10 Dokumen SPJ',text:'Unggah SPJ-01 (PDF BKU Scan bertanda tangan) serta SPJ-02 sampai SPJ-10 secara berurutan. Tidak perlu lagi mengunggah BKU Digital.',flow:['01 BKU Scan Resmi','02–04 Buku Pembantu','05–07 Bukti Belanja','08–10 Pajak & Foto'],current:0},
-  pdfInteraktif:{title:'Viewer Dokumen SPJ',text:'Periksa seluruh PDF dokumen SPJ dalam satu tampilan.',flow:['Pilih Sekolah','Buka PDF','Periksa'],current:1},
-  temuan:{title:'Temuan & Rekomendasi',text:'Pengawas mencatat temuan bila ada dokumen yang perlu diperbaiki sekolah.',flow:['Periksa','Temuan','Perbaikan','Fase 1'],current:1},
-  verifikasiUlang:{title:'Verifikasi Perbaikan',text:'Pengawas memeriksa perbaikan dokumen Sekolah lalu melanjutkan ke Penilaian Fase 1.',flow:['Perbaikan Sekolah','Verifikasi','Fase 1 Pengawas'],current:1},
-  perbaikanSpj:{title:'Perbaikan / Tindak Lanjut',text:'Sekolah mengunggah dokumen perbaikan saat terdapat catatan dari Pengawas atau DINAS.',flow:['Catatan','Upload Perbaikan','Penilaian'],current:1},
-  monitoringGlobal:{title:'Monitoring Sekolah',text:'Pantau progres unggah 10 dokumen, status Fase 1 Pengawas, dan kesiapan Fase 2 DINAS.',flow:['10 Dokumen','Fase 1 Pengawas','Fase 2 DINAS','Final'],current:0},
-  monitoringPengawas:{title:'Monitoring Pengawas',text:'DINAS memantau progres penilaian Fase 1 setiap Pengawas.',flow:['Penugasan','Fase 1','Persetujuan DINAS'],current:1},
-  penilaianFase1:{title:'Penilaian Fase 1 (SPJ 01–04)',text:'Pengawas menilai SPJ 01–04 dan mengirim ke DINAS. Saat DINAS menyetujui Fase 1, rekonsiliasi tercatat otomatis agar langsung siap Fase 2.',flow:['Nilai SPJ 01–04','Kirim ke DINAS','Setujui & Siapkan Fase 2'],current:1},
-  rekonsiliasi:{title:'Rekonsiliasi Manual (Opsional)',text:'Rekonsiliasi kini tercatat otomatis saat DINAS menyetujui Fase 1. Menu ini tetap tersedia untuk penyesuaian manual data lama.',flow:['Fase 1 Disetujui','Otomatis Rekon','Fase 2'],current:1},
-  penilaianFase2:{title:'Penilaian Fase 2 (SPJ 05–10)',text:'DINAS memeriksa SPJ 05–10 dan menetapkan nilai Fase 2 serta nilai akhir.',flow:['Fase 1 Disetujui','Nilai SPJ 05–10','Finalisasi'],current:1},
-  finalisasiSpj:{title:'Finalisasi DINAS',text:'DINAS mengesahkan hasil akhir SPJ setelah Fase 2 selesai.',flow:['Fase 1','Fase 2','Final'],current:2},
-  keberatan:{title:'Keberatan Penilaian Overall',text:'Sekolah dapat mengajukan satu keberatan sebelum finalisasi jika ada ketidaksesuaian nilai.',flow:['Hasil Sementara','Pengajuan','Kaji Ulang','Finalisasi'],current:1},
-  hasilPenilaian:{title:'Hasil & Laporan Penilaian',text:'Sekolah memantau progres 10 dokumen, nilai Fase 1, nilai Fase 2, dan status Final.',flow:['Upload','Fase 1','Fase 2','Final'],current:0},
-  arsipPenilaianV5:{title:'Pusat Laporan Penilaian',text:'Cetak rekap maupun laporan per sekolah sesuai hak akses peran masing-masing.',flow:['Pilih Periode','Muat Laporan','Cetak / PDF'],current:1},
-  pesan:{title:'Pesan & Koordinasi',text:'Gunakan komunikasi resmi untuk klarifikasi dokumen dan tindak lanjut antar-role.',flow:['Kirim Pesan','Klarifikasi','Selesai'],current:1},
-  tutorialV5:{title:'Panduan SIMPEL SPJ',text:'Alur ringkas SPJ berbasis BKU Scan Resmi (SPJ-01) dan pembagian peran Sekolah, Pengawas, serta DINAS.',flow:['Sekolah Upload','Pengawas Fase 1','DINAS Fase 2 & Final'],current:0},
-  ubahPassword:{title:'Ubah Password Akun',text:'Berlaku untuk akun SEKOLAH, PENGAWAS, dan Admin DINAS tanpa mengubah username maupun akses sebelumnya.',flow:['Password Lama','Password Baru (min. 12)','Simpan','Login Ulang'],current:1},
-  dbCheck:{title:'Validasi Sistem',text:'DINAS memeriksa struktur data dan sinkronisasi sistem.',flow:['Struktur','Data','Siap'],current:0}
+  jadwalTahapan:{title:'Pengaturan Tahap Kerja',text:'DINAS cukup membuka atau menutup 3 tahap utama: Unggah Sekolah, Penilaian Fase 1 Pengawas, serta Penilaian Fase 2 & Finalisasi DINAS.',flow:['Unggah Sekolah','Fase 1 Pengawas','Fase 2 & Finalisasi DINAS'],current:0},
+  manajemenUser:{title:'Kesiapan Akun Pengguna',text:'DINAS memastikan seluruh akun Sekolah dan Pengawas sudah aktif dan siap digunakan sebelum masa unggah dimulai.',flow:['Daftar Akun Resmi','Kesiapan','Penugasan','Pelaksanaan'],current:1},
+  masterSpj:{title:'Periode & Standar SPJ',text:'DINAS menetapkan periode dan standar dokumen SPJ. Sekolah dan Pengawas langsung mengikuti periode aktif tersebut.',flow:['Periode DINAS','Standar SPJ','Pelaksanaan'],current:0},
+  sekolah:{title:'Data Sekolah',text:'Data identitas sekolah menjadi acuan untuk unggah dokumen SPJ, penugasan Pengawas, pemeriksaan, dan laporan penilaian.',flow:['Identitas','Penugasan','SPJ','Hasil'],current:0},
+  penugasan:{title:'Penugasan Pengawas',text:'DINAS menetapkan daftar sekolah binaan untuk setiap Pengawas. Pengawas menilai Fase 1 (SPJ 01–04) pada sekolah binaannya.',flow:['Sekolah Binaan','Penilaian Fase 1','Kirim ke DINAS'],current:1},
+  transaksi:{title:'Arsip BKU Digital Lama',text:'Alur unggah BKU Digital lama sudah dihentikan. Kini cukup mengunggah PDF BKU Scan resmi bertanda tangan (SPJ-01), sementara data lama tetap aman tersimpan sebagai arsip.',flow:['Arsip Lama','BKU Scan Resmi','Penilaian'],current:1},
+  dokumenBulanan:{title:'Unggah 10 Dokumen SPJ',text:'Unggah SPJ-01 (PDF BKU Scan bertanda tangan) dan SPJ-02 sampai SPJ-10 secara berurutan. Unggah BKU Digital terpisah sudah tidak diperlukan.',flow:['01 BKU Scan Resmi','02–04 Buku Pembantu','05–07 Bukti Belanja','08–10 Pajak & Foto'],current:0},
+  pdfInteraktif:{title:'Pemeriksaan Dokumen PDF SPJ',text:'Buka dan periksa seluruh file PDF dokumen SPJ dalam satu tampilan.',flow:['Pilih Sekolah','Buka PDF','Periksa'],current:1},
+  temuan:{title:'Temuan & Catatan Perbaikan',text:'Pengawas mencatat temuan apabila terdapat dokumen SPJ yang perlu dilengkapi atau diperbaiki oleh sekolah.',flow:['Periksa','Temuan','Perbaikan','Fase 1'],current:1},
+  verifikasiUlang:{title:'Pemeriksaan Ulang Perbaikan',text:'Pengawas memeriksa dokumen perbaikan dari Sekolah lalu melanjutkan ke Penilaian Fase 1.',flow:['Perbaikan Sekolah','Pemeriksaan Ulang','Fase 1 Pengawas'],current:1},
+  perbaikanSpj:{title:'Perbaikan Dokumen SPJ',text:'Sekolah mengunggah dokumen perbaikan apabila ada catatan perbaikan dari Pengawas atau DINAS.',flow:['Catatan','Unggah Perbaikan','Penilaian'],current:1},
+  monitoringGlobal:{title:'Pantauan Dokumen Sekolah',text:'Pantau kelengkapan 10 dokumen SPJ sekolah, progres penilaian Fase 1 Pengawas, dan kesiapan Fase 2 DINAS.',flow:['10 Dokumen','Fase 1 Pengawas','Fase 2 DINAS','Final'],current:0},
+  monitoringPengawas:{title:'Pantauan Kinerja Pengawas',text:'DINAS memantau progres pemeriksaan dan penilaian Fase 1 pada setiap Pengawas.',flow:['Penugasan','Fase 1','Persetujuan DINAS'],current:1},
+  penilaianFase1:{title:'Penilaian Fase 1 (SPJ 01–04)',text:'Pengawas menilai SPJ 01–04 lalu mengirim ke DINAS. Saat DINAS menyetujui Fase 1, rekonsiliasi tercatat otomatis agar langsung siap dinilai pada Fase 2.',flow:['Nilai SPJ 01–04','Kirim ke DINAS','Setujui & Siapkan Fase 2'],current:1},
+  rekonsiliasi:{title:'Rekonsiliasi Manual (Opsional)',text:'Rekonsiliasi kini tercatat otomatis saat DINAS menyetujui Fase 1. Menu ini tetap disediakan untuk penyesuaian manual data lama.',flow:['Fase 1 Disetujui','Rekonsiliasi Otomatis','Fase 2'],current:1},
+  penilaianFase2:{title:'Penilaian Fase 2 (SPJ 05–10)',text:'DINAS memeriksa dokumen SPJ 05–10 dan menetapkan nilai Fase 2 serta nilai akhir.',flow:['Fase 1 Disetujui','Nilai SPJ 05–10','Finalisasi'],current:1},
+  finalisasiSpj:{title:'Finalisasi DINAS',text:'DINAS mengesahkan hasil akhir penilaian SPJ setelah seluruh komponen Fase 2 selesai.',flow:['Fase 1','Fase 2','Final'],current:2},
+  keberatan:{title:'Pengajuan Keberatan Penilaian',text:'Sekolah dapat mengajukan satu kali keberatan atas keseluruhan hasil sebelum finalisasi bila ditemukan ketidaksesuaian nilai.',flow:['Hasil Sementara','Pengajuan','Kaji Ulang','Finalisasi'],current:1},
+  hasilPenilaian:{title:'Hasil Penilaian SPJ',text:'Sekolah dapat memantau kelengkapan 10 dokumen, nilai Fase 1, nilai Fase 2, serta status pengesahan akhir.',flow:['Unggah','Fase 1','Fase 2','Final'],current:0},
+  arsipPenilaianV5:{title:'Pusat Laporan Penilaian',text:'Unduh dan cetak rekap maupun laporan penilaian per sekolah sesuai kewenangan masing-masing.',flow:['Pilih Periode','Muat Laporan','Cetak / PDF'],current:1},
+  pesan:{title:'Pesan & Koordinasi',text:'Gunakan fitur pesan resmi untuk klarifikasi dokumen atau tindak lanjut antara Sekolah, Pengawas, dan DINAS.',flow:['Kirim Pesan','Klarifikasi','Selesai'],current:1},
+  tutorialV5:{title:'Panduan SIMPEL SPJ',text:'Alur ringkas pengelolaan SPJ berbasis BKU Scan Resmi (SPJ-01) dan pembagian peran Sekolah, Pengawas, serta DINAS.',flow:['Sekolah Unggah','Pengawas Fase 1','DINAS Fase 2 & Final'],current:0},
+  ubahPassword:{title:'Ubah Kata Sandi Akun',text:'Berlaku untuk akun Sekolah, Pengawas, dan Admin DINAS tanpa mengubah username maupun hak akses yang sudah ada.',flow:['Kata Sandi Lama','Kata Sandi Baru (min. 12)','Simpan','Masuk Ulang'],current:1},
+  dbCheck:{title:'Pemeriksaan Sistem',text:'DINAS memeriksa kelengkapan struktur data dan keselarasan sistem.',flow:['Struktur','Data','Siap'],current:0}
 };
 
 const state = {
@@ -2422,7 +2441,7 @@ let __loadingSeq = 0;
 function loading(text='Memuat data...', progress=null, detail='', steps=[]){
   const id = `loading-${Date.now()}-${++__loadingSeq}`;
   return `<div class="loading-container" data-loading-id="${id}">
-    <img src="bidangsd.png" class="loading-logo" alt="Bidang SD">
+    <img src="bidangsd.png" class="loading-logo" alt="Bidang SD" onerror="window.simpelLogoFallback_?.(this,'bidangsd.png','SP')">
     <div class="loading-spinner" aria-hidden="true"></div>
     <div class="loading-text">${esc(text)}</div>
   </div>`;
@@ -2435,9 +2454,9 @@ function tutorialPreferenceKey(){
   return `simpel_tutorial_collapsed_${String(state.user?.username || state.user?.npsn || role() || 'user')}`;
 }
 function tutorialRoleTip(){
-  if(isSchool()) return 'Fokus Sekolah: ikuti stage ACTIVE dari DINAS, unggah satu BKU scan bertanda tangan, lengkapi bukti SPJ, dan selesaikan perbaikan tanpa mengubah periodisasi sendiri.';
-  if(isPengawas()) return 'Fokus Pengawas: periksa sekolah tugas, catat temuan/rekomendasi, verifikasi tindak lanjut, lalu lakukan Penilaian Fase 1 dan kirim hasilnya ke DINAS.';
-  if(isDinas()) return 'Fokus DINAS: kendalikan periodisasi dan stage, review/setujui Fase 1 Pengawas, lalu jalankan Rekonsiliasi, Penilaian Fase 2, dan Finalisasi.';
+  if(isSchool()) return 'Fokus Sekolah: ikuti tahap aktif dari DINAS, unggah 1 PDF BKU Scan bertanda tangan serta dokumen pendukung, dan tindak lanjuti perbaikan bila ada catatan.';
+  if(isPengawas()) return 'Fokus Pengawas: periksa sekolah binaan, catat temuan bila perlu perbaikan, lalu lakukan Penilaian Fase 1 dan kirim hasilnya ke DINAS.';
+  if(isDinas()) return 'Fokus DINAS: atur jadwal periode dan tahap kerja, tinjau serta setujui Fase 1 Pengawas, lalu selesaikan Penilaian Fase 2 dan Finalisasi.';
   return '';
 }
 window.togglePageTutorial=function(){
@@ -2681,7 +2700,7 @@ function authView(notice=''){
         <div class="v219-auth-photo-shade"></div>
         <div class="v219-auth-photo-content">
           <div class="v219-auth-brand">
-            <img src="bidangsd.png" alt="Logo SIMPEL SPJ">
+            <img src="bidangsd.png" alt="Logo SIMPEL SPJ" onerror="window.simpelLogoFallback_?.(this,'bidangsd.png','SP')">
             <div>
               <strong>SIMPEL SPJ</strong>
               <span>Dindikpora Kabupaten Rembang</span>
@@ -2689,18 +2708,18 @@ function authView(notice=''){
           </div>
 
           <div class="v219-auth-intro">
-            <small>SISTEM INFORMASI PENGELOLAAN & PENILAIAN SPJ</small>
+            <small>SISTEM INFORMASI PENGELOLAAN &amp; PENILAIAN SPJ</small>
             <h1>Sistem Penilaian SPJ BOS SD Kabupaten Rembang</h1>
-            <p>BKU scan resmi, dokumen pertanggungjawaban, pemeriksaan, tindak lanjut, dan penilaian SPJ dalam satu alur kerja.</p>
+            <p>BKU scan resmi, dokumen pertanggungjawaban, pemeriksaan, tindak lanjut, dan penilaian SPJ dalam satu alur kerja yang ringkas.</p>
           </div>
 
           <div class="v219-auth-agency">
             <div>
-              <img src="logorembang.png" alt="Kabupaten Rembang">
+              <img src="logorembang.png" alt="Kabupaten Rembang" onerror="window.simpelLogoFallback_?.(this,'logorembang.png','RB')">
               <span><b>DINDIKPORA REMBANG</b><small>Pemerintah Kabupaten Rembang</small></span>
             </div>
             <div>
-              <img src="logopendidikan.png" alt="Kemdikdasmen">
+              <img src="logopendidikan.png" alt="Kemdikdasmen" onerror="window.simpelLogoFallback_?.(this,'logopendidikan.png','KM')">
               <span><b>KEMENDIKDASMEN RI</b><small>Direktorat Sekolah Dasar</small></span>
             </div>
           </div>
@@ -2717,7 +2736,7 @@ function authView(notice=''){
           </div>
 
           <header class="v219-auth-card-head">
-            <img src="bidangsd.png" alt="Logo">
+            <img src="bidangsd.png" alt="Logo" onerror="window.simpelLogoFallback_?.(this,'bidangsd.png','SP')">
             <div>
               <h2>Masuk SIMPEL SPJ</h2>
               <p>Gunakan akun yang telah terdaftar.</p>
@@ -2728,15 +2747,15 @@ function authView(notice=''){
 
           <form id="loginForm" class="v219-auth-form">
             <div class="field">
-              <label>Username / NPSN</label>
-              <input id="username" required autocomplete="username" placeholder="Masukkan username atau NPSN">
+              <label>Nama Pengguna / NPSN</label>
+              <input id="username" required autocomplete="username" placeholder="Masukkan nama pengguna atau NPSN">
             </div>
 
             <div class="field">
               <label>Kata Sandi</label>
               <div class="password-wrapper">
-                <input id="password" type="password" required autocomplete="current-password" placeholder="Masukkan password">
-                <button type="button" class="toggle-password-btn" onclick="togglePassword('password', this)" title="Tampilkan / Sembunyikan Password" aria-label="Tampilkan atau sembunyikan password">
+                <input id="password" type="password" required autocomplete="current-password" placeholder="Masukkan kata sandi">
+                <button type="button" class="toggle-password-btn" onclick="togglePassword('password', this)" title="Tampilkan atau sembunyikan kata sandi" aria-label="Tampilkan atau sembunyikan kata sandi">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
                 </button>
               </div>
@@ -2930,7 +2949,7 @@ window.showRegisterView = function(e) {
         <div class="v219-register-photo-shade"></div>
         <div class="v219-register-photo-content">
           <div class="v219-auth-brand">
-            <img src="bidangsd.png" alt="Logo SIMPEL SPJ">
+            <img src="bidangsd.png" alt="Logo SIMPEL SPJ" onerror="window.simpelLogoFallback_?.(this,'bidangsd.png','SP')">
             <div><strong>SIMPEL SPJ</strong><span>Dindikpora Kabupaten Rembang</span></div>
           </div>
           <div class="v219-register-intro">
@@ -2948,13 +2967,13 @@ window.showRegisterView = function(e) {
           </div>
 
           <header class="v219-register-head">
-            <img src="bidangsd.png" alt="Logo">
+            <img src="bidangsd.png" alt="Logo" onerror="window.simpelLogoFallback_?.(this,'bidangsd.png','SP')">
             <div><h2>Pendaftaran Akun Baru</h2><p>Sekolah / Pengawas</p></div>
           </header>
 
           <form id="registerForm">
             <div class="field">
-              <label>Pilih Peran (Role)</label>
+              <label>Pilih Peran Pengguna</label>
               <select id="regRole" required onchange="toggleRegisterFields()">
                 <option value="SEKOLAH">Satuan Pendidikan (Sekolah)</option>
                 <option value="PENGAWAS">Pengawas Pembina</option>
@@ -3488,21 +3507,23 @@ function renderShell(){
     schoolInfoText = `<b>${esc(userObj.username || userObj.npsn || '')}</b> (${esc(userObj.nama_pengguna || currentRole)})`;
   }
 
+  const roleLabelFriendly = currentRole==='DINAS' ? 'Admin DINAS' : currentRole==='PENGAWAS' ? 'Pengawas Sekolah' : 'Satuan Pendidikan';
+
   $('#app').innerHTML=`
     <main class="dashboard">
       <header class="topbar">
         <div style="display:flex;align-items:center;gap:12px">
           <button class="btn btn-light mobile-menu" id="menuBtn" aria-label="Menu">☰</button>
           <div class="brand">
-            <img src="bidangsd.png" class="app-logo" alt="Logo">
-            <div><h2 class="brand-gold-title">SIMPEL SPJ</h2><small>Peran: <b>${esc(currentRole)}</b></small></div>
+            <img src="bidangsd.png" class="app-logo" alt="Logo SIMPEL SPJ" onerror="window.simpelLogoFallback_?.(this,'bidangsd.png','SP')">
+            <div><h2 class="brand-gold-title">SIMPEL SPJ</h2><small>Peran: <b>${esc(roleLabelFriendly)}</b></small></div>
           </div>
         </div>
         ${isSchool() ? '' : `
         <div class="top-search" id="globalSearchBox">
           <div class="top-search-wrap">
             <span class="top-search-icon">⌕</span>
-            <input id="globalSearchInput" autocomplete="off" placeholder="Cari sekolah, NPSN, nama lengkap, pengguna..." aria-label="Pencarian global">
+            <input id="globalSearchInput" autocomplete="off" placeholder="Cari nama sekolah, NPSN, atau pengguna..." aria-label="Pencarian cepat">
             <span class="top-search-kbd">Ctrl K</span>
           </div>
           <div id="globalSearchResults" class="search-results hidden"></div>
@@ -3532,8 +3553,8 @@ function renderShell(){
           </div>
           <div class="sidebar-footer">
             <button type="button" class="mobile-sidebar-logout" data-action="logout">Keluar dari aplikasi</button>
-            <div class="sidebar-footer-item"><img src="logorembang.png" alt="Rembang"><div><span>DINDIKPORA REMBANG</span><small>Kab. Rembang</small></div></div>
-            <div class="sidebar-footer-item"><img src="logopendidikan.png" alt="Kemdikdasmen"><div><span>KEMENDIKDASMEN RI</span><small>Direktorat SD</small></div></div>
+            <div class="sidebar-footer-item"><img src="logorembang.png" alt="Rembang" onerror="window.simpelLogoFallback_?.(this,'logorembang.png','RB')"><div><span>DINDIKPORA REMBANG</span><small>Kab. Rembang</small></div></div>
+            <div class="sidebar-footer-item"><img src="logopendidikan.png" alt="Kemdikdasmen" onerror="window.simpelLogoFallback_?.(this,'logopendidikan.png','KM')"><div><span>KEMENDIKDASMEN RI</span><small>Direktorat SD</small></div></div>
           </div>
         </aside>
         <section class="content" id="mainContent"></section>
@@ -5775,7 +5796,7 @@ async function statusSekolahView(){
   const c=$('#mainContent');
   if(!c) return;
   const periods=await periodeSelect('statusSekolahPeriode',true,'bulan');
-  c.innerHTML=head('Status Sekolah','Ringkasan identitas, BKU/SPJ, pemeriksaan Pengawas, dan pipeline penilaian DINAS.')+
+  c.innerHTML=head('Status Sekolah','Ringkasan identitas, BKU/SPJ, pemeriksaan Pengawas, dan alur penilaian DINAS.')+
     `<div class="panel">
       <div class="form-grid">
         <div class="field"><label>Sekolah</label><input id="statusSekolahNpsn" value="${esc(state.selectedNpsn||'')}" readonly></div>
@@ -5858,15 +5879,15 @@ async function renderStatusSekolah(){
         </div>
       </div>
       <div class="school-summary-grid" style="margin-top:14px">
-        <div class="school-summary-card"><small>RKAS APPROVED</small><strong>${fmtNum(rkas.length)}</strong><span class="muted">${fmtRupiah(rkasTotal)}</span></div>
+        <div class="school-summary-card"><small>RKAS Disetujui</small><strong>${fmtNum(rkas.length)}</strong><span class="muted">${fmtRupiah(rkasTotal)}</span></div>
         <div class="school-summary-card"><small>SPJ Diinput</small><strong>${fmtNum(uploaded)}</strong><span class="muted">dari ${fmtNum(spj.length)} komponen</span></div>
         <div class="school-summary-card"><small>Fase 1 Pengawas</small><strong>${pipeline.phase1_done?'SELESAI':'BELUM'}</strong><span class="muted">${pipeline.phase1_score==null?'Belum ada nilai':esc(pipeline.phase1_score)}</span></div>
         <div class="school-summary-card"><small>Nilai Fase 2</small><strong>${esc(nilai??'-')}</strong><span class="muted">${pipeline.final_done?'FINAL DINAS':pipeline.phase2_done?'Menunggu Finalisasi':'Belum Fase 2'}</span></div>
       </div>
       <div class="panel" style="margin-top:14px"><h3>👤 Pengawas & Penugasan</h3><div class="muted">${esc(pengawas.nama_pengawas||pengawas.id_pengawas||'Belum ada pengawas')} · ${esc(fmtDateId(pengawas.tanggal_mulai))} s.d. ${esc(fmtDateId(pengawas.tanggal_selesai))}</div></div>
-      <div class="panel" style="margin-top:14px"><h3>💰 RKAS yang Disetujui</h3><div class="muted" style="margin-bottom:10px">${isDinas()||isSchool()?'Menampilkan data dengan status APPROVED yang diberikan backend.':'Untuk PENGAWAS, backend hanya menyediakan ringkasan pagu sekolah binaan; rincian RKAS tetap mengikuti hak akses backend.'}</div><div class="table-wrap"><table class="friendly-table"><thead><tr><th>${isDinas()||isSchool()?'Versi':'Sekolah'}</th><th>Status</th><th>Total Pagu</th>${isDinas()||isSchool()?'<th>Update</th>':''}</tr></thead><tbody>${rkas.map(x=>`<tr><td>${esc(isDinas()||isSchool()?(x.versi_rkas||x.id_rkas||'-'):(x.nama_sekolah||npsn))}</td><td>${badge(x.status_rkas||'APPROVED','success')}</td><td>${fmtRupiah(x.pagu||x.total_pagu||x.nilai_pagu||0)}</td>${isDinas()||isSchool()?`<td>${esc(fmtDateId(x.update_at))}</td>`:''}</tr>`).join('')||emptyRow(isDinas()||isSchool()?4:3,'Belum ada RKAS APPROVED.')}</tbody></table></div></div>
+      <div class="panel" style="margin-top:14px"><h3>💰 RKAS yang Disetujui</h3><div class="muted" style="margin-bottom:10px">${isDinas()||isSchool()?'Menampilkan data RKAS yang sudah disetujui DINAS.':'Menampilkan ringkasan pagu sekolah binaan sesuai hak akses Pengawas.'}</div><div class="table-wrap"><table class="friendly-table"><thead><tr><th>${isDinas()||isSchool()?'Versi':'Sekolah'}</th><th>Status</th><th>Total Pagu</th>${isDinas()||isSchool()?`<th>Diperbarui</th>`:''}</tr></thead><tbody>${rkas.map(x=>`<tr><td>${esc(isDinas()||isSchool()?(x.versi_rkas||x.id_rkas||'-'):(x.nama_sekolah||npsn))}</td><td>${badge(x.status_rkas==='APPROVED'?'DISETUJUI':(x.status_rkas||'DISETUJUI'),'success')}</td><td>${fmtRupiah(x.pagu||x.total_pagu||x.nilai_pagu||0)}</td>${isDinas()||isSchool()?`<td>${esc(fmtDateId(x.update_at))}</td>`:''}</tr>`).join('')||emptyRow(isDinas()||isSchool()?4:3,'Belum ada RKAS yang disetujui.')}</tbody></table></div></div>
       <div class="panel" style="margin-top:14px"><h3>📄 SPJ yang Diinput</h3><div class="table-wrap"><table class="friendly-table"><thead><tr><th>Komponen</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>${docRows||emptyRow(3,'Belum ada status SPJ.')}</tbody></table></div></div>
-      <div class="panel" style="margin-top:14px"><h3>📝 Pipeline Penilaian DINAS</h3>${rc2PipelineCards_(pipeline)}
+      <div class="panel" style="margin-top:14px"><h3>📝 Alur Penilaian DINAS</h3>${rc2PipelineCards_(pipeline)}
         ${detailRows?`<div class="table-wrap" style="margin-top:12px"><table class="friendly-table"><thead><tr><th>Indikator</th><th>Nama</th><th>Skor</th><th>Status</th><th>Catatan Verifikasi</th></tr></thead><tbody>${detailRows}</tbody></table></div>`:msg('Detail Penilaian Fase 1 belum tersedia untuk periode ini.','warning')}
       </div>
       ${findingRows?`<div class="panel" style="margin-top:14px"><h3>🔎 Temuan Pemeriksaan Pengawas</h3><div class="table-wrap"><table class="friendly-table"><thead><tr><th>Kode</th><th>Temuan</th><th>Verifikasi</th><th>Catatan</th></tr></thead><tbody>${findingRows}</tbody></table></div></div>`:''}
@@ -5918,7 +5939,7 @@ async function renderStatus(){
     let next='Lengkapi dokumen SPJ yang belum tersedia.';
     let nextView='dokumenBulanan';
     if(repair){next=`Ada ${repair} komponen yang perlu diperbaiki setelah pemeriksaan Pengawas.`;nextView='perbaikanSpj';}
-    else if(required && complete>=required){next=checking?`SPJ sudah lengkap dan ${checking} komponen sedang diperiksa Pengawas.`:'SPJ sudah lengkap. Pantau hasil pemeriksaan dan pipeline penilaian DINAS.';nextView='hasilPenilaian';}
+    else if(required && complete>=required){next=checking?`SPJ sudah lengkap dan ${checking} komponen sedang diperiksa Pengawas.`:'SPJ sudah lengkap. Pantau hasil pemeriksaan dan penilaian DINAS.';nextView='hasilPenilaian';}
     const activeStage=String(pipeline?.active_stage||'').toUpperCase();
     const steps=[
       ['INPUT SPJ','BKU Data & bukti',`${complete}/${required||total} bukti selesai`,complete>=required],
@@ -7459,12 +7480,12 @@ const WORKFLOW_STAGE_UI = [
 function workflowPhaseMeta(phase){
   const p=String(phase||'LOCKED').toUpperCase();
   const map={
-    ACTIVE:{label:'ACTIVE',cls:'active'},AKTIF:{label:'ACTIVE',cls:'active'},
-    TOLERANSI:{label:'ACTIVE • TOLERANSI',cls:'tolerance'},OVERRIDE:{label:'ACTIVE • OVERRIDE',cls:'override'},
-    CLOSED:{label:'CLOSED',cls:'closed'},DITUTUP:{label:'CLOSED',cls:'closed'},
-    LOCKED:{label:'LOCKED',cls:'upcoming'},BELUM_DIBUKA:{label:'LOCKED',cls:'upcoming'},BELUM_DIJADWALKAN:{label:'LOCKED',cls:'upcoming'},
-    PERLU_IDENTITAS:{label:'PERIKSA IDENTITAS',cls:'upcoming'},PENDAFTARAN_SELESAI:{label:'CLOSED',cls:'closed'},
-    BELUM_DIATUR:{label:'ACTIVE',cls:'active'},KONFIGURASI_TIDAK_VALID:{label:'KONFIGURASI TIDAK VALID',cls:'danger'}
+    ACTIVE:{label:'DIBUKA',cls:'active'},AKTIF:{label:'DIBUKA',cls:'active'},
+    TOLERANSI:{label:'DIBUKA · TOLERANSI',cls:'tolerance'},OVERRIDE:{label:'DIBUKA · PERPANJANGAN',cls:'override'},
+    CLOSED:{label:'DITUTUP',cls:'closed'},DITUTUP:{label:'DITUTUP',cls:'closed'},
+    LOCKED:{label:'TERKUNCI',cls:'upcoming'},BELUM_DIBUKA:{label:'TERKUNCI',cls:'upcoming'},BELUM_DIJADWALKAN:{label:'TERKUNCI',cls:'upcoming'},
+    PERLU_IDENTITAS:{label:'PERIKSA IDENTITAS',cls:'upcoming'},PENDAFTARAN_SELESAI:{label:'DITUTUP',cls:'closed'},
+    BELUM_DIATUR:{label:'DIBUKA',cls:'active'},KONFIGURASI_TIDAK_VALID:{label:'PENGATURAN TIDAK VALID',cls:'danger'}
   };
   return map[p]||{label:p,cls:'neutral'};
 }
@@ -7480,8 +7501,8 @@ function workflowDateInput(v){
 function workflowTargetLabel(x){
   const t=String(x?.target_type||'SEMUA').toUpperCase();
   const v=x?.target_label||x?.target_value||'';
-  if(t==='SEMUA')return'Semua user terkait';
-  if(t==='ROLE')return`Role ${v}`;
+  if(t==='SEMUA')return'Semua pengguna terkait';
+  if(t==='ROLE')return`Peran ${v}`;
   if(t==='KECAMATAN')return`Kecamatan ${v}`;
   if(t==='SEKOLAH')return`Sekolah ${v}`;
   if(t==='PENGAWAS')return`Pengawas ${v}`;
@@ -7491,8 +7512,8 @@ function workflowTargetLabel(x){
 async function jadwalTahapanView(){
   const c=$('#mainContent'); if(!c)return;
   const year=Number(window._workflowSelectedYear||new Date().getFullYear());
-  c.innerHTML=head('Workflow Tahapan','Kalender operasional SIMPEL SPJ: jadwal utama, toleransi, perpanjangan, dan status proses.')+
-    `<div id="workflowPage">${loading('Memuat jadwal operasional...')}</div>`;
+  c.innerHTML=head('Pengaturan Tahap Kerja','Atur akses kerja Sekolah, Pengawas, dan DINAS beserta jadwal batas waktu operasional.')+
+    `<div id="workflowPage">${loading('Memuat jadwal tahap kerja...')}</div>`;
   try{
     const r=await api('getWorkflowOverview',{tahun:year});
     window._workflowOverview=r;
@@ -7511,7 +7532,7 @@ function renderWorkflowPage(r){
     {
       key:'INPUT',
       step:'01',
-      title:'Upload & Perbaikan Sekolah',
+      title:'Unggah & Perbaikan Sekolah',
       desc:'Membuka akses Sekolah mengunggah 10 dokumen SPJ (termasuk BKU Scan SPJ-01) dan menindaklanjuti perbaikan.',
       stages:['PERSIAPAN','INPUT_SPJ','PEMERIKSAAN','PERBAIKAN'],
       active:isStageActive('INPUT_SPJ')||isStageActive('PERBAIKAN')
@@ -7528,7 +7549,7 @@ function renderWorkflowPage(r){
       key:'FASE2',
       step:'03',
       title:'Penilaian DINAS (Fase 2 & Finalisasi)',
-      desc:'Membuka akses DINAS menyetujui Fase 1 (otomatis rekonsiliasi), menilai SPJ 05–10, dan memfinalisasi.',
+      desc:'Membuka akses DINAS menyetujui Fase 1 (otomatis rekonsiliasi), menilai SPJ 05–10, dan mengesahkan hasil akhir.',
       stages:['REKONSILIASI','PENILAIAN_2','FINALISASI'],
       active:isStageActive('PENILAIAN_2')||isStageActive('FINALISASI')
     }
@@ -7547,36 +7568,36 @@ function renderWorkflowPage(r){
 
   const cards=WORKFLOW_STAGE_UI.map(([id,label,desc],idx)=>{
     const x=resolved[id]||{},meta=workflowPhaseMeta(x.phase||x.state),row=x.row||{};
-    let dates='Jendela tanggal opsional belum diatur';
+    let dates='Batas tanggal opsional belum diatur';
     if(row.mulai_utama) dates=`${fmtWorkflowDate(row.mulai_utama)} – ${fmtWorkflowDate(row.selesai_utama)}`+(row.selesai_toleransi?` · toleransi ${fmtWorkflowDate(row.selesai_toleransi)}`:'');
     const isActive=String(x.state||'LOCKED')==='ACTIVE';
     const btn=isDinas()?`<button class="btn ${isActive?'btn-light':'btn-primary'} btn-sm" onclick="setWorkflowStageActivationUi('${id}',${isActive?'false':'true'})">${isActive?'Nonaktifkan tahap':'Aktifkan tahap'}</button>`:'';
     return `<article class="workflow-stage-card ${meta.cls}"><div class="workflow-stage-top"><small>${String(idx+1).padStart(2,'0')} • ${esc(id.replaceAll('_',' '))}</small><span class="workflow-status ${meta.cls}">${esc(meta.label)}</span></div><h3>${esc(label)}</h3><p>${esc(desc)}</p><div class="workflow-stage-date">${esc(dates)}</div>${row.target_type?`<div class="workflow-stage-target">${esc(workflowTargetLabel(row))}</div>`:''}${btn?`<div style="margin-top:10px">${btn}</div>`:''}</article>`;
   }).join('');
 
-  const common=`<section class="workflow-hero"><div><span>TAHUN OPERASIONAL ${esc(year)}</span><h2>${isDinas()?'Kontrol Tahapan Kerja (3 Saklar Sederhana)':'Tahap Aktif DINAS'}</h2><p>${isDinas()?'Cukup gunakan 3 saklar di bawah untuk membuka atau menutup kerja Sekolah, Pengawas, dan DINAS (ketiganya bisa aktif bersamaan).':'Anda dapat bekerja pada tahap yang berstatus DIBUKA oleh DINAS.'}</p></div>${isDinas()?`<div class="workflow-year-box"><label>Tahun aktif</label><div><input id="workflowActiveYear" type="number" min="2000" max="2100" value="${esc(r.active_year||year)}"><button class="btn btn-primary btn-sm" onclick="saveWorkflowActiveYear()">Tetapkan</button></div></div>`:''}</section><div class="workflow-stage-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">${simpleCards}</div>`;
+  const common=`<section class="workflow-hero"><div><span>TAHUN OPERASIONAL ${esc(year)}</span><h2>${isDinas()?'Kontrol Tahap Kerja (3 Pengaturan Utama)':'Jadwal Tahap Aktif DINAS'}</h2><p>${isDinas()?'Cukup gunakan 3 pengaturan di bawah untuk membuka atau menutup kerja Sekolah, Pengawas, dan DINAS (ketiganya bisa dibuka bersamaan).':'Anda dapat bekerja pada tahap yang berstatus DIBUKA oleh DINAS.'}</p></div>${isDinas()?`<div class="workflow-year-box"><label>Tahun aktif</label><div><input id="workflowActiveYear" type="number" min="2000" max="2100" value="${esc(r.active_year||year)}"><button class="btn btn-primary btn-sm" onclick="saveWorkflowActiveYear()">Tetapkan</button></div></div>`:''}</section><div class="workflow-stage-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">${simpleCards}</div>`;
   if(!isDinas()){
-    host.innerHTML=common+`<section class="panel workflow-note"><b>Aturan akses</b><p>DIBUKA berarti tahap tersebut sedang aktif dikerjakan. TERKUNCI berarti DINAS belum membuka atau sudah menutup tahap tersebut.</p></section>`;
+    host.innerHTML=common+`<section class="panel workflow-note"><b>Keterangan status akses</b><p>DIBUKA berarti tahap tersebut sedang aktif dikerjakan. TERKUNCI berarti DINAS belum membuka atau sudah menutup tahap tersebut.</p></section>`;
     return;
   }
-  const schedules=(r.schedules||[]).map(x=>`<tr><td>${esc(WORKFLOW_STAGE_UI.find(a=>a[0]===String(x.tahap).toUpperCase())?.[1]||x.tahap)}</td><td>${esc(workflowTargetLabel(x))}</td><td>${esc(fmtWorkflowDate(x.mulai_utama))}</td><td>${esc(fmtWorkflowDate(x.selesai_utama))}</td><td>${esc(fmtWorkflowDate(x.selesai_toleransi||x.selesai_utama))}</td><td><button class="btn btn-light btn-sm" onclick="openWorkflowScheduleModal('${esc(x.id_jadwal)}')">Edit</button> <button class="btn btn-light btn-sm" onclick="deactivateWorkflowScheduleUi('${esc(x.id_jadwal)}')">Nonaktif</button></td></tr>`).join('');
-  const overrides=(r.overrides||[]).map(x=>`<tr><td>${esc(WORKFLOW_STAGE_UI.find(a=>a[0]===String(x.tahap).toUpperCase())?.[1]||x.tahap)}</td><td>${esc(workflowTargetLabel(x))}</td><td>${esc(fmtWorkflowDate(x.mulai))} – ${esc(fmtWorkflowDate(x.selesai))}</td><td>${esc(x.alasan||'-')}</td><td><button class="btn btn-light btn-sm" onclick="deactivateWorkflowOverrideUi('${esc(x.id_override)}')">Nonaktif</button></td></tr>`).join('');
+  const schedules=(r.schedules||[]).map(x=>`<tr><td>${esc(WORKFLOW_STAGE_UI.find(a=>a[0]===String(x.tahap).toUpperCase())?.[1]||x.tahap)}</td><td>${esc(workflowTargetLabel(x))}</td><td>${esc(fmtWorkflowDate(x.mulai_utama))}</td><td>${esc(fmtWorkflowDate(x.selesai_utama))}</td><td>${esc(fmtWorkflowDate(x.selesai_toleransi||x.selesai_utama))}</td><td><button class="btn btn-light btn-sm" onclick="openWorkflowScheduleModal('${esc(x.id_jadwal)}')">Ubah</button> <button class="btn btn-light btn-sm" onclick="deactivateWorkflowScheduleUi('${esc(x.id_jadwal)}')">Nonaktifkan</button></td></tr>`).join('');
+  const overrides=(r.overrides||[]).map(x=>`<tr><td>${esc(WORKFLOW_STAGE_UI.find(a=>a[0]===String(x.tahap).toUpperCase())?.[1]||x.tahap)}</td><td>${esc(workflowTargetLabel(x))}</td><td>${esc(fmtWorkflowDate(x.mulai))} – ${esc(fmtWorkflowDate(x.selesai))}</td><td>${esc(x.alasan||'-')}</td><td><button class="btn btn-light btn-sm" onclick="deactivateWorkflowOverrideUi('${esc(x.id_override)}')">Nonaktifkan</button></td></tr>`).join('');
   host.innerHTML=common+`
     <details class="panel" style="margin-top:16px">
-      <summary style="cursor:pointer;font-weight:700">Pengaturan Lanjutan (8 Tahap Rinci, Jadwal Tanggal, Override & Kunci Penugasan)</summary>
+      <summary style="cursor:pointer;font-weight:700">Pengaturan Lanjutan (8 Tahap Rinci, Jadwal Tanggal, Perpanjangan Khusus & Kunci Penugasan)</summary>
       <div style="margin-top:14px">
         <div class="workflow-stage-grid">${cards}</div>
         <section class="workflow-control-grid" style="margin-top:14px">
-          <div class="panel"><div class="workflow-panel-head"><div><small>BATAS WAKTU OPSIONAL</small><h3>Jendela kerja per tahap</h3></div><button class="btn btn-primary" onclick="openWorkflowScheduleModal()">+ Tambah Jadwal</button></div><div class="table-wrap"><table class="friendly-table"><thead><tr><th>Tahap</th><th>Target</th><th>Mulai</th><th>Batas Utama</th><th>Toleransi</th><th>Aksi</th></tr></thead><tbody>${schedules||emptyRow(6,'Belum ada jadwal tambahan tahun ini.')}</tbody></table></div></div>
-          <div class="panel"><div class="workflow-panel-head"><div><small>PERPANJANGAN</small><h3>Override khusus</h3></div><button class="btn btn-light" onclick="openWorkflowOverrideModal()">+ Perpanjangan</button></div><div class="table-wrap"><table class="friendly-table"><thead><tr><th>Tahap</th><th>Target</th><th>Rentang</th><th>Alasan</th><th>Aksi</th></tr></thead><tbody>${overrides||emptyRow(5,'Belum ada override aktif.')}</tbody></table></div></div>
+          <div class="panel"><div class="workflow-panel-head"><div><small>BATAS WAKTU OPSIONAL</small><h3>Jadwal kerja per tahap</h3></div><button class="btn btn-primary" onclick="openWorkflowScheduleModal()">+ Tambah Jadwal</button></div><div class="table-wrap"><table class="friendly-table"><thead><tr><th>Tahap</th><th>Sasaran</th><th>Mulai</th><th>Batas Utama</th><th>Toleransi</th><th>Aksi</th></tr></thead><tbody>${schedules||emptyRow(6,'Belum ada jadwal tambahan tahun ini.')}</tbody></table></div></div>
+          <div class="panel"><div class="workflow-panel-head"><div><small>PERPANJANGAN KHUSUS</small><h3>Pemberian izin tambahan</h3></div><button class="btn btn-light" onclick="openWorkflowOverrideModal()">+ Perpanjangan</button></div><div class="table-wrap"><table class="friendly-table"><thead><tr><th>Tahap</th><th>Sasaran</th><th>Rentang</th><th>Alasan</th><th>Aksi</th></tr></thead><tbody>${overrides||emptyRow(5,'Belum ada perpanjangan aktif.')}</tbody></table></div></div>
         </section>
-        <section class="panel workflow-lock-card ${lock.locked?'locked':'open'}" style="margin-top:14px"><div><small>PENUGASAN PENGAWAS</small><h3>${lock.locked?'🔒 Penugasan dikunci':'🔓 Penugasan belum dikunci'}</h3><p>${esc(lock.reason||'Kunci penugasan menjadi kontrol tambahan.')}</p></div><button class="btn ${lock.locked?'btn-light':'btn-primary'}" onclick="toggleDelegationLockFromWorkflow(${lock.locked?'false':'true'})">${lock.locked?'Buka Kunci':'Kunci Penugasan'}</button></section>
+        <section class="panel workflow-lock-card ${lock.locked?'locked':'open'}" style="margin-top:14px"><div><small>PENUGASAN PENGAWAS</small><h3>${lock.locked?'🔒 Penugasan dikunci':'🔓 Penugasan belum dikunci'}</h3><p>${esc(lock.reason||'Kunci penugasan menjaga daftar sekolah binaan tidak berubah.')}</p></div><button class="btn ${lock.locked?'btn-light':'btn-primary'}" onclick="toggleDelegationLockFromWorkflow(${lock.locked?'false':'true'})">${lock.locked?'Buka Kunci':'Kunci Penugasan'}</button></section>
       </div>
     </details>`;
 }
 
 window.toggleSimplifiedWorkflowGroupUi=async function(groupKey,enabled){
-  const labels={INPUT:'Upload & Perbaikan Sekolah',FASE1:'Penilaian Pengawas (Fase 1)',FASE2:'Penilaian DINAS (Fase 2 & Finalisasi)'};
+  const labels={INPUT:'Unggah & Perbaikan Sekolah',FASE1:'Penilaian Pengawas (Fase 1)',FASE2:'Penilaian DINAS (Fase 2 & Finalisasi)'};
   const ok=await simpelConfirmDialog_({title:`${enabled?'Buka':'Tutup'} Akses Tahapan?`,message:`${enabled?'Buka':'Tutup'} akses "${labels[groupKey]||groupKey}" sekarang?`,confirmLabel:enabled?'Ya, Buka Akses':'Ya, Tutup Akses',danger:!enabled});
   if(!ok)return;
   try{
@@ -7587,11 +7608,11 @@ window.toggleSimplifiedWorkflowGroupUi=async function(groupKey,enabled){
 };
 
 window.setWorkflowStageActivationUi=async function(stage,enabled){
-  const reason=await simpelPromptDialog_({title:`${enabled?'Aktifkan':'Nonaktifkan'} Tahap ${stage}?`,message:'Tahap lain tidak akan berubah. Masukkan alasan perubahan (minimal 10 karakter):',placeholder:'Tuliskan alasan perubahan...',minLength:10,confirmLabel:enabled?'Aktifkan Tahap':'Nonaktifkan Tahap',danger:!enabled});
+  const reason=await simpelPromptDialog_({title:`${enabled?'Buka':'Kunci'} Tahap ${stage}?`,message:'Tahap lain tidak akan berubah. Masukkan alasan perubahan (minimal 10 karakter):',placeholder:'Tuliskan alasan perubahan...',minLength:10,confirmLabel:enabled?'Buka Tahap':'Kunci Tahap',danger:!enabled});
   if(reason===null)return;
   try{
     await api('setWorkflowStageActivation',{stage,enabled:enabled,reason:reason.trim(),tahun:Number(window._workflowSelectedYear||new Date().getFullYear())});
-    toast(`Tahap ${stage} ${enabled?'ACTIVE':'LOCKED'}. Tahap lain tetap seperti semula.`,'ok');
+    toast(`Tahap ${stage} sekarang ${enabled?'DIBUKA':'TERKUNCI'}. Tahap lain tetap seperti semula.`,'ok');
     await jadwalTahapanView();
   }catch(e){toast(errorText(e),'error',5000);}
 };
@@ -7611,7 +7632,7 @@ window.saveWorkflowActiveYear=async function(){
 };
 function workflowTargetOptionText(t){
   const labels={
-    SEMUA:'Semua peserta tahap ini',ROLE:'Role tertentu',KECAMATAN:'Kecamatan tertentu',
+    SEMUA:'Semua peserta tahap ini',ROLE:'Peran tertentu',KECAMATAN:'Kecamatan tertentu',
     SEKOLAH:'Sekolah tertentu (NPSN)',PENGAWAS:'Pengawas tertentu (NIP/ID)'
   };
   return labels[String(t||'').toUpperCase()]||t;
@@ -7624,7 +7645,7 @@ window.syncWorkflowScheduleTargetUi=function(){
 window.openWorkflowScheduleModal=function(id=''){
   const rows=window._workflowOverview?.schedules||[],x=rows.find(r=>String(r.id_jadwal)===String(id))||{};
   const modal=document.createElement('div');modal.id='workflowScheduleModal';
-  modal.innerHTML=`<div class="workflow-modal-backdrop"><div class="workflow-modal-card"><h3>${id?'Edit':'Tambah'} Jadwal Tahap</h3><div class="form-grid"><div class="field"><label>Tahap</label><select id="wfStage" onchange="syncWorkflowScheduleTargetUi(true)">${WORKFLOW_STAGE_UI.map(a=>`<option value="${a[0]}" ${String(x.tahap||'')===a[0]?'selected':''}>${esc(a[1])}</option>`).join('')}</select></div><div class="field"><label>Tahun</label><input id="wfYear" type="number" value="${esc(x.tahun||window._workflowSelectedYear||new Date().getFullYear())}"></div><div class="field"><label>Target</label><select id="wfTargetType" onchange="updateWorkflowTargetHint()">${['SEMUA','ROLE','KECAMATAN','SEKOLAH','PENGAWAS'].map(t=>`<option value="${t}" ${String(x.target_type||'SEMUA')===t?'selected':''}>${esc(workflowTargetOptionText(t))}</option>`).join('')}</select></div><div class="field"><label>Nilai Target</label><input id="wfTargetValue" value="${esc(x.target_value||'')}" placeholder="Contoh: Rembang / 20301234 / NIP Pengawas"><small id="wfTargetHelp" class="muted"></small></div><div class="field"><label>Mulai Utama</label><input id="wfStart" type="date" value="${workflowDateInput(x.mulai_utama)}"></div><div class="field"><label>Batas Utama</label><input id="wfEnd" type="date" value="${workflowDateInput(x.selesai_utama)}"></div><div class="field"><label>Batas Toleransi</label><input id="wfTolerance" type="date" value="${workflowDateInput(x.selesai_toleransi||x.selesai_utama)}"></div><div class="field"><label>Label Target</label><input id="wfTargetLabel" value="${esc(x.target_label||'')}" placeholder="Nama yang tampil"></div></div><div class="field"><label>Catatan</label><textarea id="wfNote" rows="3">${esc(x.catatan||'')}</textarea></div><div id="wfModalMsg"></div><div class="workflow-modal-actions"><button class="btn btn-light" onclick="$('#workflowScheduleModal').remove()">Batal</button><button class="btn btn-primary" onclick="saveWorkflowScheduleUi('${esc(id)}')">Simpan Jadwal</button></div></div></div>`;
+  modal.innerHTML=`<div class="workflow-modal-backdrop"><div class="workflow-modal-card"><h3>${id?'Ubah':'Tambah'} Jadwal Tahap</h3><div class="form-grid"><div class="field"><label>Tahap</label><select id="wfStage" onchange="syncWorkflowScheduleTargetUi(true)">${WORKFLOW_STAGE_UI.map(a=>`<option value="${a[0]}" ${String(x.tahap||'')===a[0]?'selected':''}>${esc(a[1])}</option>`).join('')}</select></div><div class="field"><label>Tahun</label><input id="wfYear" type="number" value="${esc(x.tahun||window._workflowSelectedYear||new Date().getFullYear())}"></div><div class="field"><label>Sasaran</label><select id="wfTargetType" onchange="updateWorkflowTargetHint()">${['SEMUA','ROLE','KECAMATAN','SEKOLAH','PENGAWAS'].map(t=>`<option value="${t}" ${String(x.target_type||'SEMUA')===t?'selected':''}>${esc(workflowTargetOptionText(t))}</option>`).join('')}</select></div><div class="field"><label>Nilai Sasaran</label><input id="wfTargetValue" value="${esc(x.target_value||'')}" placeholder="Contoh: Rembang / 20301234 / NIP Pengawas"><small id="wfTargetHelp" class="muted"></small></div><div class="field"><label>Mulai Utama</label><input id="wfStart" type="date" value="${workflowDateInput(x.mulai_utama)}"></div><div class="field"><label>Batas Utama</label><input id="wfEnd" type="date" value="${workflowDateInput(x.selesai_utama)}"></div><div class="field"><label>Batas Toleransi</label><input id="wfTolerance" type="date" value="${workflowDateInput(x.selesai_toleransi||x.selesai_utama)}"></div><div class="field"><label>Nama Sasaran</label><input id="wfTargetLabel" value="${esc(x.target_label||'')}" placeholder="Nama yang tampil"></div></div><div class="field"><label>Catatan</label><textarea id="wfNote" rows="3">${esc(x.catatan||'')}</textarea></div><div id="wfModalMsg"></div><div class="workflow-modal-actions"><button class="btn btn-light" onclick="$('#workflowScheduleModal').remove()">Batal</button><button class="btn btn-primary" onclick="saveWorkflowScheduleUi('${esc(id)}')">Simpan Jadwal</button></div></div></div>`;
   document.body.appendChild(modal); if(!id) syncWorkflowScheduleTargetUi(false); else updateWorkflowTargetHint();
 };
 window.updateWorkflowTargetHint=function(){
@@ -7633,7 +7654,7 @@ window.updateWorkflowTargetHint=function(){
   if(t==='SEMUA')el.value='';
   const placeholders={ROLE:'SEKOLAH / PENGAWAS / DINAS',KECAMATAN:'Contoh: Rembang',SEKOLAH:'NPSN 8 digit',PENGAWAS:'NIP 18 digit / ID Pengawas'};
   el.placeholder=placeholders[t]||'Tidak perlu diisi';
-  if(help)help.textContent='Target menentukan siapa yang memperoleh batas waktu tambahan pada stage yang sedang ACTIVE.';
+  if(help)help.textContent='Sasaran menentukan siapa yang mendapat batas waktu tambahan pada tahap yang sedang dibuka.';
 };
 window.saveWorkflowScheduleUi=async function(id=''){
   const data={id_jadwal:id||'',tahun:Number($('#wfYear').value),tahap:$('#wfStage').value,target_type:$('#wfTargetType').value,target_value:$('#wfTargetValue').value.trim(),target_label:$('#wfTargetLabel').value.trim(),mulai_utama:$('#wfStart').value,selesai_utama:$('#wfEnd').value,selesai_toleransi:$('#wfTolerance').value,catatan:$('#wfNote').value.trim()};
@@ -7642,12 +7663,12 @@ window.saveWorkflowScheduleUi=async function(id=''){
 window.deactivateWorkflowScheduleUi=async function(id){if(!(await simpelConfirmDialog_({title:'Nonaktifkan Jadwal?',message:'Nonaktifkan jadwal tahapan ini?',confirmLabel:'Ya, Nonaktifkan',danger:true})))return;try{await api('deactivateWorkflowSchedule',{idJadwal:id});toast('Jadwal dinonaktifkan.','ok');await jadwalTahapanView();}catch(e){toast(errorText(e),'error');}};
 window.openWorkflowOverrideModal=function(){
   const modal=document.createElement('div');modal.id='workflowOverrideModal';
-  modal.innerHTML=`<div class="workflow-modal-backdrop"><div class="workflow-modal-card"><h3>Perpanjangan / Override Khusus</h3><div class="form-grid"><div class="field"><label>Tahap</label><select id="wfoStage">${WORKFLOW_STAGE_UI.map(a=>`<option value="${a[0]}">${esc(a[1])}</option>`).join('')}</select></div><div class="field"><label>Tahun</label><input id="wfoYear" type="number" value="${esc(window._workflowSelectedYear||new Date().getFullYear())}"></div><div class="field"><label>Target</label><select id="wfoTargetType" onchange="updateWorkflowOverrideTarget()"><option>SEKOLAH</option><option>PENGAWAS</option><option>KECAMATAN</option><option>ROLE</option><option>SEMUA</option></select></div><div class="field"><label>Nilai Target</label><input id="wfoTargetValue" placeholder="NPSN / ID Pengawas / Kecamatan"></div><div class="field"><label>Mulai</label><input id="wfoStart" type="date"></div><div class="field"><label>Selesai</label><input id="wfoEnd" type="date"></div></div><div class="field"><label>Alasan perpanjangan</label><textarea id="wfoReason" rows="3" placeholder="Contoh: gangguan jaringan / kendala teknis / kebijakan DINAS"></textarea></div><div id="wfoMsg"></div><div class="workflow-modal-actions"><button class="btn btn-light" onclick="$('#workflowOverrideModal').remove()">Batal</button><button class="btn btn-primary" onclick="saveWorkflowOverrideUi()">Simpan Override</button></div></div></div>`;
+  modal.innerHTML=`<div class="workflow-modal-backdrop"><div class="workflow-modal-card"><h3>Perpanjangan Waktu Khusus</h3><div class="form-grid"><div class="field"><label>Tahap</label><select id="wfoStage">${WORKFLOW_STAGE_UI.map(a=>`<option value="${a[0]}">${esc(a[1])}</option>`).join('')}</select></div><div class="field"><label>Tahun</label><input id="wfoYear" type="number" value="${esc(window._workflowSelectedYear||new Date().getFullYear())}"></div><div class="field"><label>Sasaran</label><select id="wfoTargetType" onchange="updateWorkflowOverrideTarget()"><option value="SEKOLAH">Sekolah</option><option value="PENGAWAS">Pengawas</option><option value="KECAMATAN">Kecamatan</option><option value="ROLE">Peran</option><option value="SEMUA">Semua</option></select></div><div class="field"><label>Nilai Sasaran</label><input id="wfoTargetValue" placeholder="NPSN / ID Pengawas / Kecamatan"></div><div class="field"><label>Mulai</label><input id="wfoStart" type="date"></div><div class="field"><label>Selesai</label><input id="wfoEnd" type="date"></div></div><div class="field"><label>Alasan perpanjangan</label><textarea id="wfoReason" rows="3" placeholder="Contoh: gangguan jaringan / kendala teknis / kebijakan DINAS"></textarea></div><div id="wfoMsg"></div><div class="workflow-modal-actions"><button class="btn btn-light" onclick="$('#workflowOverrideModal').remove()">Batal</button><button class="btn btn-primary" onclick="saveWorkflowOverrideUi()">Simpan Perpanjangan</button></div></div></div>`;
   document.body.appendChild(modal);
 };
 window.updateWorkflowOverrideTarget=function(){const t=$('#wfoTargetType')?.value,el=$('#wfoTargetValue');if(!el)return;el.disabled=t==='SEMUA';if(t==='SEMUA')el.value='';};
 window.saveWorkflowOverrideUi=async function(){const data={tahun:Number($('#wfoYear').value),tahap:$('#wfoStage').value,target_type:$('#wfoTargetType').value,target_value:$('#wfoTargetValue').value.trim(),mulai:$('#wfoStart').value,selesai:$('#wfoEnd').value,alasan:$('#wfoReason').value.trim()};try{await api('saveWorkflowOverride',{data});$('#workflowOverrideModal').remove();toast('Perpanjangan tersimpan.','ok');await jadwalTahapanView();}catch(e){$('#wfoMsg').innerHTML=msg(errorText(e));}};
-window.deactivateWorkflowOverrideUi=async function(id){if(!(await simpelConfirmDialog_({title:'Nonaktifkan Override?',message:'Nonaktifkan perpanjangan/override ini?',confirmLabel:'Ya, Nonaktifkan',danger:true})))return;try{await api('deactivateWorkflowOverride',{idOverride:id});toast('Override dinonaktifkan.','ok');await jadwalTahapanView();}catch(e){toast(errorText(e),'error');}};
+window.deactivateWorkflowOverrideUi=async function(id){if(!(await simpelConfirmDialog_({title:'Nonaktifkan Perpanjangan?',message:'Nonaktifkan perpanjangan waktu khusus ini?',confirmLabel:'Ya, Nonaktifkan',danger:true})))return;try{await api('deactivateWorkflowOverride',{idOverride:id});toast('Perpanjangan dinonaktifkan.','ok');await jadwalTahapanView();}catch(e){toast(errorText(e),'error');}};
 window.toggleDelegationLockFromWorkflow=async function(lockIt){const reason=await simpelPromptDialog_({title:lockIt?'Kunci Pendelegasian?':'Buka Kunci Pendelegasian?',message:lockIt?'Catatan penguncian (opsional):':'Alasan membuka kembali pendelegasian (wajib):',placeholder:'Tuliskan catatan atau alasan...',minLength:lockIt?0:3,confirmLabel:lockIt?'Kunci Pendelegasian':'Buka Kunci',danger:!lockIt});if(reason===null||(!lockIt&&!reason.trim()))return;try{await api('setDelegationLock',{data:{locked:!!lockIt,reason:reason.trim()}});toast(lockIt?'Pendelegasian dikunci.':'Kunci dibuka kembali.','ok');window._cachedPenugasanGlobal=null;await jadwalTahapanView();}catch(e){toast(errorText(e),'error');}};
 
 
@@ -7663,7 +7684,7 @@ async function penugasanView() {
           <div>
             <span class="v234-eyebrow">RUANG KERJA PENGAWAS</span>
             <h2>Sekolah mana yang siap diperiksa?</h2>
-            <p>Sistem memeriksa BKU Data aktif, kelengkapan bukti SPJ, status perbaikan, dan stage DINAS secara otomatis.</p>
+            <p>Sistem memeriksa kelengkapan BKU, 10 dokumen SPJ, perbaikan, dan status tahap aktif DINAS secara otomatis.</p>
           </div>
           <div class="v234-period-box">
             <label>Periode SPJ DINAS</label>
@@ -9957,14 +9978,14 @@ async function tutorialV5View(){
     <div class="panel">
       <div class="message info"><b>Alur sederhana:</b> 1. Sekolah unggah 10 dokumen (BKU Scan SPJ-01 s.d. SPJ-10) → 2. Pengawas nilai Fase 1 (SPJ 01–04) → 3. DINAS setujui Fase 1 & langsung nilai Fase 2 (SPJ 05–10) → 4. Finalisasi & Laporan.</div>
       <div class="cards" style="margin-top:14px">
-        <div class="stat"><small>SEKOLAH</small><strong style="font-size:1rem">Upload & Perbaikan</strong><span>Unggah BKU Scan Resmi (SPJ-01) dan SPJ 02–10, pantau hasil penilaian, cetak laporan</span></div>
+        <div class="stat"><small>SEKOLAH</small><strong style="font-size:1rem">Unggah &amp; Perbaikan</strong><span>Unggah BKU Scan Resmi (SPJ-01) dan SPJ 02–10, pantau hasil penilaian, cetak laporan</span></div>
         <div class="stat"><small>PENGAWAS</small><strong style="font-size:1rem">Penilai Fase 1</strong><span>Periksa sekolah binaan dan beri skor Fase 1 (SPJ 01–04) lalu kirim ke DINAS</span></div>
-        <div class="stat"><small>DINAS</small><strong style="font-size:1rem">Pengendali & Fase 2</strong><span>Atur 3 saklar tahapan, setujui Fase 1 (otomatis rekonsiliasi), nilai Fase 2 (SPJ 05–10), finalisasi</span></div>
+        <div class="stat"><small>DINAS</small><strong style="font-size:1rem">Pengendali &amp; Fase 2</strong><span>Atur 3 akses tahap kerja, setujui Fase 1 (otomatis rekonsiliasi), nilai Fase 2 (SPJ 05–10), finalisasi</span></div>
       </div>
       <div class="message ok" style="margin-top:14px"><b>BKU Scan Resmi (SPJ-01):</b> Sekolah cukup mengunggah PDF BKU hasil scan yang sudah ditandatangani pada SPJ-01. Unggah BKU Digital terpisah sudah tidak diperlukan lagi.</div>
     </div>
     <div class="panel v11-tutorial" style="margin-top:14px">
-      <div class="v11-tutorial-head"><div class="v11-tutorial-title"><div class="v11-tutorial-icon">📘</div><div><h3>Panduan PDF</h3><p>Dokumen panduan proyek. Bila isi PDF lama belum mengikuti RC2, gunakan aturan workflow di atas sebagai acuan aplikasi.</p></div></div><div><span id="v11PdfPageInfo">Memuat PDF...</span> · <span id="v11PdfZoomInfo">100%</span></div></div>
+      <div class="v11-tutorial-head"><div class="v11-tutorial-title"><div class="v11-tutorial-icon">📘</div><div><h3>Panduan PDF</h3><p>Dokumen panduan pengguna. Jika isi PDF lama belum sesuai alur terbaru, gunakan ringkasan langkah di atas sebagai acuan aplikasi.</p></div></div><div><span id="v11PdfPageInfo">Memuat PDF...</span> · <span id="v11PdfZoomInfo">100%</span></div></div>
       <div class="v11-pdf-shell"><div class="v11-pdf-toolbar"><div class="group"><button id="v11PdfPrev" class="btn btn-light btn-sm">←</button><button id="v11PdfNext" class="btn btn-light btn-sm">→</button></div><div class="group"><button id="v11PdfZoomOut" class="btn btn-light btn-sm">−</button><button id="v11PdfZoomIn" class="btn btn-light btn-sm">+</button></div></div><div id="v11PdfCanvasWrap" class="v11-pdf-canvas">${loading('Memuat panduan PDF...')}</div></div>
     </div>`;
   try{await initV11TutorialFeed();}catch(e){const w=$('#v11PdfCanvasWrap');if(w)w.innerHTML=msg('Panduan PDF eksternal belum dapat dimuat: '+errorText(e),'warning');}
@@ -10017,7 +10038,7 @@ function reportOfficialLetterheadHtmlRc2(school){
 function assessmentReportLetterheadRc2(matrix,title,school){
   return `${reportOfficialLetterheadHtmlRc2(school)}
   <div class="report-document-title"><h2>${esc(title)}</h2><p>SIMPEL SPJ • Sistem Informasi Penilaian dan Evaluasi SPJ</p></div>
-  <div class="report-meta"><b>Periode</b><span>${esc(matrix.id_periode||'-')}</span><b>Cakupan</b><span>${esc(matrix.scope_label||reportScopeLabelRc2(matrix.scope))}</span><b>Stage aktif</b><span>${esc(matrix.active_stage||'-')}</span><b>Dibuat</b><span>${esc(reportDateRc2(matrix.generated_at))}</span></div>`;
+  <div class="report-meta"><b>Periode</b><span>${esc(matrix.id_periode||'-')}</span><b>Cakupan</b><span>${esc(matrix.scope_label||reportScopeLabelRc2(matrix.scope))}</span><b>Tahap aktif</b><span>${esc(matrix.active_stage||'-')}</span><b>Dibuat</b><span>${esc(reportDateRc2(matrix.generated_at))}</span></div>`;
 }
 function renderAssessmentAggregateRc2(matrix){
   const phase=matrix.phase||'FASE1',rows=matrix.rows||[];
@@ -10066,7 +10087,7 @@ async function arsipPenilaianV5View(){
   }else{
     controls=`<div class="report-center-grid"><div class="field"><label>Periode DINAS</label><select id="reportPeriodRc2"><option value="">-- Pilih periode --</option>${periodOptions}</select></div><div class="field"><label>Jenis laporan</label><select id="reportPhaseRc2"><option value="FASE1">Penilaian Fase 1</option><option value="FASE2">Penilaian Fase 2</option></select></div><div class="field"><label>Sekolah</label><input value="${esc(ownNpsn())} — ${esc(state.user?.nama_sekolah||state.user?.nama_pengguna||'Sekolah')}" readonly></div></div>`;
   }
-  c.innerHTML=head('Pusat Laporan Penilaian','Laporan Fase 1/Fase 2 dibatasi sesuai kewenangan role.')+`<div class="panel">${controls}<div class="message info" style="margin-top:12px">${isDinas()?'<b>DINAS:</b> rekap semua sekolah/per kecamatan tanpa lampiran; laporan per sekolah dapat digabung dengan 10 PDF instrumen scan.':isPengawas()?'<b>PENGAWAS:</b> hanya laporan Fase 1 — rekap seluruh sekolah binaan atau satu sekolah binaan.':'<b>SEKOLAH:</b> hanya laporan Fase 1/Fase 2 untuk sekolah sendiri.'}</div><div class="toolbar"><button class="btn btn-primary" onclick="loadAssessmentReportRc2()">Muat Laporan</button></div><div id="rc2ArchiveArea" style="margin-top:14px"></div></div>`;
+  c.innerHTML=head('Pusat Laporan Penilaian','Laporan Penilaian Fase 1 dan Fase 2 disesuaikan dengan kewenangan masing-masing peran.')+`<div class="panel">${controls}<div class="message info" style="margin-top:12px">${isDinas()?'<b>DINAS:</b> rekap semua sekolah atau per kecamatan tanpa lampiran; laporan per sekolah dapat digabung dengan 10 PDF instrumen scan.':isPengawas()?'<b>PENGAWAS:</b> hanya laporan Fase 1 — rekap seluruh sekolah binaan atau satu sekolah binaan.':'<b>SEKOLAH:</b> hanya laporan Fase 1 dan Fase 2 untuk sekolah sendiri.'}</div><div class="toolbar"><button class="btn btn-primary" onclick="loadAssessmentReportRc2()">Muat Laporan</button></div><div id="rc2ArchiveArea" style="margin-top:14px"></div></div>`;
 }
 window.updateReportScopeControlsRc2=function(){
   const s=$('#reportScopeRc2')?.value||'',k=$('#reportKecamatanWrapRc2'),sch=$('#reportSchoolWrapRc2');
@@ -10345,7 +10366,7 @@ function rc2ReadinessBanner_(p){
   p=p||{};
   const next=String(p.next_stage||'PENILAIAN_1').toUpperCase();
   const label=p.next_label||'Lanjutkan proses';
-  const message=p.readiness_message||'Periksa status pipeline penilaian.';
+  const message=p.readiness_message||'Periksa status alur penilaian.';
   const viewMap={
     PENILAIAN_1:'penilaianFase1',
     REKONSILIASI:'rekonsiliasi',
@@ -10358,7 +10379,7 @@ function rc2ReadinessBanner_(p){
     ? `<button class="btn btn-light" onclick="loadView('arsipPenilaianV5')">Buka Hasil & Laporan</button>`
     : `<button class="btn btn-primary" onclick="loadView('${view}')">${esc(label)} →</button>`;
   return `<div class="message ${cls}" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:14px 0">
-    <div><b>Status kesiapan pipeline</b><br>${esc(message)}</div>
+    <div><b>Status kesiapan penilaian</b><br>${esc(message)}</div>
     ${action}
   </div>`;
 }
@@ -10376,22 +10397,22 @@ async function rc2Phase1Selectors_(prefix){
     const y=rc2SafePeriodYear_(x);
     return `<option value="${esc(x.id_periode)}" ${String(x.id_periode)===String(per)?'selected':''}>${esc(x.nama_periode||x.id_periode)}${y?` • ${esc(y)}`:''}</option>`;
   }).join('');
-  return `<div class="form-grid"><div class="field"><label>Sekolah tugas</label><select id="${prefix}Npsn"><option value="">-- Pilih sekolah --</option>${schoolOptions}</select></div><div class="field"><label>Periode DINAS</label><select id="${prefix}Periode"><option value="">-- Pilih periode --</option>${periodOptions}</select></div></div>`;
+  return `<div class="form-grid"><div class="field"><label>Sekolah binaan</label><select id="${prefix}Npsn"><option value="">-- Pilih sekolah --</option>${schoolOptions}</select></div><div class="field"><label>Periode DINAS</label><select id="${prefix}Periode"><option value="">-- Pilih periode --</option>${periodOptions}</select></div></div>`;
 }
 
 
 async function penilaianFase1View(){
   if(!isDinas()&&!isPengawas()){
-    $('#mainContent').innerHTML=msg('Fase 1 dikerjakan Pengawas dan direview DINAS.','warning'); return;
+    $('#mainContent').innerHTML=msg('Fase 1 dikerjakan Pengawas dan disetujui DINAS.','warning'); return;
   }
 
   // PENGAWAS: pertahankan alur lama tanpa perubahan.
   if(isPengawas()){
     const selectors=await rc2Phase1Selectors_('rc2f1');
     const title='Penilaian Fase 1';
-    const desc='Periksa 4 komponen SPJ 01–04 dengan pola BKU ↔ PDF, tetapkan skor komponen 0–4, lalu kirim nilai Fase 1 kepada DINAS.';
-    const rule='<b>Pengawas adalah pemilik Fase 1.</b> Fase 1 menilai SPJ 01–04. BKU scan resmi terverifikasi menjadi sumber transaksi; dokumen PDF lain menjadi evidence. SPJ 05–10 tetap kewenangan DINAS pada Fase 2.';
-    $('#mainContent').innerHTML=head(title,desc)+`<div class="panel"><div class="message info">${rule}</div>${selectors}<div class="toolbar"><button class="btn btn-primary" onclick="loadPenilaianFase1Rc2()">Muat Fase 1</button></div><div id="rc2F1Area" style="margin-top:14px"></div></div>`;
+    const desc='Periksa 4 komponen SPJ 01–04 dengan mencocokkan BKU dan dokumen PDF, tetapkan skor komponen 0–4, lalu kirim nilai Fase 1 ke DINAS.';
+    const rule='<b>Pengawas bertugas menilai Fase 1.</b> Fase 1 menilai komponen SPJ 01–04 menggunakan BKU Scan Resmi (SPJ-01) beserta buku pembantu terkait. Komponen SPJ 05–10 dinilai DINAS pada Fase 2.';
+    $('#mainContent').innerHTML=head(title,desc)+`<div class="panel"><div class="message info">${rule}</div>${selectors}<div class="toolbar"><button class="btn btn-primary" onclick="loadPenilaianFase1Rc2()">Muat Penilaian Fase 1</button></div><div id="rc2F1Area" style="margin-top:14px"></div></div>`;
     if(state.selectedPeriode&&state.selectedNpsn)setTimeout(()=>loadPenilaianFase1Rc2(),0);
     return;
   }
@@ -10435,9 +10456,9 @@ async function penilaianFase1View(){
 
   $('#mainContent').innerHTML=head(
     'Persetujuan Penilaian Fase 1',
-    'Review hasil Fase 1 yang dikirim Pengawas. DINAS dapat bekerja per sekolah atau mengelompokkan sekolah berdasarkan Pengawas.'
+    'Tinjau hasil Fase 1 yang dikirim Pengawas. DINAS dapat memeriksa per sekolah atau mengelompokkan sekolah berdasarkan Pengawas.'
   )+`<div class="panel">
-    <div class="message info"><b>Pengelompokan per Pengawas hanya mempermudah proses persetujuan DINAS.</b> Nilai Fase 1 tetap dibuat Pengawas; mekanisme setujui/kembalikan, readiness, rekonsiliasi, dan backend tidak diubah.</div>
+    <div class="message info"><b>Pengelompokan per Pengawas mempermudah persetujuan DINAS.</b> Nilai Fase 1 berasal dari pemeriksaan Pengawas, lalu disetujui atau dikembalikan DINAS sesuai ketentuan.</div>
 
     <div class="form-grid">
       <div class="field">
@@ -10699,7 +10720,7 @@ window.loadPenilaianFase1Rc2=async function(){
   const {npsn,idPeriode}=rc2Context_('rc2f1'),area=$('#rc2F1Area');
   if(!npsn||!idPeriode){area.innerHTML=msg('Pilih sekolah dan periode.','warning');return;}
   state.selectedNpsn=npsn;state.selectedPeriode=idPeriode;
-  area.innerHTML=loading('Menyiapkan Cockpit Pemeriksaan Fase 1...');
+  area.innerHTML=loading('Menyiapkan Halaman Pemeriksaan Fase 1...');
   try{
     const [p,wb]=await Promise.all([
       api('getPipelinePenilaianSPJ',{npsn,idPeriode}),
@@ -10750,9 +10771,9 @@ async function rekonsiliasiView(){
 
   $('#mainContent').innerHTML=head(
     'Rekonsiliasi',
-    'Cocokkan Fase 1 dengan BKU Data, dokumen, temuan, dan hasil tindak lanjut. DINAS dapat bekerja per sekolah atau dikelompokkan per Pengawas.'
+    'Cocokkan hasil Fase 1 dengan BKU, dokumen SPJ, temuan, dan tindak lanjut per sekolah atau per Pengawas.'
   )+`<div class="panel">
-    <div class="message info"><b>Pengelompokan per Pengawas hanya mempercepat navigasi Rekonsiliasi.</b> Syarat Fase 1, proses simpan Rekonsiliasi, kesiapan Fase 2, dan algoritma backend tetap sama.</div>
+    <div class="message info"><b>Pengelompokan per Pengawas mempercepat pencarian sekolah saat Rekonsiliasi.</b> Persyaratan Fase 1, pencatatan rekonsiliasi, dan kesiapan Fase 2 tetap sama.</div>
 
     <div class="form-grid">
       <div class="field">
@@ -10904,7 +10925,7 @@ window.renderRekonGroupRc2=function(){
     else if(isReady)status='<span class="badge badge-success">SIAP REKONSILIASI</span>';
 
     const next=isDone
-      ? (x.phase2_done?'Fase 2 selesai':'Siap menuju Fase 2 sesuai stage DINAS')
+      ? (x.phase2_done?'Fase 2 selesai':'Siap menuju Fase 2 sesuai jadwal DINAS')
       : (x.next_label||'Fase 1 belum disetujui DINAS');
 
     const action=isReady
@@ -10972,9 +10993,9 @@ async function penilaianFase2View(){
     .map(x=>`<option value="${esc(x.id_pengawas)}">${esc(x.nama_pengawas)} • ${fmtNum(x.count)} sekolah</option>`)
     .join('');
 
-  $('#mainContent').innerHTML=head('Penilaian Fase 2','DINAS memeriksa 6 komponen PDF SPJ 05–10 melalui pencocokan BKU ↔ bukti, lalu menetapkan skor komponen 0–4 dan nilai Fase 2 0–100.')+`
+  $('#mainContent').innerHTML=head('Penilaian Fase 2','DINAS memeriksa 6 komponen PDF SPJ 05–10 dengan mencocokkan BKU dan bukti pendukung, lalu menetapkan skor 0–4 per komponen.')+`
     <div class="panel">
-      <div class="message info"><b>Mode kerja Fase 2 berbasis evidence.</b> Sistem mencari kandidat halaman PDF yang sesuai dengan transaksi BKU; DINAS tetap memverifikasi dan menetapkan skor resmi.</div>
+      <div class="message info"><b>Penilaian Fase 2 berbasis bukti PDF.</b> Sistem membantu mencari halaman PDF yang sesuai transaksi BKU; DINAS tetap memverifikasi dan menetapkan skor resmi.</div>
 
       <div class="form-grid">
         <div class="field">
@@ -11130,12 +11151,12 @@ function f2ComponentMetricsClientRc2_(component,decisions,txMap){
 window.loadFase2Rc2=async function(){
   if(typeof window.closeAssessmentFullscreenRc2==='function')window.closeAssessmentFullscreenRc2({skipRerender:true});
   const {npsn,idPeriode}=rc2Context_('rc2f2'),area=$('#rc2F2Area');if(!npsn||!idPeriode){area.innerHTML=msg('Pilih sekolah dan periode.','warning');return;}
-  state.selectedNpsn=npsn;state.selectedPeriode=idPeriode;area.innerHTML=loading('Menyiapkan Cockpit Pemeriksaan Fase 2...');
+  state.selectedNpsn=npsn;state.selectedPeriode=idPeriode;area.innerHTML=loading('Menyiapkan Halaman Pemeriksaan Fase 2...');
   try{
     const [p,wb]=await Promise.all([api('getPipelinePenilaianSPJ',{npsn,idPeriode}),api('getPhase2ReviewWorkbench',{npsn,idPeriode})]);
     window.__phase2ReviewState={workbench:wb,componentNo:0,pdf:null,page:1,zoom:1,pages:[],matches:[],decisions:{},filter:'ALL',listPage:1,pageSize:100};
     area.innerHTML=renderPhase2CockpitRc2_(p,wb);
-    if(!p.reconciliation_done) $('#rc2F2WorkbenchDetail').innerHTML=msg('Rekonsiliasi belum selesai. Cockpit dapat dilihat, tetapi review Fase 2 belum dapat disimpan.','warning');
+    if(!p.reconciliation_done) $('#rc2F2WorkbenchDetail').innerHTML=msg('Rekonsiliasi belum selesai. Data dapat dilihat, tetapi pemeriksaan Fase 2 belum dapat disimpan.','warning');
   }catch(e){area.innerHTML=msg(errorText(e),'error');}
 };
 function f2CurrentComponentRc2_(){const st=window.__phase2ReviewState||{},wb=st.workbench||{};return (wb.components||[]).find(x=>Number(x.no)===Number(st.componentNo));}
@@ -11223,14 +11244,14 @@ async function verifikasiUlangView(){
   if(!isPengawas()){ $('#mainContent').innerHTML=msg('Verifikasi ulang merupakan ruang kerja Pengawas.','warning'); return; }
   const npsn=state.selectedNpsn||'';
   const periods=await periodeSelect('rc2VerPeriode',true,'bulan');
-  $('#mainContent').innerHTML=head('Verifikasi Ulang / Review','Pengawas memastikan tindak lanjut telah diperiksa sebelum Penilaian Fase 1; Fase 2 dan Finalisasi tetap kewenangan DINAS.')+`<div class="panel"><div class="message info"><b>Sekolah:</b> ${esc(npsn||'Belum dipilih')}. Jika belum ada sekolah, kembali ke menu Sekolah Tugas.</div><div class="field"><label>Periode</label>${periods}</div><div class="toolbar"><button class="btn btn-primary" onclick="loadView('temuan')">Buka Temuan</button><button class="btn btn-light" onclick="loadView('pdfInteraktif')">Buka Workbench Pemeriksaan</button></div><div id="rc2VerArea"></div></div>`;
+  $('#mainContent').innerHTML=head('Verifikasi Ulang Pemeriksaan','Pengawas memastikan tindak lanjut perbaikan telah diperiksa sebelum Penilaian Fase 1; Fase 2 dan Finalisasi tetap kewenangan DINAS.')+`<div class="panel"><div class="message info"><b>Sekolah:</b> ${esc(npsn||'Belum dipilih')}. Jika belum ada sekolah, kembali ke menu Sekolah Binaan.</div><div class="field"><label>Periode</label>${periods}</div><div class="toolbar"><button class="btn btn-primary" onclick="loadView('temuan')">Buka Temuan</button><button class="btn btn-light" onclick="loadView('pdfInteraktif')">Buka Halaman Pemeriksaan</button></div><div id="rc2VerArea"></div></div>`;
   if(npsn&&state.selectedPeriode){try{const p=await api('getPipelinePenilaianSPJ',{npsn,idPeriode:state.selectedPeriode});$('#rc2VerArea').innerHTML=rc2PipelineCards_(p);}catch(_){}}
 }
 
 async function perbaikanSpjView(){
   if(!isSchool()){ $('#mainContent').innerHTML=msg('Modul Perbaikan digunakan oleh Sekolah.','warning'); return; }
-  $('#mainContent').innerHTML=head('Perbaikan / Tindak Lanjut','Perbaikan hanya dikerjakan ketika DINAS mengaktifkan tahap PERBAIKAN.')+`<div class="panel"><div id="rc2RepairStage">${loading('Memeriksa tahap aktif...')}</div><div class="toolbar" style="margin-top:14px"><button class="btn btn-primary" onclick="loadView('dokumenBulanan')">Perbaiki Dokumen</button><button class="btn btn-light" onclick="loadView('dokumenBulanan')">Buka BKU Resmi</button><button class="btn btn-light" onclick="loadView('statusSpj')">Lihat Status</button></div></div>`;
-  try{const w=await api('getWorkflowOverview',{});const active=String(w.active_stage||'');$('#rc2RepairStage').innerHTML=active==='PERBAIKAN'?'<div class="message ok"><b>Tahap PERBAIKAN ACTIVE.</b> Anda dapat menindaklanjuti temuan.</div>':`<div class="message warning"><b>Tahap aktif: ${esc(active||'-')}.</b> Perubahan data akan tetap tunduk pada guard backend DINAS.</div>`;}catch(e){$('#rc2RepairStage').innerHTML=msg(errorText(e));}
+  $('#mainContent').innerHTML=head('Perbaikan / Tindak Lanjut','Perbaikan dikerjakan ketika DINAS membuka tahap Perbaikan atau Unggah SPJ.')+`<div class="panel"><div id="rc2RepairStage">${loading('Memeriksa tahap aktif...')}</div><div class="toolbar" style="margin-top:14px"><button class="btn btn-primary" onclick="loadView('dokumenBulanan')">Perbaiki Dokumen</button><button class="btn btn-light" onclick="loadView('dokumenBulanan')">Buka BKU Resmi</button><button class="btn btn-light" onclick="loadView('statusSpj')">Lihat Status</button></div></div>`;
+  try{const w=await api('getWorkflowOverview',{});const active=String(w.active_stage||'');$('#rc2RepairStage').innerHTML=active==='PERBAIKAN'?'<div class="message ok"><b>Tahap PERBAIKAN SEDANG DIBUKA.</b> Anda dapat menindaklanjuti temuan.</div>':`<div class="message warning"><b>Tahap aktif saat ini: ${esc(active||'-')}.</b> Akses perubahan dokumen mengikuti jadwal tahap kerja yang dibuka DINAS.</div>`;}catch(e){$('#rc2RepairStage').innerHTML=msg(errorText(e));}
 }
 
 async function hasilPenilaianView(){
@@ -11269,16 +11290,16 @@ window.loadHasilRc2=async function(){
 
 
 async function keberatanView(){
-  $('#mainContent').innerHTML=head(isSchool()?'Keberatan Penilaian':(isDinas()?'Kaji Keberatan Sekolah':'Klarifikasi Keberatan'),
-    isSchool()?'Ajukan satu keberatan keseluruhan setelah Fase 1 dan Fase 2 selesai, sebelum finalisasi.':(isDinas()?'DINAS mengkaji keberatan overall dan memutuskan berdasarkan bukti.':'Pengawas dapat melihat keberatan sekolah binaan dan memberikan klarifikasi jika diminta.'));
-  $('#mainContent').insertAdjacentHTML('beforeend','<div id="appealArea">'+loading('Memuat keberatan...')+'</div>');
+  $('#mainContent').innerHTML=head(isSchool()?'Keberatan Penilaian':(isDinas()?'Kaji Keberatan Sekolah':'Tanggapan Keberatan'),
+    isSchool()?'Ajukan satu keberatan keseluruhan setelah Fase 1 dan Fase 2 selesai, sebelum pengesahan akhir.':(isDinas()?'DINAS mengkaji keberatan penilaian sekolah dan menetapkan keputusan berdasarkan bukti.':'Pengawas dapat melihat pengajuan keberatan sekolah binaan dan memberikan klarifikasi jika diminta.'));
+  $('#mainContent').insertAdjacentHTML('beforeend','<div id="appealArea">'+loading('Memuat daftar keberatan...')+'</div>');
   await renderKeberatanList();
 }
 async function renderKeberatanList(){
   const area=$('#appealArea');if(!area)return;
   try{
     const r=await api('getKeberatanPenilaian',{idPeriode:state.selectedPeriode||''}),rows=r.data||[];window.__appealRows=rows;
-    if(!rows.length){area.innerHTML=msg(isSchool()?'Belum ada hasil Fase 2 yang tersedia untuk diajukan keberatan.':'Belum ada keberatan overall pada periode ini.','info');return;}
+    if(!rows.length){area.innerHTML=msg(isSchool()?'Belum ada hasil Fase 2 yang tersedia untuk diajukan keberatan.':'Belum ada pengajuan keberatan pada periode ini.','info');return;}
     area.innerHTML=rows.map(function(x){
       const st=String(x.status_keberatan||'BELUM_DIAJUKAN').toUpperCase();
       const canSchool=isSchool()&&x.can_appeal&&st==='BELUM_DIAJUKAN';
@@ -11288,8 +11309,8 @@ async function renderKeberatanList(){
       return `<div class="panel" style="margin-bottom:12px">
         <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><div><b>${esc(x.nama_sekolah||x.npsn||'Sekolah')}</b><div class="muted">NPSN ${esc(x.npsn||'-')} • Periode ${esc(x.id_periode||'-')}</div></div><span class="badge badge-${badge}">${esc(st.replaceAll('_',' '))}</span></div>
         <div style="margin-top:10px">Nilai hasil sementara: <b>${esc(x.nilai_akhir??x.nilai_sebelum??'-')}</b></div>
-        ${x.alasan?`<div style="margin-top:10px;padding:12px;background:#f7f9fb;border-radius:10px"><b>Keberatan keseluruhan sekolah</b><p style="white-space:pre-wrap;margin:6px 0 0">${esc(x.alasan)}</p>${x.lampiran_bukti?.file_name?`<div class="muted" style="margin-top:8px">Lampiran: ${esc(x.lampiran_bukti.file_name)} (${esc(x.lampiran_bukti.mime_type||'file')})</div>`:''}</div>`:''}
-        ${canSchool?`<div class="panel" style="margin-top:12px;padding:12px"><b>Ajukan keberatan keseluruhan</b><p class="muted">Jelaskan alasan keberatan. Jika sekolah perlu menyampaikan dokumen pengganti atau bukti tambahan setelah penilaian, lampirkan di sini. Lampiran bersifat opsional; format PDF, JPG, atau PNG maksimal 1,4 MB. Dokumen sumber SPJ tetap terkunci dan lampiran menjadi bukti keberatan, bukan penggantian otomatis BKU kanonik.</p><textarea id="appealReason_${esc(x.id_asesmen)}" class="form-control" rows="4" maxlength="5000" placeholder="Tuliskan alasan keberatan sekolah (minimal 10 karakter)..."></textarea><input id="appealFile_${esc(x.id_asesmen)}" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" style="margin-top:8px"><div class="toolbar" style="margin-top:10px"><button class="btn btn-primary" onclick="ajukanKeberatan('${esc(x.id_asesmen)}')">Kirim Keberatan Overall</button></div></div>`:''}
+        ${x.alasan?`<div style="margin-top:10px;padding:12px;background:#f7f9fb;border-radius:10px"><b>Alasan keberatan sekolah</b><p style="white-space:pre-wrap;margin:6px 0 0">${esc(x.alasan)}</p>${x.lampiran_bukti?.file_name?`<div class="muted" style="margin-top:8px">Lampiran: ${esc(x.lampiran_bukti.file_name)} (${esc(x.lampiran_bukti.mime_type||'file')})</div>`:''}</div>`:''}
+        ${canSchool?`<div class="panel" style="margin-top:12px;padding:12px"><b>Ajukan keberatan penilaian</b><p class="muted">Jelaskan alasan keberatan. Jika sekolah perlu menyampaikan dokumen pengganti atau bukti tambahan setelah penilaian, lampirkan di sini (PDF, JPG, atau PNG maksimal 1,4 MB). Dokumen SPJ asli tetap tersimpan dan lampiran menjadi bukti pendukung keberatan.</p><textarea id="appealReason_${esc(x.id_asesmen)}" class="form-control" rows="4" maxlength="5000" placeholder="Tuliskan alasan keberatan sekolah (minimal 10 karakter)..."></textarea><input id="appealFile_${esc(x.id_asesmen)}" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" style="margin-top:8px"><div class="toolbar" style="margin-top:10px"><button class="btn btn-primary" onclick="ajukanKeberatan('${esc(x.id_asesmen)}')">Kirim Pengajuan Keberatan</button></div></div>`:''}
         ${isDinas()&&st==='DIAJUKAN'?`<div class="toolbar" style="margin-top:12px"><button class="btn btn-primary" onclick="mulaiKajiUlang('${esc(x.id_pesan)}')">Mulai Kaji Ulang</button></div>`:''}
         ${isDinas()&&st==='DIKAJI_ULANG'?`<div class="toolbar" style="margin-top:12px"><button class="btn btn-primary" onclick="selesaikanKajiUlang('${esc(x.id_pesan)}')">Catat Keputusan DINAS</button></div>`:''}
         ${x.tanggapan_dinas?`<div class="message info" style="margin-top:10px"><b>Tanggapan DINAS:</b><br>${esc(x.tanggapan_dinas)}<br><b>Keputusan:</b> ${esc(decisionLabel||decision||'-')}<br><b>Nilai sebelum:</b> ${esc(x.nilai_sebelum??'-')}<br><b>Nilai sesudah:</b> ${esc(x.nilai_sesudah??'Menunggu penilaian ulang')}</div>`:''}
@@ -11299,7 +11320,7 @@ async function renderKeberatanList(){
   }catch(e){area.innerHTML=msg(errorText(e));}
 }
 window.mulaiKajiUlang=async function(idPesan){
-  if(!confirm('Mulai kaji ulang keberatan overall ini sebagai DINAS?'))return;
+  if(!(await simpelConfirmDialog_({title:'Mulai Kaji Ulang Keberatan?',message:'Tandai pengajuan keberatan ini sedang dikaji ulang oleh DINAS?',confirmLabel:'Ya, Mulai Kaji Ulang'})))return;
   try{await api('mulaiKajiUlangKeberatan',{idPesan:idPesan});toast('Kaji ulang dimulai.','ok');await renderKeberatanList();}
   catch(e){toast(errorText(e),'error',5000);}
 };
@@ -11319,17 +11340,49 @@ window.ajukanKeberatan=async function(idAsesmen){
       attachment={name:file.name,mimeType:file.type,base64:base64};
     }catch(e){toast(errorText(e),'error',5000);return;}
   }
-  if(!confirm('Kirim satu keberatan untuk keseluruhan hasil penilaian sekolah?'))return;
-  try{await api('ajukanKeberatanPenilaian',{data:{id_asesmen:idAsesmen,alasan:alasan,attachment:attachment}});toast('Keberatan overall berhasil dikirim kepada DINAS.','ok',4500);await renderKeberatanList();}
+  if(!(await simpelConfirmDialog_({title:'Kirim Pengajuan Keberatan?',message:'Kirim satu pengajuan keberatan untuk keseluruhan hasil penilaian sekolah?',confirmLabel:'Ya, Kirim Keberatan'})))return;
+  try{await api('ajukanKeberatanPenilaian',{data:{id_asesmen:idAsesmen,alasan:alasan,attachment:attachment}});toast('Keberatan penilaian berhasil dikirim ke DINAS.','ok',4500);await renderKeberatanList();}
   catch(e){toast(errorText(e),'error',5000);}
 };
 window.selesaikanKajiUlang=async function(idPesan){
-  const keputusan=prompt('Masukkan keputusan: DITERIMA, DITERIMA_SEBAGIAN, atau DITOLAK');
-  if(keputusan===null)return;
-  const tanggapan=prompt('Tuliskan dasar keputusan DINAS (minimal 10 karakter):');
-  if(tanggapan===null)return;
+  const existing=document.getElementById('simpelDialogBackdrop'); if(existing)existing.remove();
+  const res=await new Promise(resolve=>{
+    const wrap=document.createElement('div');
+    wrap.id='simpelDialogBackdrop'; wrap.className='simpel-dialog-backdrop';
+    wrap.setAttribute('role','dialog'); wrap.setAttribute('aria-modal','true');
+    wrap.innerHTML=`<div class="simpel-dialog-card">
+      <h3>Keputusan Kaji Ulang DINAS</h3>
+      <p>Pilih keputusan keberatan dan tuliskan dasar pertimbangan DINAS (minimal 10 karakter).</p>
+      <div class="field" style="margin:12px 0 8px"><label for="appealDecSel">Keputusan</label>
+        <select id="appealDecSel" style="width:100%;min-height:42px;border-radius:10px;border:1px solid #cbd6de;padding:8px 10px">
+          <option value="DITERIMA">Diterima (Penilaian Ulang)</option>
+          <option value="DITERIMA_SEBAGIAN">Diterima Sebagian</option>
+          <option value="DITOLAK">Ditolak (Nilai Tetap)</option>
+        </select>
+      </div>
+      <textarea id="appealDecNote" class="simpel-dialog-input" placeholder="Tuliskan dasar keputusan DINAS (minimal 10 karakter)..."></textarea>
+      <div id="appealDecErr" class="simpel-dialog-err"></div>
+      <div class="simpel-dialog-actions">
+        <button type="button" class="btn btn-light" data-dlg-cancel="1">Batal</button>
+        <button type="button" class="btn simpel-dialog-btn-primary" data-dlg-ok="1">Simpan Keputusan</button>
+      </div>
+    </div>`;
+    const finish=v=>{wrap.remove();resolve(v);};
+    wrap.addEventListener('click',e=>{if(e.target===wrap)finish(null);});
+    wrap.querySelector('[data-dlg-cancel]')?.addEventListener('click',()=>finish(null));
+    wrap.querySelector('[data-dlg-ok]')?.addEventListener('click',()=>{
+      const k=wrap.querySelector('#appealDecSel')?.value||'';
+      const t=String(wrap.querySelector('#appealDecNote')?.value||'').trim();
+      if(t.length<10){wrap.querySelector('#appealDecErr').textContent='Dasar keputusan minimal 10 karakter.';wrap.querySelector('#appealDecNote')?.focus();return;}
+      finish({keputusan:k,tanggapan_dinas:t});
+    });
+    wrap._cancelFn=()=>finish(null);
+    document.body.appendChild(wrap);
+    setTimeout(()=>wrap.querySelector('#appealDecNote')?.focus({preventScroll:true}),0);
+  });
+  if(!res)return;
   try{
-    const r=await api('selesaikanKajiUlangKeberatan',{data:{id_pesan:idPesan,keputusan:keputusan.trim().toUpperCase(),tanggapan_dinas:tanggapan.trim()}});
+    const r=await api('selesaikanKajiUlangKeberatan',{data:{id_pesan:idPesan,keputusan:res.keputusan,tanggapan_dinas:res.tanggapan_dinas}});
     toast(r.message||'Keputusan keberatan tersimpan.','ok',6000);await renderKeberatanList();
   }catch(e){toast(errorText(e),'error',5000);}
 };
@@ -11912,14 +11965,14 @@ async function renderMonitoringGlobalView(mode) {
   monState.currentPage = 1;
   const pengawasView = isPengawas();
   const pengawasMonitoringView = mode === 'pengawas' && isDinas();
-  const pageTitle = pengawasMonitoringView ? 'Monitoring Pengawas' : (pengawasView ? 'Monitoring Sekolah Binaan' : (isDinas() ? 'Monitoring Sekolah' : 'Monitoring SPJ Sekolah'));
+  const pageTitle = pengawasMonitoringView ? 'Pantauan Pengawas' : (pengawasView ? 'Pantauan Sekolah Binaan' : (isDinas() ? 'Pantauan Sekolah' : 'Pantauan SPJ Sekolah'));
   const pageDescription = pengawasMonitoringView
-    ? 'Pantau beban sekolah binaan, progres pemeriksaan, dan tindak lanjut setiap Pengawas.'
+    ? 'Pantau jumlah sekolah binaan, progres pemeriksaan, dan tindak lanjut setiap Pengawas.'
     : (pengawasView
       ? 'Pantau kelengkapan dan tahapan pemeriksaan seluruh sekolah binaan Anda.'
       : (isDinas()
-        ? 'Pantau pembacaan OCR, progres dokumen, dan status setiap sekolah pada periode terpilih.'
-        : 'Pantau kelengkapan administrasi SPJ sekolah pada periode terpilih.'));
+        ? 'Pantau pembacaan dokumen, progres unggahan, dan status setiap sekolah pada periode terpilih.'
+        : 'Pantau kelengkapan dokumen SPJ sekolah pada periode terpilih.'));
 
   c.innerHTML = head(pageTitle, pageDescription) +
     `<div class="toolbar" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
@@ -11935,21 +11988,21 @@ async function renderMonitoringGlobalView(mode) {
      ${isDinas() && !pengawasMonitoringView ? `
      <div class="panel" id="dinasMassOcrPanel" style="margin:0 0 14px">
        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-         <div><h3 class="section-title" style="margin:0">Pemeriksaan OCR Dokumen</h3>
-         <div class="muted" style="font-size:.86rem;margin-top:4px">Satu perintah untuk seluruh sekolah pada periode terpilih. Hasil tersimpan dan dapat dilanjutkan.</div></div>
+         <div><h3 class="section-title" style="margin:0">Pembacaan Teks Dokumen Otomatis</h3>
+         <div class="muted" style="font-size:.86rem;margin-top:4px">Satu perintah untuk membaca seluruh dokumen sekolah pada periode terpilih. Hasil tersimpan dan dapat dilanjutkan kapan saja.</div></div>
          <span id="massOcrSummary" class="muted">Memuat status…</span>
        </div>
        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px">
-         <button id="massOcrStartBtn" class="btn btn-primary" type="button" onclick="startOrResumeDinasMassOcr()">Mulai / Lanjutkan OCR</button>
-         <button id="massOcrPauseBtn" class="btn btn-light" type="button" onclick="pauseDinasMassOcr()">Jeda OCR</button>
-         <button id="massOcrStopBtn" class="btn btn-light" type="button" onclick="stopDinasMassOcr()">Hentikan OCR</button>
-         <button id="massOcrRetryFailedBtn" class="btn btn-light" type="button" style="display:none" onclick="retryDinasFailedOcrJobsUI('RETRYABLE')">Ulangi Gagal (Timeout)</button>
-         <button id="massOcrManualReviewBtn" class="btn btn-light" type="button" style="display:none;color:#991b1b;border-color:#fca5a5" onclick="markDinasFailedOcrManualReviewUI('PERMANENT')">Alihkan Gagal Permanen ke PDF Viewer</button>
+         <button id="massOcrStartBtn" class="btn btn-primary" type="button" onclick="startOrResumeDinasMassOcr()">Mulai / Lanjutkan Baca Dokumen</button>
+         <button id="massOcrPauseBtn" class="btn btn-light" type="button" onclick="pauseDinasMassOcr()">Jeda Proses</button>
+         <button id="massOcrStopBtn" class="btn btn-light" type="button" onclick="stopDinasMassOcr()">Hentikan Proses</button>
+         <button id="massOcrRetryFailedBtn" class="btn btn-light" type="button" style="display:none" onclick="retryDinasFailedOcrJobsUI('RETRYABLE')">Ulangi Gagal (Waktu Habis)</button>
+         <button id="massOcrManualReviewBtn" class="btn btn-light" type="button" style="display:none;color:#991b1b;border-color:#fca5a5" onclick="markDinasFailedOcrManualReviewUI('PERMANENT')">Alihkan ke Pembaca PDF</button>
          <button class="btn btn-light" type="button" onclick="window._dinasOcrStatusForce=true;refreshDinasMassOcrStatus()">Perbarui status</button>
        </div>
        <div id="massOcrLivePanel" style="margin-top:14px;padding:12px;border:1px solid var(--border,#e5e7eb);border-radius:12px;background:var(--card,#fff)">
          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-           <b id="massOcrLiveState">Status OCR menunggu data</b>
+           <b id="massOcrLiveState">Status pembacaan menunggu data</b>
            <span id="massOcrLivePercent" style="font-weight:700;font-variant-numeric:tabular-nums">0%</span>
          </div>
          <div style="height:10px;background:var(--border,#e5e7eb);border-radius:99px;overflow:hidden;margin-top:9px">
@@ -11958,24 +12011,24 @@ async function renderMonitoringGlobalView(mode) {
          <div id="massOcrLiveCounts" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:9px;font-size:.82rem">
            <span>0 selesai</span><span>0 sedang dibaca</span><span>0 menunggu</span><span>0 di luar target</span>
          </div>
-         <div id="massOcrInventoryProgress" class="muted" style="font-size:.8rem;margin-top:8px">Inventarisasi file sekolah menunggu dimulai.</div>
-         <div id="massOcrTargetProgress" class="muted" style="font-size:.8rem;margin-top:4px">Progres pembacaan OCR menunggu data.</div>
+         <div id="massOcrInventoryProgress" class="muted" style="font-size:.8rem;margin-top:8px">Pendataan dokumen sekolah menunggu dimulai.</div>
+         <div id="massOcrTargetProgress" class="muted" style="font-size:.8rem;margin-top:4px">Progres pembacaan teks dokumen menunggu data.</div>
          <div id="massOcrWorkerHealth" style="font-size:.8rem;margin-top:6px"></div>
-         <div id="massOcrExclusionBreakdown" class="muted" style="font-size:.78rem;margin-top:6px">Rincian dokumen di luar target OCR akan ditampilkan di sini.</div>
+         <div id="massOcrExclusionBreakdown" class="muted" style="font-size:.78rem;margin-top:6px">Rincian dokumen di luar target akan ditampilkan di sini.</div>
          <div id="massOcrTargetEta" style="margin-top:12px;padding:10px;border-radius:9px;background:var(--surface-secondary,rgba(127,127,127,.08))">
-           <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>Target dokumen OCR</b><b id="massOcrTargetTotal">Belum dihitung</b></div>
-           <div id="massOcrTargetNote" class="muted" style="font-size:.78rem;margin-top:4px">Target final ditetapkan setelah inventaris selesai.</div>
-           <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px"><b>Estimasi selesai</b><b id="massOcrEtaValue">Belum tersedia</b></div>
-           <div id="massOcrEtaConfidence" class="muted" style="font-size:.78rem;margin-top:4px">Menunggu data kecepatan OCR aktual.</div>
+           <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>Target dokumen</b><b id="massOcrTargetTotal">Belum dihitung</b></div>
+           <div id="massOcrTargetNote" class="muted" style="font-size:.78rem;margin-top:4px">Target final ditetapkan setelah pendataan dokumen selesai.</div>
+           <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px"><b>Perkiraan selesai</b><b id="massOcrEtaValue">Belum tersedia</b></div>
+           <div id="massOcrEtaConfidence" class="muted" style="font-size:.78rem;margin-top:4px">Menunggu kecepatan pembacaan aktual.</div>
          </div>
-         <div id="massOcrLiveHint" class="muted" style="font-size:.78rem;margin-top:7px">Status diperbarui otomatis selama panel OCR terbuka.</div>
+         <div id="massOcrLiveHint" class="muted" style="font-size:.78rem;margin-top:7px">Status diperbarui otomatis selama panel terbuka.</div>
        </div>
        <div id="massOcrFailedJobsBox"></div>
        <div id="massOcrManualReviewBox"></div>
-       <div id="massOcrDetail" class="muted" style="font-size:.86rem;margin-top:9px">Pemrosesan bertahap di latar belakang. Aplikasi tetap dapat digunakan.</div>
+       <div id="massOcrDetail" class="muted" style="font-size:.86rem;margin-top:9px">Pemrosesan berjalan di latar belakang. Aplikasi tetap dapat digunakan seperti biasa.</div>
        <div id="massOcrSchoolProgress" style="margin-top:12px"></div>
      </div>` : ''}
-     <div class="panel" id="globalMonContent">${loading('Memuat data monitoring...')}</div>`;
+     <div class="panel" id="globalMonContent">${loading('Memuat data pantauan...')}</div>`;
 
   try {
     // Ambil daftar + konfigurasi dari satu endpoint. Filter wajib mengikuti
@@ -13753,13 +13806,13 @@ window.renderRoleReadinessPanel=async function(forceRefresh=false){
     const labelMap=Object.fromEntries((r.bucket_order||[]).map(x=>[x.id,x.label]));
     const cards=wanted.map(id=>`<button type="button" class="bucket-card-fast" data-bucket="${id}" onclick="showAssessmentBucketFast('${id}')"><small>${esc(labelMap[id]||id.replaceAll('_',' '))}</small><strong>${fmtNum(r.counts?.[id]||0)}</strong></button>`).join('');
 
-    const title=roleNow==='PENGAWAS'?'Kelompok Posisi Sekolah Tugas':'Kelompok Posisi Seluruh Sekolah';
+    const title=roleNow==='PENGAWAS'?'Kelompok Posisi Sekolah Binaan':'Kelompok Posisi Seluruh Sekolah';
     const sub=roleNow==='PENGAWAS'
-      ?'Mulai dari kelompok yang siap Fase 1; sekolah kurang lengkap tetap terlihat tanpa memuat detail berat.'
-      :'DINAS langsung melihat sekolah kurang lengkap, siap Fase 1, sedang diproses Pengawas, masuk DINAS, hingga siap Fase 2.';
-    host.innerHTML=`<div class="pipeline-readiness-head"><div><h3>${esc(title)}</h3><p>${esc(sub)} • Periode ${esc(p)} • Stage ${esc(r.active_stage||'-')}</p></div><button class="btn btn-light btn-sm" onclick="renderRoleReadinessPanel(true)">Muat Ulang</button></div>
+      ?'Mulai dari kelompok sekolah yang siap Fase 1; sekolah yang kurang lengkap tetap terlihat tanpa memuat detail berat.'
+      :'DINAS dapat langsung melihat sekolah kurang lengkap, siap Fase 1, sedang diperiksa Pengawas, masuk DINAS, hingga siap Fase 2.';
+    host.innerHTML=`<div class="pipeline-readiness-head"><div><h3>${esc(title)}</h3><p>${esc(sub)} • Periode ${esc(p)} • Tahap aktif: ${esc(r.active_stage||'-')}</p></div><button class="btn btn-light btn-sm" onclick="renderRoleReadinessPanel(true)">Muat Ulang</button></div>
       <div class="bucket-grid-fast">${cards}</div>
-      <div id="assessmentBucketListFast" class="bucket-list-fast"><div class="muted">Klik salah satu kelompok untuk melihat daftar sekolah. Detail tidak dimuat sebelum dibutuhkan.</div></div>`;
+      <div id="assessmentBucketListFast" class="bucket-list-fast"><div class="muted">Klik salah satu kelompok di atas untuk melihat daftar sekolah.</div></div>`;
   }catch(e){host.innerHTML=msg(errorText(e),'error');}
 };
 
@@ -14000,20 +14053,20 @@ window.showAssessmentBucketFast=function(bucketId){
 
   const FLOWS={
     SEKOLAH:[
-      {view:'dokumenBulanan',title:'Upload 10 Dokumen SPJ',desc:'Unggah PDF BKU Scan resmi bertanda tangan (SPJ-01) dan SPJ-02 sampai SPJ-10. BKU Digital sudah tidak diperlukan.'},
-      {view:'perbaikanSpj',title:'Perbaikan / Tindak Lanjut',desc:'Unggah dokumen perbaikan hanya bila terdapat catatan dari Pengawas atau DINAS.'},
-      {view:'hasilPenilaian',title:'Hasil Penilaian',desc:'Pantau kelengkapan 10 dokumen serta nilai Fase 1, Fase 2, dan Final.'},
+      {view:'dokumenBulanan',title:'Unggah 10 Dokumen SPJ',desc:'Unggah PDF BKU Scan resmi bertanda tangan (SPJ-01) dan SPJ-02 sampai SPJ-10.'},
+      {view:'perbaikanSpj',title:'Perbaikan Dokumen',desc:'Unggah dokumen perbaikan jika terdapat catatan dari Pengawas atau DINAS.'},
+      {view:'hasilPenilaian',title:'Hasil Penilaian',desc:'Pantau kelengkapan 10 dokumen serta nilai Fase 1, Fase 2, dan hasil akhir.'},
       {view:'arsipPenilaianV5',title:'Cetak Laporan PDF',desc:'Unduh dan cetak laporan resmi hasil penilaian SPJ sekolah.'}
     ],
     PENGAWAS:[
       {view:'penugasan',title:'Sekolah Binaan',desc:'Pilih sekolah binaan sesuai penugasan aktif dari DINAS.'},
-      {view:'monitoringGlobal',title:'Monitoring Binaan',desc:'Pantau kelengkapan 10 dokumen dan status kesiapan penilaian sekolah binaan.'},
-      {view:'penilaianFase1',title:'Penilaian Fase 1 (01–04)',desc:'Periksa PDF bukti BKU & buku pembantu (SPJ 01–04), beri skor 0–4, lalu kirim ke DINAS.'},
+      {view:'monitoringGlobal',title:'Pantauan Sekolah Binaan',desc:'Pantau kelengkapan 10 dokumen dan status kesiapan penilaian sekolah binaan.'},
+      {view:'penilaianFase1',title:'Penilaian Fase 1 (01–04)',desc:'Periksa PDF bukti BKU dan buku pembantu (SPJ 01–04), beri skor 0–4, lalu kirim ke DINAS.'},
       {view:'arsipPenilaianV5',title:'Laporan Fase 1',desc:'Cetak rekap maupun laporan per sekolah setelah Fase 1 disetujui DINAS.'}
     ],
     DINAS:[
-      {view:'jadwalTahapan',title:'Tahapan Kerja (3 Saklar)',desc:'Buka atau tutup 3 akses utama: Upload Sekolah, Fase 1 Pengawas, dan Fase 2 & Finalisasi DINAS.'},
-      {view:'monitoringGlobal',title:'Monitoring Sekolah',desc:'Pantau progres unggah 10 dokumen dan antrean sekolah siap dinilai.'},
+      {view:'jadwalTahapan',title:'Pengaturan Tahap Kerja',desc:'Buka atau tutup 3 akses utama: Unggah Sekolah, Fase 1 Pengawas, dan Fase 2 & Finalisasi DINAS.'},
+      {view:'monitoringGlobal',title:'Pantauan Sekolah',desc:'Pantau progres unggahan 10 dokumen dan antrean sekolah siap dinilai.'},
       {view:'penilaianFase1',title:'Persetujuan Fase 1',desc:'Tinjau dan setujui nilai Pengawas — rekonsiliasi tercatat otomatis agar langsung siap Fase 2.'},
       {view:'penilaianFase2',title:'Penilaian Fase 2 (05–10)',desc:'Periksa PDF bukti SPJ 05–10 dan tetapkan skor 0–4 per komponen.'},
       {view:'finalisasiSpj',title:'Finalisasi & Laporan',desc:'Sahkan hasil akhir SPJ sekolah dan cetak laporan lengkap.'}
@@ -14021,9 +14074,9 @@ window.showAssessmentBucketFast=function(bucketId){
   };
 
   const SUPPORT={
-    SEKOLAH:[['jadwalTahapan','Tahap Aktif'],['keberatan','Keberatan'],['pesan','Pesan'],['tutorialV5','Panduan'],['ubahPassword','Ubah Password']],
-    PENGAWAS:[['jadwalTahapan','Tahap Aktif'],['keberatan','Keberatan'],['pesan','Pesan'],['tutorialV5','Panduan'],['ubahPassword','Ubah Password']],
-    DINAS:[['penugasan','Penugasan Pengawas'],['monitoringPengawas','Monitoring Pengawas'],['masterSpj','Periodisasi'],['pesan','Pesan'],['tutorialV5','Panduan'],['ubahPassword','Ubah Password']]
+    SEKOLAH:[['jadwalTahapan','Jadwal Tahap Aktif'],['keberatan','Keberatan'],['pesan','Pesan'],['tutorialV5','Panduan'],['ubahPassword','Ubah Password']],
+    PENGAWAS:[['jadwalTahapan','Jadwal Tahap Aktif'],['keberatan','Keberatan'],['pesan','Pesan'],['tutorialV5','Panduan'],['ubahPassword','Ubah Password']],
+    DINAS:[['penugasan','Penugasan Pengawas'],['monitoringPengawas','Pantauan Pengawas'],['masterSpj','Periode & Standar SPJ'],['pesan','Pesan'],['tutorialV5','Panduan'],['ubahPassword','Ubah Password']]
   };
 
   function roleV225(){return String(state?.user?.role||'SEKOLAH').trim().toUpperCase()}
@@ -14050,19 +14103,19 @@ window.showAssessmentBucketFast=function(bucketId){
   function heroTextV225(){
     const r=roleV225();
     if(r==='SEKOLAH')return {
-      kicker:'ALUR SEDERHANA SEKOLAH',
+      kicker:'ALUR KERJA SEKOLAH',
       title:'Unggah 10 Dokumen SPJ dengan Mudah',
-      desc:'Cukup unggah PDF BKU Scan resmi bertanda tangan (SPJ-01) dan SPJ 02–10. Tidak perlu lagi mengunggah BKU Digital.'
+      desc:'Cukup unggah PDF BKU Scan resmi bertanda tangan (SPJ-01) dan SPJ 02–10 sesuai periode aktif DINAS.'
     };
     if(r==='PENGAWAS')return {
-      kicker:'ALUR PENGAWAS · FASE 1',
+      kicker:'ALUR KERJA PENGAWAS · FASE 1',
       title:'Nilai SPJ 01–04 Sekolah Binaan',
       desc:'Pilih sekolah binaan yang sudah lengkap 10 dokumen, periksa PDF bukti di sisi kiri, beri skor 0–4, lalu kirim ke DINAS.'
     };
     return {
-      kicker:'ALUR DINAS · PENGENDALI & FASE 2',
-      title:'Kelola SPJ Lebih Simpel dari Awal sampai Final',
-      desc:'Kendalikan 3 saklar tahapan kerja, setujui Fase 1 Pengawas (otomatis rekonsiliasi), nilai Fase 2 (SPJ 05–10), lalu finalisasi.'
+      kicker:'ALUR KERJA DINAS · FASE 2 & PENGENDALI',
+      title:'Kelola SPJ Lebih Mudah dari Awal sampai Selesai',
+      desc:'Atur 3 akses tahap kerja, setujui Fase 1 Pengawas (otomatis rekonsiliasi), nilai Fase 2 (SPJ 05–10), lalu sahkan hasil akhir.'
     };
   }
 
@@ -14108,8 +14161,8 @@ window.showAssessmentBucketFast=function(bucketId){
     const showAppealBanner=(r==='SEKOLAH'&&(appealRows.some(x=>x.can_appeal)||appealRows.length>0))||(r!=='SEKOLAH'&&activeAppealCount>0);
     const appealSection=showAppealBanner?`
         <section class="v225-home-next" style="margin-top:12px">
-          <div><small>STATUS KEBERATAN OVERALL</small><strong>${r==='SEKOLAH'?(appealRows.some(x=>x.can_appeal)?'Hasil tersedia – keberatan dapat diajukan':'Keberatan sudah tercatat'):`${activeAppealCount} pengajuan keberatan perlu perhatian`}</strong><div class="muted" style="margin-top:4px">${r==='SEKOLAH'?'Keberatan hanya satu kali untuk keseluruhan hasil dan diajukan sebelum finalisasi.':'Kaji keberatan sebelum finalisasi.'}</div></div>
-          <button class="btn btn-light" onclick="loadView('keberatan')">Buka keberatan →</button>
+          <div><small>STATUS PENGAJUAN KEBERATAN</small><strong>${r==='SEKOLAH'?(appealRows.some(x=>x.can_appeal)?'Hasil tersedia — keberatan dapat diajukan':'Pengajuan keberatan sudah tercatat'):`${activeAppealCount} pengajuan keberatan perlu ditinjau`}</strong><div class="muted" style="margin-top:4px">${r==='SEKOLAH'?'Keberatan hanya dapat diajukan satu kali sebelum pengesahan akhir.':'Tinjau pengajuan keberatan sebelum pengesahan akhir.'}</div></div>
+          <button class="btn btn-light" onclick="loadView('keberatan')">Buka Keberatan →</button>
         </section>`:'';
 
     $('#mainContent').innerHTML=`
@@ -14129,7 +14182,7 @@ window.showAssessmentBucketFast=function(bucketId){
             <strong>${nextIndex+1}. ${esc(next.title)}</strong>
             <div class="muted" style="margin-top:4px">${esc(next.desc)}</div>
           </div>
-          <button class="btn btn-primary" onclick="v225Go('${next.view}')">Buka langkah ${nextIndex+1} →</button>
+          <button class="btn btn-primary" onclick="v225Go('${next.view}')">Buka Langkah ${nextIndex+1} →</button>
         </section>
 
         ${appealSection}
@@ -14140,7 +14193,7 @@ window.showAssessmentBucketFast=function(bucketId){
           <div class="v225-workflow-head">
             <div>
               <h3>Alur kerja ${esc(roleTitleV225())}</h3>
-              <p>Ikuti dari kiri ke kanan. Menu pendukung tidak menjadi bagian dari urutan utama.</p>
+              <p>Pilih tahap kerja di bawah ini sesuai urutan proses.</p>
             </div>
           </div>
           <div class="v225-steps" style="--v225-cols:${cols}">${steps}</div>
@@ -14886,11 +14939,12 @@ body[data-role] #mainContent .v225-home-copy h3{
   max-width:700px!important;
   color:#fff!important;
   -webkit-text-fill-color:#fff!important;
-  font-family:Inter,Manrope,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif!important;
+  font-family:'Plus Jakarta Sans',system-ui,-apple-system,"Segoe UI",Arial,sans-serif!important;
   font-size:clamp(1.9rem,2.55vw,2.7rem)!important;
   font-weight:800!important;
   line-height:1.08!important;
   letter-spacing:-.035em!important;
+  text-wrap:balance;
   text-shadow:0 3px 18px rgba(0,0,0,.24)!important;
 }
 body[data-role] #mainContent .v225-home-copy p,
@@ -14968,7 +15022,7 @@ body[data-role] #mainContent .v225-workflow-head p{
 }
 body[data-role] #mainContent .v225-steps{
   display:grid!important;
-  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  grid-template-columns:repeat(var(--v225-cols,4),minmax(0,1fr))!important;
   gap:12px!important;
   margin-top:14px!important;
 }
@@ -15018,7 +15072,8 @@ body[data-role] #mainContent .v225-step .v225-step-num{
   background:transparent!important;
   box-shadow:none!important;
   color:var(--role-primary)!important;
-  font-family:Inter,Manrope,ui-sans-serif,system-ui!important;
+  font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif!important;
+  font-variant-numeric:tabular-nums!important;
   font-size:.68rem!important;
   line-height:1!important;
   font-weight:900!important;
@@ -15072,7 +15127,7 @@ body[data-role] #mainContent .v225-support button:hover{
   background:var(--role-soft)!important;
 }
 
-@media(max-width:1100px){
+@media(max-width:1180px){
   body[data-role] #mainContent .v225-steps{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 @media(max-width:760px){
@@ -15364,7 +15419,7 @@ body.v219-auth-body{
   --auth-accent-2:#235e4f;
   background:var(--auth-soft)!important;
   color:var(--auth-ink)!important;
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI",Inter,Arial,sans-serif!important;
+  font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif!important;
   -webkit-font-smoothing:antialiased;
   text-rendering:optimizeLegibility;
 }
@@ -15402,8 +15457,8 @@ body.v219-auth-body{
 }
 .v219-auth-intro h1{
   max-width:760px!important;margin:17px 0 17px!important;
-  font-size:clamp(2.45rem,4.25vw,4.35rem)!important;line-height:1.01!important;
-  letter-spacing:-.062em!important;font-weight:720!important;text-wrap:balance;
+  font-size:clamp(2.45rem,4.25vw,4.35rem)!important;line-height:1.05!important;
+  letter-spacing:-.035em!important;font-weight:750!important;text-wrap:balance;
   text-shadow:0 2px 24px rgba(0,0,0,.12)!important;
 }
 .v219-auth-intro p{
@@ -15612,10 +15667,16 @@ body[data-role="SEKOLAH"]{--ui-accent:#0071e3;--ui-accent-dark:#005bb8;--ui-acce
 
 html{background:var(--ui-bg);scroll-behavior:smooth}
 html,body,button,input,select,textarea{
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Inter,Arial,sans-serif!important;
+  font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif!important;
   -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
 }
-body[data-role]{background:var(--ui-bg)!important;color:var(--ui-text)!important;letter-spacing:-.01em}
+code,kbd,.top-search-kbd,.rc2-zoom-pill,.v239-pdf-zoom-value{
+  font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace!important;
+}
+.stat strong,.ur-summary-card strong,.v241-recap-stat strong,.bucket-card-fast strong,.friendly-table td,.rc2-component-score strong,.rc2-progress-ring strong,.rc2-total-score strong,.rc2-zoom-pill,.v241-score,.v225-step-num{
+  font-variant-numeric:tabular-nums!important;
+}
+body[data-role]{background:var(--ui-bg)!important;color:var(--ui-text)!important;letter-spacing:0}
 body[data-role]::before{display:none!important}
 body[data-role] *{box-sizing:border-box}
 
@@ -15623,70 +15684,94 @@ body[data-role] *{box-sizing:border-box}
 body[data-role] .dashboard{background:var(--ui-bg)!important}
 body[data-role] .dashboard>.topbar{
   min-height:68px!important;height:68px!important;padding:0 clamp(14px,2.4vw,28px)!important;
-  background:rgba(255,255,255,.86)!important;border-bottom:1px solid rgba(210,210,215,.72)!important;
+  background:rgba(255,255,255,.90)!important;border-bottom:1px solid rgba(210,210,215,.72)!important;
   box-shadow:none!important;backdrop-filter:saturate(180%) blur(22px)!important;-webkit-backdrop-filter:saturate(180%) blur(22px)!important;
 }
-body[data-role] .topbar .app-logo{width:38px!important;height:38px!important;border-radius:11px!important;padding:2px!important;box-shadow:0 2px 10px rgba(0,0,0,.07)!important}
+body[data-role] .topbar .app-logo{width:38px!important;height:38px!important;border-radius:11px!important;padding:2px!important;background:#fff!important;box-shadow:0 2px 10px rgba(0,0,0,.07)!important}
 body[data-role] .topbar .brand{gap:10px!important}
 body[data-role] .topbar .brand-gold-title,body[data-role] .topbar .brand-title,body[data-role] .topbar .brand h2{
-  color:var(--ui-text)!important;-webkit-text-fill-color:var(--ui-text)!important;font-size:.94rem!important;font-weight:700!important;letter-spacing:-.025em!important
+  color:var(--ui-text)!important;-webkit-text-fill-color:var(--ui-text)!important;font-size:.94rem!important;font-weight:750!important;letter-spacing:-.025em!important
 }
 body[data-role] .topbar .brand small{color:var(--ui-muted)!important;font-size:.68rem!important;font-weight:500!important}
 body[data-role] .topbar .top-actions,body[data-role] .topbar .top-actions b{color:var(--ui-text)!important}
 body[data-role] .topbar .top-actions .muted{color:var(--ui-muted)!important}
 body[data-role] .top-search{max-width:620px!important}
 body[data-role] .top-search-wrap{
-  height:42px!important;border:1px solid transparent!important;border-radius:12px!important;background:#f2f2f4!important;
+  height:42px!important;border:1px solid #e4e4ea!important;border-radius:12px!important;background:#f4f4f6!important;
   box-shadow:none!important;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease!important
 }
 body[data-role] .top-search-wrap:focus-within{background:#fff!important;border-color:color-mix(in srgb,var(--ui-accent) 34%,var(--ui-line))!important;box-shadow:0 0 0 4px var(--ui-accent-ring)!important}
 body[data-role] .top-search-wrap input{color:var(--ui-text)!important;-webkit-text-fill-color:var(--ui-text)!important;font-size:.86rem!important}
 body[data-role] .top-search-wrap input::placeholder{color:#86868b!important;opacity:1!important}
 body[data-role] .top-search-icon{color:#86868b!important}
-body[data-role] .top-search-kbd{border:0!important;background:#fff!important;color:#86868b!important;box-shadow:0 1px 2px rgba(0,0,0,.06)!important}
+body[data-role] .top-search-kbd{border:1px solid #e5e5ea!important;background:#fff!important;color:#6e6e73!important;box-shadow:0 1px 2px rgba(0,0,0,.04)!important}
 
 body[data-role] .layout{grid-template-columns:258px minmax(0,1fr)!important;background:var(--ui-bg)!important}
-body[data-role] .sidebar{
-  width:auto!important;padding:18px 12px 14px!important;background:rgba(251,251,253,.96)!important;color:var(--ui-text)!important;
+body[data-role] #sidebar.sidebar,
+body[data-role] aside#sidebar.sidebar{
+  width:auto!important;padding:18px 12px 14px!important;background:#fbfbfd!important;color:var(--ui-text)!important;
   border-right:1px solid var(--ui-line)!important;box-shadow:none!important
 }
-body[data-role] .sidebar .nav-group{gap:3px!important}
-body[data-role] .sidebar .nav-section-title{
-  margin:18px 10px 7px!important;color:#8e8e93!important;font-size:.61rem!important;font-weight:700!important;letter-spacing:.115em!important
+body[data-role] #sidebar .nav-group{gap:3px!important}
+body[data-role] #sidebar .nav-section-title,
+body[data-role] #sidebar .section-title{
+  margin:18px 10px 7px!important;color:#6e6e73!important;font-size:.62rem!important;font-weight:750!important;letter-spacing:.11em!important
 }
-body[data-role] .sidebar .nav-btn,body[data-role] .sidebar .nav-group-toggle{
-  min-height:42px!important;padding:9px 11px!important;border-radius:11px!important;color:#515154!important;background:transparent!important;
-  font-size:.80rem!important;font-weight:560!important;line-height:1.22!important;box-shadow:none!important;transform:none!important;
+body[data-role] #sidebar .nav-btn,
+body[data-role] #sidebar .nav-group-toggle,
+body[data-role] #sidebar .nav-submenu .nav-btn{
+  min-height:42px!important;padding:9px 11px!important;border:0!important;border-radius:11px!important;color:#2c2c30!important;background:transparent!important;
+  font-size:.80rem!important;font-weight:600!important;line-height:1.25!important;box-shadow:none!important;transform:none!important;
   transition:background .16s ease,color .16s ease!important
 }
-body[data-role] .sidebar .nav-btn:hover,body[data-role] .sidebar .nav-group-toggle:hover{background:#f0f0f2!important;color:var(--ui-text)!important;transform:none!important}
-body[data-role] .sidebar .nav-btn.active,body[data-role] .sidebar .nav-submenu .nav-btn.active{
-  background:var(--ui-accent-soft)!important;color:var(--ui-accent-dark)!important;font-weight:680!important;box-shadow:none!important;border-left:0!important
+body[data-role] #sidebar .nav-btn span,
+body[data-role] #sidebar .nav-group-toggle span,
+body[data-role] #sidebar .nav-submenu .nav-btn span{
+  color:inherit!important;
 }
-body[data-role] .sidebar .nav-btn.active::before{content:"";width:4px;height:18px;border-radius:99px;background:var(--ui-accent);margin-right:2px;flex:0 0 4px}
-body[data-role] .sidebar .nav-submenu{margin-left:7px!important;padding-left:7px!important;border-left:1px solid var(--ui-line)!important}
-body[data-role] .sidebar-footer{border-top:1px solid var(--ui-line)!important;padding-top:12px!important;margin-top:12px!important;background:transparent!important}
-body[data-role] .sidebar-footer-item{padding:7px 8px!important;border-radius:11px!important}
-body[data-role] .sidebar-footer-item:hover{background:#f0f0f2!important}
-body[data-role] .sidebar-footer-item img{width:30px!important;height:30px!important;border-radius:8px!important;box-shadow:0 1px 5px rgba(0,0,0,.06)!important}
-body[data-role] .sidebar-footer-item div span{color:var(--ui-text)!important;font-size:.66rem!important;font-weight:650!important}
-body[data-role] .sidebar-footer-item div small{color:var(--ui-muted)!important;font-size:.60rem!important}
+body[data-role] #sidebar .nav-btn svg,
+body[data-role] #sidebar .nav-group-toggle svg,
+body[data-role] #sidebar .nav-submenu .nav-btn svg,
+body[data-role] #sidebar .nav-btn i{
+  color:currentColor!important;opacity:.85!important;
+}
+body[data-role] #sidebar .nav-btn:hover,
+body[data-role] #sidebar .nav-group-toggle:hover,
+body[data-role] #sidebar .nav-submenu .nav-btn:hover{
+  background:#f0f1f4!important;color:#111827!important;transform:none!important
+}
+body[data-role] #sidebar .nav-btn.active,
+body[data-role] #sidebar .nav-submenu .nav-btn.active{
+  background:var(--ui-accent-soft)!important;color:var(--ui-accent-dark)!important;font-weight:700!important;box-shadow:none!important;border:0!important
+}
+body[data-role] #sidebar .nav-btn.active *,
+body[data-role] #sidebar .nav-submenu .nav-btn.active *{
+  color:var(--ui-accent-dark)!important;
+}
+body[data-role] #sidebar .nav-btn.active::before{content:"";width:4px;height:18px;border-radius:99px;background:var(--ui-accent);margin-right:2px;flex:0 0 4px}
+body[data-role] #sidebar .nav-submenu{margin-left:7px!important;padding-left:7px!important;border-left:1px solid var(--ui-line)!important}
+body[data-role] #sidebar .sidebar-footer{border-top:1px solid var(--ui-line)!important;padding-top:12px!important;margin-top:12px!important;background:transparent!important}
+body[data-role] #sidebar .sidebar-footer-item{padding:7px 8px!important;border-radius:11px!important}
+body[data-role] #sidebar .sidebar-footer-item:hover{background:#f0f1f4!important}
+body[data-role] #sidebar .sidebar-footer-item img{width:30px!important;height:30px!important;border-radius:8px!important;background:#fff!important;padding:2px!important;box-shadow:0 1px 5px rgba(0,0,0,.06)!important}
+body[data-role] #sidebar .sidebar-footer-item div span{color:#1d1d1f!important;font-size:.66rem!important;font-weight:680!important}
+body[data-role] #sidebar .sidebar-footer-item div small{color:#636368!important;font-size:.60rem!important}
 body[data-role] .content{max-width:1560px!important;padding:28px clamp(18px,3vw,42px) 54px!important;background:var(--ui-bg)!important}
 
 /* ---------- Typography & page hierarchy ---------- */
 body[data-role] .page-head{margin-bottom:20px!important;align-items:flex-end!important}
 body[data-role] .page-head h1,body[data-role] #mainContent>h1{
-  margin:0!important;color:var(--ui-text)!important;font-size:clamp(1.65rem,2.5vw,2.25rem)!important;font-weight:720!important;letter-spacing:-.052em!important;line-height:1.04!important
+  margin:0!important;color:var(--ui-text)!important;font-size:clamp(1.65rem,2.5vw,2.25rem)!important;font-weight:750!important;letter-spacing:-.025em!important;line-height:1.08!important;text-wrap:balance
 }
 body[data-role] .page-head .muted,body[data-role] .muted{color:var(--ui-muted)!important}
 body[data-role] h2,body[data-role] h3{color:var(--ui-text)!important;letter-spacing:-.025em!important}
-body[data-role] h3{font-weight:680!important}
-body[data-role] .section-title{color:var(--ui-text)!important;font-size:1.02rem!important;font-weight:680!important;letter-spacing:-.02em!important}
+body[data-role] h3{font-weight:700!important}
+body[data-role] .section-title{color:var(--ui-text)!important;font-size:1.02rem!important;font-weight:700!important;letter-spacing:-.02em!important}
 
 /* ---------- Buttons ---------- */
 body[data-role] .btn{
-  min-height:42px!important;padding:9px 15px!important;border-radius:12px!important;border:1px solid transparent!important;
-  font-size:.80rem!important;font-weight:650!important;letter-spacing:-.01em!important;box-shadow:none!important;transform:none!important;
+  min-height:40px!important;padding:9px 16px!important;border-radius:11px!important;border:1px solid transparent!important;
+  font-size:.80rem!important;font-weight:650!important;letter-spacing:-.01em!important;white-space:nowrap!important;box-shadow:none!important;transform:none!important;
   transition:background .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .16s var(--ui-ease)!important
 }
 body[data-role] .btn:hover:not(:disabled){transform:translateY(-1px)!important}
@@ -15696,11 +15781,11 @@ body[data-role] .btn-primary{
 }
 body[data-role] .btn-primary:hover:not(:disabled){background:var(--ui-accent-dark)!important;border-color:var(--ui-accent-dark)!important;filter:none!important;box-shadow:0 7px 18px color-mix(in srgb,var(--ui-accent) 21%,transparent)!important}
 body[data-role] .btn-light,body[data-role] .btn-secondary{
-  background:rgba(255,255,255,.94)!important;border-color:var(--ui-line)!important;color:#3a3a3c!important;box-shadow:0 1px 2px rgba(0,0,0,.025)!important
+  background:rgba(255,255,255,.94)!important;border-color:var(--ui-line)!important;color:#2c2c30!important;box-shadow:0 1px 2px rgba(0,0,0,.025)!important
 }
 body[data-role] .btn-light:hover:not(:disabled),body[data-role] .btn-secondary:hover:not(:disabled){background:#f5f5f7!important;border-color:var(--ui-line-strong)!important;color:var(--ui-text)!important}
 body[data-role] .btn-danger{background:#fff1f0!important;border-color:#ffd4d1!important;color:#b42318!important;box-shadow:none!important}
-body[data-role] .btn-sm{min-height:34px!important;padding:7px 11px!important;border-radius:10px!important;font-size:.74rem!important}
+body[data-role] .btn-sm{min-height:35px!important;padding:6px 12px!important;border-radius:9px!important;font-size:.74rem!important;white-space:nowrap!important}
 body[data-role] button:focus-visible,body[data-role] a:focus-visible,body[data-role] input:focus-visible,body[data-role] select:focus-visible,body[data-role] textarea:focus-visible{
   outline:none!important;box-shadow:0 0 0 4px var(--ui-accent-ring)!important
 }
@@ -15764,7 +15849,7 @@ body[data-role] .v225-home-hero{
 body[data-role] .v225-home-hero::after{background:linear-gradient(90deg,rgba(10,14,18,.88) 0%,rgba(10,14,18,.68) 46%,rgba(10,14,18,.20) 78%,rgba(10,14,18,.08) 100%)!important}
 body[data-role] .v225-home-copy{padding:34px 36px!important;max-width:820px!important}
 body[data-role] .v225-home-copy small{color:rgba(255,255,255,.64)!important;font-size:.64rem!important;font-weight:700!important;letter-spacing:.13em!important}
-body[data-role] .v225-home-copy h1{margin:9px 0 10px!important;color:#fff!important;font-size:clamp(2rem,4vw,3.45rem)!important;font-weight:700!important;line-height:1.02!important;letter-spacing:-.06em!important}
+body[data-role] .v225-home-copy h1{margin:9px 0 10px!important;color:#fff!important;font-size:clamp(2rem,4vw,3.35rem)!important;font-weight:750!important;line-height:1.06!important;letter-spacing:-.03em!important}
 body[data-role] .v225-home-copy p{max-width:720px!important;color:rgba(255,255,255,.76)!important;font-size:.92rem!important;line-height:1.65!important}
 body[data-role] .v225-home-next{
   padding:20px 22px!important;border:1px solid color-mix(in srgb,var(--ui-accent) 18%,var(--ui-line))!important;border-radius:22px!important;
@@ -15784,12 +15869,12 @@ body[data-role] .v225-step:hover{background:#fff!important;border-color:color-mi
 body[data-role] .v225-step-num{width:28px!important;height:28px!important;background:var(--ui-accent)!important;color:#fff!important;font-size:.67rem!important;font-weight:700!important}
 body[data-role] .v225-step b{color:var(--ui-text)!important;font-size:.80rem!important;font-weight:680!important}
 body[data-role] .v225-step .v236-step-desc,body[data-role] .v225-step span{color:var(--ui-muted)!important;font-size:.69rem!important;line-height:1.45!important}
-body[data-role] .v225-support{gap:7px!important}
+body[data-role] .v225-support{gap:8px!important}
 body[data-role] .v225-support button{
-  padding:8px 12px!important;border:1px solid var(--ui-line)!important;border-radius:999px!important;background:#fff!important;color:#515154!important;
-  font-size:.72rem!important;font-weight:620!important;box-shadow:none!important
+  min-height:38px!important;padding:8px 14px!important;border:1px solid var(--ui-line)!important;border-radius:10px!important;background:#fff!important;color:#2c2c30!important;
+  font-size:.75rem!important;font-weight:620!important;white-space:nowrap!important;box-shadow:none!important
 }
-body[data-role] .v225-support button:hover{background:#f2f2f4!important;color:var(--ui-text)!important}
+body[data-role] .v225-support button:hover{background:#f2f2f5!important;border-color:var(--ui-line-strong)!important;color:var(--ui-text)!important}
 
 /* ---------- Ordered role flow bar ---------- */
 body[data-role] .v225-flowbar{
@@ -15889,13 +15974,18 @@ body[data-role] ::-webkit-scrollbar-track{background:transparent}
 /* ---------- Responsive ---------- */
 @media(max-width:1100px){
   body[data-role] .layout{grid-template-columns:1fr!important}
-  body[data-role] .sidebar{width:min(86vw,300px)!important;background:rgba(251,251,253,.98)!important;box-shadow:20px 0 60px rgba(0,0,0,.16)!important}
+  body[data-role] #sidebar.sidebar,body[data-role] aside#sidebar.sidebar{width:min(86vw,300px)!important;background:#fbfbfd!important;box-shadow:20px 0 60px rgba(0,0,0,.16)!important}
   body[data-role] .cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   body[data-role] .content{padding:24px 20px 44px!important}
 }
 @media(max-width:760px){
-  body[data-role] .dashboard>.topbar{height:62px!important;min-height:62px!important;padding:0 10px!important}
+  body[data-role] .dashboard>.topbar{height:62px!important;min-height:62px!important;padding:0 12px!important;gap:8px!important}
+  body[data-role] .topbar .brand{min-width:0!important;flex:1!important}
+  body[data-role] .topbar .brand h2{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+  body[data-role] .topbar .top-actions{flex-shrink:0!important}
+  body[data-role] .topbar .top-actions>span{display:none!important}
   body[data-role] .topbar .app-logo{width:36px!important;height:36px!important}
+  body[data-role] .btn:not(.btn-sm){min-height:44px!important}
   body[data-role] .content{padding:18px 12px 34px!important}
   body[data-role] .page-head{align-items:flex-start!important;margin-bottom:16px!important}
   body[data-role] .page-head h1{font-size:1.65rem!important}
@@ -15919,6 +16009,7 @@ body[data-role] ::-webkit-scrollbar-track{background:transparent}
   body[data-role] .simple-modal-card,body[data-role] .workflow-modal-card{padding:18px!important;border-radius:20px!important}
 }
 @media(max-width:520px){
+  body[data-role] .btn{white-space:normal!important;text-align:center!important}
   body[data-role] .v225-home-copy h1{font-size:1.78rem!important}
   body[data-role] .topbar .brand small{display:none!important}
   body[data-role] .v224-ocr-btn{width:100%!important}
@@ -16586,8 +16677,8 @@ window.removeTaxAllocationV2523=async function(id){
 .rc2-assessment-intro h3{margin:5px 0 6px;font-size:1.2rem;letter-spacing:-.025em}
 .rc2-assessment-intro p{margin:0;max-width:780px;color:var(--text-secondary,#6e6e73);line-height:1.5;font-size:.88rem}
 .rc2-eyebrow{display:inline-block;font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#687782)}
-.rc2-progress-ring{width:92px;height:92px;min-width:92px;border:7px solid #e4ebe8;border-top-color:var(--role-dinas,#167a5c);border-right-color:var(--role-dinas,#167a5c);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff}
-.rc2-progress-ring strong{font-size:1.25rem;line-height:1.15}.rc2-progress-ring span{font-size:.62rem;color:var(--muted,#687782);text-align:center}
+.rc2-progress-ring{width:92px;height:92px;min-width:92px;border:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(closest-side,#fff 80%,transparent 81% 100%),conic-gradient(var(--ui-accent,#167a5c) calc(var(--rc2-pct,0) * 1%),#e4ebe8 0)}
+.rc2-progress-ring strong{font-size:1.2rem;line-height:1.1}.rc2-progress-ring span{max-width:60px;font-size:.58rem;line-height:1.15;color:var(--muted,#687782);text-align:center}
 .rc2-flow-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 .rc2-flow-strip>div{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid var(--border,#d2d2d7);border-radius:12px;background:#fff;color:var(--muted,#687782);font-size:.78rem;font-weight:650}
 .rc2-flow-strip>div.active{border-color:#9bb9ad;background:#f3f8f5;color:#165f49}
@@ -16683,7 +16774,7 @@ window.removeTaxAllocationV2523=async function(id){
 .btn.rc2-is-busy{opacity:.8;cursor:wait}.rc2-spinner{display:inline-block;width:12px;height:12px;margin-right:7px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;animation:rc2Spin .7s linear infinite}@keyframes rc2Spin{to{transform:rotate(360deg)}}
 .rc2-submit-button:disabled,.rc2-score-actions .btn:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:900px){.rc2-assessment-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.rc2-review-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.rc2-workbench-top{flex-direction:column}.rc2-workbench-top-actions{width:100%;justify-content:space-between}}
-@media(max-width:700px){.rc2-assessment-intro{align-items:flex-start;padding:15px;gap:10px}.rc2-progress-ring{width:72px;height:72px;min-width:72px;border-width:5px}.rc2-progress-ring strong{font-size:1rem}.rc2-progress-ring span{font-size:.56rem}.rc2-flow-strip{grid-template-columns:1fr}.rc2-flow-strip>div{padding:8px 10px}.rc2-assessment-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.rc2-section-heading{align-items:flex-start;flex-direction:column}.rc2-submit-panel{align-items:stretch;flex-direction:column}.rc2-submit-button{width:100%}.rc2-dinas-decision-head{align-items:flex-start;flex-direction:column}.rc2-total-score{align-self:flex-start}.rc2-review-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.rc2-transaction-head{flex-direction:column}.rc2-evidence-links{align-items:flex-start;flex-direction:row;flex-wrap:wrap}.rc2-decision-row .btn{flex:1 1 calc(50% - 6px)}.rc2-score-fields{grid-template-columns:1fr!important}.rc2-finalize-row{align-items:stretch;flex-direction:column}.rc2-finalize-button{width:100%}.rc2-confirm-dialog{padding:18px}}
+@media(max-width:700px){.rc2-assessment-intro{align-items:flex-start;padding:15px;gap:10px}.rc2-progress-ring{width:72px;height:72px;min-width:72px}.rc2-progress-ring strong{font-size:1rem}.rc2-progress-ring span{font-size:.56rem}.rc2-flow-strip{grid-template-columns:1fr}.rc2-flow-strip>div{padding:8px 10px}.rc2-assessment-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.rc2-section-heading{align-items:flex-start;flex-direction:column}.rc2-submit-panel{align-items:stretch;flex-direction:column}.rc2-submit-button{width:100%}.rc2-dinas-decision-head{align-items:flex-start;flex-direction:column}.rc2-total-score{align-self:flex-start}.rc2-review-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.rc2-transaction-head{flex-direction:column}.rc2-evidence-links{align-items:flex-start;flex-direction:row;flex-wrap:wrap}.rc2-decision-row .btn{flex:1 1 calc(50% - 6px)}.rc2-score-fields{grid-template-columns:1fr!important}.rc2-finalize-row{align-items:stretch;flex-direction:column}.rc2-finalize-button{width:100%}.rc2-confirm-dialog{padding:18px}}
 </style>
 <style id="rc2AssessmentGroupSearchStyle">
 .rc2-group-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0;padding:10px 12px;border:1px solid var(--border,#d2d2d7);border-radius:12px;background:#fff}
@@ -16798,7 +16889,7 @@ window.removeTaxAllocationV2523=async function(id){
     return map[String(status||'').toUpperCase()]||'Belum diputuskan';
   }
   function rc2StatusPill(status,stale){
-    if(stale)return '<span class="rc2-status-pill stale">Perlu review ulang</span>';
+    if(stale)return '<span class="rc2-status-pill stale">Perlu diperiksa ulang</span>';
     const s=String(status||'').toUpperCase();
     if(s==='SELESAI')return '<span class="rc2-status-pill done">Selesai</span>';
     if(s==='N/A')return '<span class="rc2-status-pill na">Tidak berlaku</span>';
@@ -16845,28 +16936,28 @@ window.removeTaxAllocationV2523=async function(id){
       else {
         const can=!!wb.can_submit,blockers=rc2Phase1Blockers(wb,s);
         const note=status==='FASE_1_REVISI'?`<div class="message warning"><b>DINAS meminta revisi.</b><p>${esc(wb.readiness?.phase1_revision_note||'Baca catatan pengembalian DINAS, perbaiki komponen terkait, lalu kirim ulang.')}</p></div>`:'';
-        footer=`${note}<div class="rc2-submit-panel"><div><b>${status==='FASE_1_REVISI'?'Kirim ulang hasil Fase 1':'Kirim hasil Fase 1 kepada DINAS'}</b><p>${can?'Semua prasyarat pengiriman sudah terpenuhi. Periksa kembali sekolah, periode, dan nilai sebelum mengirim.':'Pengiriman belum dapat dilakukan. Selesaikan prasyarat berikut terlebih dahulu.'}</p>${!can&&blockers.length?`<ul class="rc2-blocker-list">${blockers.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div><button class="btn btn-primary rc2-submit-button" type="button" onclick="submitFase1PengawasRc2('${esc(wb.id_asesmen)}',this)" ${can?'':'disabled'}>${status==='FASE_1_REVISI'?'Kirim ulang ke DINAS':'Kirim ke DINAS'} <span aria-hidden="true">→</span></button></div>`;
+        footer=`${note}<div class="rc2-submit-panel"><div><b>${status==='FASE_1_REVISI'?'Kirim ulang hasil Fase 1':'Kirim hasil Fase 1 ke DINAS'}</b><p>${can?'Semua syarat pengiriman sudah terpenuhi. Periksa kembali sekolah, periode, dan nilai sebelum mengirim.':'Pengiriman belum dapat dilakukan. Selesaikan syarat berikut terlebih dahulu.'}</p>${!can&&blockers.length?`<ul class="rc2-blocker-list">${blockers.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div><button class="btn btn-primary rc2-submit-button" type="button" onclick="submitFase1PengawasRc2('${esc(wb.id_asesmen)}',this)" ${can?'':'disabled'}>${status==='FASE_1_REVISI'?'Kirim ulang ke DINAS':'Kirim ke DINAS'} <span aria-hidden="true">→</span></button></div>`;
       }
     }else{
       if(status==='FASE_1_DIAJUKAN'){
         const score=wb.phase1_score==null?(s.nilai_fase1==null?'—':rc2Score(s.nilai_fase1)):rc2Score(wb.phase1_score);
-        footer=`<div class="rc2-dinas-decision"><div class="rc2-dinas-decision-head"><div><span class="rc2-eyebrow">TINDAKAN DINAS</span><h3>Hasil Fase 1 menunggu persetujuan</h3><p>Setelah disetujui, Rekonsiliasi tercatat otomatis dan sekolah langsung siap dinilai pada Fase 2.</p></div><div class="rc2-total-score"><strong>${score}</strong><span>/ 100</span></div></div><div class="field"><label for="rc2F1DinasNote">Catatan DINAS <span class="muted">(opsional untuk persetujuan)</span></label><textarea id="rc2F1DinasNote" rows="3" placeholder="Catatan review atau dasar keputusan DINAS..."></textarea><small class="muted">Jika dikembalikan, catatan minimal 5 karakter wajib diisi.</small></div><div class="rc2-decision-actions"><button class="btn btn-light" type="button" onclick="returnFase1DinasRc2('${esc(wb.id_asesmen)}',this)">Kembalikan untuk revisi</button><button class="btn btn-primary" type="button" onclick="approveFase1DinasRc2('${esc(wb.id_asesmen)}',this)">Setujui Fase 1 &amp; Siapkan Fase 2 ✓</button></div></div>`;
+        footer=`<div class="rc2-dinas-decision"><div class="rc2-dinas-decision-head"><div><span class="rc2-eyebrow">TINDAKAN DINAS</span><h3>Hasil Fase 1 menunggu persetujuan</h3><p>Setelah disetujui, Rekonsiliasi tercatat otomatis dan sekolah langsung siap dinilai pada Fase 2.</p></div><div class="rc2-total-score"><strong>${score}</strong><span>/ 100</span></div></div><div class="field"><label for="rc2F1DinasNote">Catatan DINAS <span class="muted">(opsional untuk persetujuan)</span></label><textarea id="rc2F1DinasNote" rows="3" placeholder="Catatan tinjauan atau dasar keputusan DINAS..."></textarea><small class="muted">Jika dikembalikan, catatan minimal 5 karakter wajib diisi.</small></div><div class="rc2-decision-actions"><button class="btn btn-light" type="button" onclick="returnFase1DinasRc2('${esc(wb.id_asesmen)}',this)">Kembalikan untuk revisi</button><button class="btn btn-primary" type="button" onclick="approveFase1DinasRc2('${esc(wb.id_asesmen)}',this)">Setujui Fase 1 &amp; Siapkan Fase 2 ✓</button></div></div>`;
       }else if(['FASE_1_SELESAI','FASE_2_SELESAI','FINAL'].includes(status)){
         const goF2Btn=(isDinas()&&p.ready_for_phase2&&!p.phase2_done)?`<div style="margin-top:10px"><button class="btn btn-primary" type="button" onclick="openPhase2FromFase1Rc2('${esc(wb.npsn)}','${esc(wb.id_periode)}')">Lanjut ke Penilaian Fase 2 →</button></div>`:'';
         footer=`<div class="message ok"><b>Fase 1 sudah disetujui DINAS.</b> Nilai: <b>${wb.phase1_score==null?'—':rc2Score(wb.phase1_score)} / 100</b>.${goF2Btn}</div>${rc2ReadinessBanner_(p)}`;
       }else if(status==='FASE_1_REVISI'){
-        footer='<div class="message warning"><b>Fase 1 sedang direvisi Pengawas.</b><p>DINAS telah mengembalikan hasil dengan catatan. Tunggu pengajuan ulang sebelum melakukan review berikutnya.</p></div>';
+        footer='<div class="message warning"><b>Fase 1 sedang diperbaiki Pengawas.</b><p>DINAS telah mengembalikan hasil dengan catatan. Tunggu pengiriman ulang sebelum memeriksa kembali.</p></div>';
       }else footer='<div class="message warning"><b>Belum ada pengajuan Fase 1 dari Pengawas.</b><p>DINAS dapat memantau kesiapan sekolah, tetapi belum dapat menyetujui penilaian.</p></div>';
     }
 
-    const visualBanner1=wb.bku_mode==='VISUAL_PDF'?'<div class="message info" style="margin-bottom:12px"><b>Mode Penilaian Visual PDF BKU Scan:</b> BKU Scan resmi (SPJ-01) dan 10 dokumen sudah lengkap. Tidak ada baris transaksi BKU terurai—Pengawas dapat langsung memeriksa dokumen PDF di sisi kiri dan mengisi skor <b>0–4</b> per komponen.</div>':'';
-    const appealBanner=wb.appeal_reassessment_required?`<div class="message warning"><b>Penilaian ulang karena keberatan overall.</b><p>Pengawas wajib meninjau ulang seluruh 4 komponen SPJ 01–04. Komponen yang sudah ditinjau ulang: <b>${fmtNum(wb.appeal_reviewed_count||0)}/4</b>. Rekonsiliasi dan Fase 2 akan diulang setelah Fase 1 disetujui kembali.</p></div>`:'';
+    const visualBanner1=wb.bku_mode==='VISUAL_PDF'?'<div class="message info" style="margin-bottom:12px"><b>Mode Penilaian PDF BKU Scan:</b> BKU Scan resmi (SPJ-01) dan 10 dokumen sudah lengkap. Pengawas dapat langsung memeriksa dokumen PDF di sisi kiri dan memilih nilai <b>0–4</b> per komponen di sisi kanan.</div>':'';
+    const appealBanner=wb.appeal_reassessment_required?`<div class="message warning"><b>Penilaian ulang karena keberatan penilaian.</b><p>Pengawas wajib meninjau ulang seluruh 4 komponen SPJ 01–04. Komponen yang sudah ditinjau ulang: <b>${fmtNum(wb.appeal_reviewed_count||0)}/4</b>. Rekonsiliasi dan Fase 2 akan diperbarui setelah Fase 1 disetujui kembali.</p></div>`:'';
     const score=s.nilai_fase1==null?(wb.phase1_score==null?'—':rc2Score(wb.phase1_score)):rc2Score(s.nilai_fase1);
     return `${rc2PipelineCards_(p)}<section class="f2-cockpit rc2-assessment-shell">
-      <div class="rc2-assessment-intro"><div><span class="rc2-eyebrow">${isPengawas()?'RUANG KERJA PENGAWAS':'RUANG REVIEW DINAS'}</span><h3>Penilaian Fase 1</h3><p>Fase 1 mencakup SPJ 01–04. Periksa PDF bukti, tetapkan skor 0–4 per komponen, lalu kirim atau setujui.</p></div><div class="rc2-progress-ring"><strong>${complete}/4</strong><span>komponen selesai</span></div></div>
-      <div class="rc2-flow-strip"><div class="active"><b>1</b><span>Periksa bukti</span></div><div class="${complete===4?'active':''}"><b>2</b><span>Selesaikan 4 komponen</span></div><div class="${status==='FASE_1_DIAJUKAN'||['FASE_1_SELESAI','FASE_2_SELESAI','FINAL'].includes(status)?'active':''}"><b>3</b><span>${isPengawas()?'Kirim ke DINAS':'Review DINAS'}</span></div></div>
+      <div class="rc2-assessment-intro"><div><span class="rc2-eyebrow">${isPengawas()?'RUANG KERJA PENGAWAS':'RUANG TINJAUAN DINAS'}</span><h3>Penilaian Fase 1</h3><p>Fase 1 mencakup SPJ 01–04. Periksa PDF bukti, tetapkan skor 0–4 per komponen, lalu kirim ke DINAS.</p></div><div class="rc2-progress-ring" style="--rc2-pct:${Math.round(progress)}"><strong>${complete}/4</strong><span>komponen selesai</span></div></div>
+      <div class="rc2-flow-strip"><div class="active"><b>1</b><span>Periksa bukti PDF</span></div><div class="${complete===4?'active':''}"><b>2</b><span>Selesaikan 4 komponen</span></div><div class="${status==='FASE_1_DIAJUKAN'||['FASE_1_SELESAI','FASE_2_SELESAI','FINAL'].includes(status)?'active':''}"><b>3</b><span>${isPengawas()?'Kirim ke DINAS':'Persetujuan DINAS'}</span></div></div>
       <div class="rc2-assessment-kpis"><div class="stat"><small>Komponen selesai</small><strong>${complete}/4</strong><div class="rc2-mini-progress"><i style="width:${progress}%"></i></div></div><div class="stat"><small>Nilai Fase 1</small><strong>${score}</strong><small class="muted">dari 100</small></div><div class="stat"><small>Temuan belum diverifikasi</small><strong>${fmtNum(wb.pending_findings||0)}</strong></div><div class="stat"><small>Status proses</small><strong class="rc2-status-text">${esc(status.replaceAll('_',' ')||'BELUM')}</strong></div></div>
-      ${visualBanner1}${appealBanner}<div class="rc2-section-heading"><div><h3>Komponen SPJ 01–04</h3><p>Pilih komponen untuk membuka PDF dan mengisi penilaian.</p></div><span class="rc2-readonly-chip">${readonly?'Baca saja':'Dapat diperbarui'}</span></div>
+      ${visualBanner1}${appealBanner}<div class="rc2-section-heading"><div><h3>Komponen SPJ 01–04</h3><p>Pilih komponen untuk membuka PDF dan mengisi penilaian.</p></div><span class="rc2-readonly-chip">${readonly?'Mode Lihat':'Dapat Diisi / Diubah'}</span></div>
       <div class="f2-component-grid rc2-component-grid">${cards||msg('Komponen penilaian belum tersedia.','warning')}</div>
       <div id="rc2F1WorkbenchDetail"></div>${footer}
     </section>`;
@@ -16882,15 +16973,15 @@ window.removeTaxAllocationV2523=async function(id){
     }).join('');
     const finalReady=!!(s.all_complete&&!p.phase2_done&&wb.can_save&&(!wb.appeal_reassessment_required||Number(wb.appeal_reviewed_count||0)===6));
     const finalBtn=finalReady?`<button class="btn btn-primary rc2-finalize-button" type="button" onclick="finalizePhase2FromComponentsRc2(this)">Tetapkan nilai Fase 2 <span aria-hidden="true">→</span></button>`:'';
-    const visualBanner2=wb.bku_mode==='VISUAL_PDF'?'<div class="message info" style="margin-bottom:12px"><b>Mode Penilaian Visual PDF BKU Scan:</b> Tidak ada baris transaksi BKU terurai—DINAS dapat langsung memeriksa PDF SPJ 05–10 dan mengisi skor <b>0–4</b> per komponen.</div>':'';
-    const appealNote=wb.appeal_reassessment_required?`<div class="message warning"><b>Penilaian ulang karena keberatan sekolah.</b><p>DINAS wajib meninjau ulang seluruh 6 komponen SPJ 05–10. Komponen yang sudah ditinjau ulang: <b>${fmtNum(wb.appeal_reviewed_count||0)}/6</b>. Nilai lama tetap menjadi riwayat dan finalisasi ditahan sampai review ulang selesai.</p></div>`:'';
-    const gateNote=!p.reconciliation_done?'<div class="message warning"><b>Rekonsiliasi belum selesai.</b><p>Setujui ulang atau jalankan rekonsiliasi agar Penilaian Fase 2 dapat disimpan.</p></div>':(readonly&&!p.phase2_done?'<div class="message warning"><b>Mode baca saja.</b><p>Akses penilaian belum terbuka untuk sekolah/periode ini. Pastikan saklar Penilaian DINAS (Fase 2) sudah dibuka.</p></div>':'');
+    const visualBanner2=wb.bku_mode==='VISUAL_PDF'?'<div class="message info" style="margin-bottom:12px"><b>Mode Penilaian PDF BKU Scan:</b> DINAS dapat langsung memeriksa PDF SPJ 05–10 dan mengisi skor <b>0–4</b> per komponen.</div>':'';
+    const appealNote=wb.appeal_reassessment_required?`<div class="message warning"><b>Penilaian ulang karena keberatan sekolah.</b><p>DINAS wajib meninjau ulang seluruh 6 komponen SPJ 05–10. Komponen yang sudah ditinjau ulang: <b>${fmtNum(wb.appeal_reviewed_count||0)}/6</b>. Nilai lama tetap menjadi riwayat dan pengesahan akhir ditahan sampai peninjauan selesai.</p></div>`:'';
+    const gateNote=!p.reconciliation_done?'<div class="message warning"><b>Rekonsiliasi belum selesai.</b><p>Setujui ulang Fase 1 atau catat rekonsiliasi agar Penilaian Fase 2 dapat disimpan.</p></div>':(readonly&&!p.phase2_done?'<div class="message warning"><b>Mode Lihat saja.</b><p>Akses penilaian belum terbuka untuk sekolah/periode ini. Pastikan tahap Penilaian DINAS (Fase 2) sudah dibuka.</p></div>':'');
     const score=p.phase2_score==null?'—':rc2Score(p.phase2_score);
     return `${rc2PipelineCards_(p)}${rc2ReadinessBanner_(p)}<section class="f2-cockpit rc2-assessment-shell">
-      <div class="rc2-assessment-intro"><div><span class="rc2-eyebrow">RUANG KERJA DINAS</span><h3>Penilaian Fase 2</h3><p>DINAS menilai SPJ 05–10 setelah Fase 1 disetujui. Buka komponen, periksa PDF bukti, dan tetapkan skor 0–4.</p></div><div class="rc2-progress-ring"><strong>${complete}/6</strong><span>komponen selesai</span></div></div>
+      <div class="rc2-assessment-intro"><div><span class="rc2-eyebrow">RUANG KERJA DINAS</span><h3>Penilaian Fase 2</h3><p>DINAS menilai SPJ 05–10 setelah Fase 1 disetujui. Buka komponen, periksa PDF bukti, dan tetapkan skor 0–4.</p></div><div class="rc2-progress-ring" style="--rc2-pct:${Math.round(progress)}"><strong>${complete}/6</strong><span>komponen selesai</span></div></div>
       <div class="rc2-flow-strip"><div class="active"><b>1</b><span>Fase 1 disetujui</span></div><div class="${p.reconciliation_done?'active':''}"><b>2</b><span>Rekonsiliasi</span></div><div class="${complete===6?'active':''}"><b>3</b><span>Penilaian Fase 2</span></div></div>
       <div class="rc2-assessment-kpis"><div class="stat"><small>Komponen selesai</small><strong>${complete}/6</strong><div class="rc2-mini-progress"><i style="width:${progress}%"></i></div></div><div class="stat"><small>Nilai Fase 2</small><strong>${score}</strong><small class="muted">dari 100</small></div><div class="stat"><small>Rekonsiliasi</small><strong class="rc2-status-text">${p.reconciliation_done?'SELESAI':'BELUM'}</strong></div><div class="stat"><small>Status Fase 2</small><strong class="rc2-status-text">${p.phase2_done?'SELESAI':'PROSES'}</strong></div></div>
-      ${visualBanner2}${appealNote}${gateNote}<div class="rc2-section-heading"><div><h3>Komponen SPJ 05–10</h3><p>Buka komponen untuk melihat PDF dan menetapkan skor 0–4.</p></div><span class="rc2-readonly-chip">${readonly?'Baca saja':'Dapat diperbarui'}</span></div>
+      ${visualBanner2}${appealNote}${gateNote}<div class="rc2-section-heading"><div><h3>Komponen SPJ 05–10</h3><p>Buka komponen untuk melihat PDF dan menetapkan skor 0–4.</p></div><span class="rc2-readonly-chip">${readonly?'Mode Lihat':'Dapat Diisi / Diubah'}</span></div>
       <div class="f2-component-grid rc2-component-grid">${cards||msg('Komponen Fase 2 belum tersedia.','warning')}</div>
       <div class="rc2-finalize-row">${finalBtn}${p.phase2_done?`<div class="rc2-final-result"><span class="badge badge-success">FASE 2 SELESAI</span><b>Nilai Fase 2 ${p.phase2_score==null?'—':rc2Score(p.phase2_score)} / 100</b><span>Nilai akhir ${p.final_score==null?'—':rc2Score(p.final_score)} / 100</span></div>`:''}</div>
       <div id="rc2F2WorkbenchDetail"></div>
@@ -16975,7 +17066,7 @@ window.removeTaxAllocationV2523=async function(id){
     const bkuComp=sortedComps.find(x=>Number(x.no)===1&&x.document?.file_id);
     const bkuCompareBtn=(Number(c.no)!==1&&bkuComp)?`<button class="btn btn-light btn-sm rc2-bku-compare-btn" type="button" data-rc2-bku-compare="F1" onclick="toggleBkuCompareDrawerRc2('F1')">📄 Bandingkan BKU</button>`:'';
     const navGroup=`<span class="rc2-comp-nav-group"><button class="btn btn-light btn-sm" type="button" title="Komponen sebelumnya" ${hasPrev?'':'disabled'} onclick="rc2StepComponentRc2('F1',-1)">‹ Komp. Seb.</button><button class="btn btn-light btn-sm" type="button" title="Komponen berikutnya" ${hasNext?'':'disabled'} onclick="rc2StepComponentRc2('F1',1)">Komp. Ber. ›</button></span>`;
-    host.innerHTML=`<div class="rc2-workbench-shell" data-rc2-wb-phase="F1"><div class="rc2-workbench-top"><div><span class="rc2-eyebrow">PEMERIKSAAN FASE 1 · KOMPONEN ${String(c.no).padStart(2,'0')} / ${String(sortedComps.length||10).padStart(2,'0')} · BOBOT ${fmtNum(c.bobot)}</span><h3>${esc(c.nama)}</h3><p>${isVisualOnly?'Baca dokumen PDF di sebelah kiri, pilih nilai 0–4 di sebelah kanan, lalu klik Simpan &amp; Lanjut.':'Periksa kesesuaian transaksi BKU dengan PDF bukti di sebelah kiri, lalu tetapkan skor.'}</p></div><div class="rc2-workbench-top-actions">${navGroup}${bkuCompareBtn}<span class="rc2-readonly-chip">${readonly?'Baca saja':'Mode Penilaian Pengawas'}</span><button class="btn btn-light btn-sm rc2-fs-panel-toggle" type="button" data-rc2-fs-panel-toggle="F1" hidden onclick="toggleAssessmentFullscreenPanelRc2('F1',this)">⇄ Sembunyikan Panel Skor</button><button class="btn btn-light btn-sm" type="button" onclick="rc2CloseAssessmentWorkbench('F1')">Tutup</button></div></div>
+    host.innerHTML=`<div class="rc2-workbench-shell" data-rc2-wb-phase="F1"><div class="rc2-workbench-top"><div><span class="rc2-eyebrow">PEMERIKSAAN FASE 1 · KOMPONEN ${String(c.no).padStart(2,'0')} / ${String(sortedComps.length||10).padStart(2,'0')} · BOBOT ${fmtNum(c.bobot)}</span><h3>${esc(c.nama)}</h3><p>${isVisualOnly?'Baca dokumen PDF di sebelah kiri, pilih nilai 0–4 di sebelah kanan, lalu klik Simpan &amp; Lanjut.':'Periksa kesesuaian transaksi BKU dengan PDF bukti di sebelah kiri, lalu tetapkan skor.'}</p></div><div class="rc2-workbench-top-actions">${navGroup}${bkuCompareBtn}<span class="rc2-readonly-chip">${readonly?'Mode Lihat':'Mode Penilaian Pengawas'}</span><button class="btn btn-light btn-sm rc2-fs-panel-toggle" type="button" data-rc2-fs-panel-toggle="F1" hidden onclick="toggleAssessmentFullscreenPanelRc2('F1',this)">⇄ Sembunyikan Skor</button><button class="btn btn-light btn-sm" type="button" onclick="rc2CloseAssessmentWorkbench('F1')">Tutup</button></div></div>
       <div class="f2-workbench"><section class="f2-pdf-pane"><div class="f2-pane-head"><div><b>Dokumen PDF (${esc(c.document?.nama_file||'PDF belum tersedia')})</b></div><div class="rc2-pdf-controls"><button class="btn btn-light btn-sm" type="button" title="Halaman sebelumnya" aria-label="Halaman sebelumnya" onclick="phase1PdfPrevRc2()">‹ Seb.</button><span id="f1PdfPageInfo" class="badge badge-info">1 / ?</span><button class="btn btn-light btn-sm" type="button" title="Halaman berikutnya" aria-label="Halaman berikutnya" onclick="phase1PdfNextRc2()">Ber. ›</button><label class="rc2-pdf-jump-wrap" title="Lompat langsung ke nomor halaman"><span>Hal.</span><input id="f1PdfJumpInput" type="number" min="1" value="1" aria-label="Lompat ke halaman PDF" onchange="phase1PdfJumpRc2(this.value)"></label><button class="btn btn-light btn-sm" type="button" title="Perkecil tampilan PDF" aria-label="Perkecil PDF" onclick="phase1PdfZoomRc2(-.2)">− Kecil</button><span id="f1PdfZoomInfo" class="rc2-zoom-pill">100%</span><button class="btn btn-light btn-sm" type="button" title="Perbesar tampilan PDF" aria-label="Perbesar PDF" onclick="phase1PdfZoomRc2(.2)">+ Besar</button><button class="btn btn-primary btn-sm rc2-pdf-expand-btn" type="button" data-rc2-pdf-expand="F1" title="Buka layar penuh berdampingan dengan panel skor" aria-label="Buka layar penuh" onclick="toggleAssessmentPdfFullscreenRc2('F1',this)">🔍 Layar Penuh</button></div></div>${c.document?.file_id?`<div class="rc2-pdf-searchbar"><input id="f1PdfSearchInput" type="search" placeholder="Cari kata / nominal / no. bukti di halaman PDF..." aria-label="Cari teks di halaman PDF" onkeydown="if(event.key==='Enter'){event.preventDefault();searchAssessmentPdfRc2('F1');}"><button class="btn btn-light btn-sm" type="button" onclick="searchAssessmentPdfRc2('F1')">Cari Halaman</button><div id="f1PdfSearchResults" class="rc2-pdf-search-results"></div></div>`:''}<div id="f1PdfFrame" class="f2-pdf-frame">${c.document?.file_id?loading('Memuat PDF...'):msg('PDF komponen ini belum tersedia.','warning')}</div></section>
       <aside class="f2-review-pane"><div class="f2-pane-head"><div><b>${isVisualOnly?'Penilaian Komponen (0–4)':(readonly?'Hasil Pemeriksaan':'Pemeriksaan &amp; Skor')}</b><div class="muted">${esc(c.subtitle||'')}</div></div>${analysisHeadBtn}</div><div id="f1ReviewContent" class="f2-review-content"></div></aside></div></div>`;
     renderPhase1ReviewListRc2_();
@@ -17001,7 +17092,7 @@ window.removeTaxAllocationV2523=async function(id){
     const bkuComp=sortedComps.find(x=>Number(x.no)===1&&x.document?.file_id);
     const bkuCompareBtn=(Number(c.no)!==1&&bkuComp)?`<button class="btn btn-light btn-sm rc2-bku-compare-btn" type="button" data-rc2-bku-compare="F2" onclick="toggleBkuCompareDrawerRc2('F2')">📄 Bandingkan BKU</button>`:'';
     const navGroup=`<span class="rc2-comp-nav-group"><button class="btn btn-light btn-sm" type="button" title="Komponen sebelumnya" ${hasPrev?'':'disabled'} onclick="rc2StepComponentRc2('F2',-1)">‹ Komp. Seb.</button><button class="btn btn-light btn-sm" type="button" title="Komponen berikutnya" ${hasNext?'':'disabled'} onclick="rc2StepComponentRc2('F2',1)">Komp. Ber. ›</button></span>`;
-    host.innerHTML=`<div class="rc2-workbench-shell" data-rc2-wb-phase="F2"><div class="rc2-workbench-top"><div><span class="rc2-eyebrow">PENILAIAN FASE 2 · KOMPONEN ${String(c.no).padStart(2,'0')} / ${String(sortedComps.length||10).padStart(2,'0')} · BOBOT ${fmtNum(c.bobot)}</span><h3>${esc(c.nama)}</h3><p>${isVisualOnly?'Baca dokumen PDF di sebelah kiri, pilih nilai 0–4 di sebelah kanan, lalu klik Simpan &amp; Lanjut.':'Periksa kesesuaian transaksi BKU dengan PDF bukti di sebelah kiri, lalu tetapkan skor.'}</p></div><div class="rc2-workbench-top-actions">${navGroup}${bkuCompareBtn}<span class="rc2-readonly-chip">${readonly?'Baca saja':'Mode Penilaian DINAS'}</span><button class="btn btn-light btn-sm rc2-fs-panel-toggle" type="button" data-rc2-fs-panel-toggle="F2" hidden onclick="toggleAssessmentFullscreenPanelRc2('F2',this)">⇄ Sembunyikan Panel Skor</button><button class="btn btn-light btn-sm" type="button" onclick="rc2CloseAssessmentWorkbench('F2')">Tutup</button></div></div>
+    host.innerHTML=`<div class="rc2-workbench-shell" data-rc2-wb-phase="F2"><div class="rc2-workbench-top"><div><span class="rc2-eyebrow">PENILAIAN FASE 2 · KOMPONEN ${String(c.no).padStart(2,'0')} / ${String(sortedComps.length||10).padStart(2,'0')} · BOBOT ${fmtNum(c.bobot)}</span><h3>${esc(c.nama)}</h3><p>${isVisualOnly?'Baca dokumen PDF di sebelah kiri, pilih nilai 0–4 di sebelah kanan, lalu klik Simpan &amp; Lanjut.':'Periksa kesesuaian transaksi BKU dengan PDF bukti di sebelah kiri, lalu tetapkan skor.'}</p></div><div class="rc2-workbench-top-actions">${navGroup}${bkuCompareBtn}<span class="rc2-readonly-chip">${readonly?'Mode Lihat':'Mode Penilaian DINAS'}</span><button class="btn btn-light btn-sm rc2-fs-panel-toggle" type="button" data-rc2-fs-panel-toggle="F2" hidden onclick="toggleAssessmentFullscreenPanelRc2('F2',this)">⇄ Sembunyikan Skor</button><button class="btn btn-light btn-sm" type="button" onclick="rc2CloseAssessmentWorkbench('F2')">Tutup</button></div></div>
       <div class="f2-workbench"><section class="f2-pdf-pane"><div class="f2-pane-head"><div><b>Dokumen PDF (${esc(c.document?.nama_file||'PDF belum tersedia')})</b></div><div class="rc2-pdf-controls"><button class="btn btn-light btn-sm" type="button" title="Halaman sebelumnya" aria-label="Halaman sebelumnya" onclick="phase2PdfPrevRc2()">‹ Seb.</button><span id="f2PdfPageInfo" class="badge badge-info">1 / ?</span><button class="btn btn-light btn-sm" type="button" title="Halaman berikutnya" aria-label="Halaman berikutnya" onclick="phase2PdfNextRc2()">Ber. ›</button><label class="rc2-pdf-jump-wrap" title="Lompat langsung ke nomor halaman"><span>Hal.</span><input id="f2PdfJumpInput" type="number" min="1" value="1" aria-label="Lompat ke halaman PDF" onchange="phase2PdfJumpRc2(this.value)"></label><button class="btn btn-light btn-sm" type="button" title="Perkecil tampilan PDF" aria-label="Perkecil PDF" onclick="phase2PdfZoomRc2(-.2)">− Kecil</button><span id="f2PdfZoomInfo" class="rc2-zoom-pill">100%</span><button class="btn btn-light btn-sm" type="button" title="Perbesar tampilan PDF" aria-label="Perbesar PDF" onclick="phase2PdfZoomRc2(.2)">+ Besar</button><button class="btn btn-primary btn-sm rc2-pdf-expand-btn" type="button" data-rc2-pdf-expand="F2" title="Buka layar penuh berdampingan dengan panel skor" aria-label="Buka layar penuh" onclick="toggleAssessmentPdfFullscreenRc2('F2',this)">🔍 Layar Penuh</button></div></div>${c.document?.file_id?`<div class="rc2-pdf-searchbar"><input id="f2PdfSearchInput" type="search" placeholder="Cari kata / nominal / no. bukti di halaman PDF..." aria-label="Cari teks di halaman PDF" onkeydown="if(event.key==='Enter'){event.preventDefault();searchAssessmentPdfRc2('F2');}"><button class="btn btn-light btn-sm" type="button" onclick="searchAssessmentPdfRc2('F2')">Cari Halaman</button><div id="f2PdfSearchResults" class="rc2-pdf-search-results"></div></div>`:''}<div id="f2PdfFrame" class="f2-pdf-frame">${c.document?.file_id?loading('Memuat PDF...'):msg('PDF komponen ini belum tersedia.','warning')}</div></section>
       <aside class="f2-review-pane"><div class="f2-pane-head"><div><b>${isVisualOnly?'Penilaian Komponen (0–4)':'Pemeriksaan &amp; Skor DINAS'}</b><div class="muted">${esc(c.subtitle||'')}</div></div>${analysisHeadBtn}</div><div id="f2ReviewContent" class="f2-review-content"></div></aside></div></div>`;
     renderPhase2ReviewListRc2_();
@@ -17274,7 +17365,7 @@ window.removeTaxAllocationV2523=async function(id){
     const ok=await rc2ConfirmAction_({title:'Tetapkan nilai Fase 2?',message:'Sistem akan menghitung nilai Fase 2 dari enam komponen yang telah diselesaikan dan memeriksa kembali integritas Fase 1 serta Rekonsiliasi. Tindakan ini menetapkan hasil tahap Fase 2.',confirmLabel:'Tetapkan nilai Fase 2'});
     if(!ok)return;
     return window.rc2RunAssessmentAction_(`f2-finalize-${wb.id_asesmen||wb.npsn}-${wb.id_periode}`,button,'Menetapkan nilai Fase 2...',async()=>{
-      try{const r=await api('finalisasiPenilaianFase2',{data:{npsn:wb.npsn,id_periode:wb.id_periode,catatan:'Nilai dihitung dari 6 komponen Fase 2 berbasis evidence.'}});toast(`Fase 2 selesai. Nilai ${Number(r.nilai_fase_2??r.nilai_akhir).toFixed(2)} / 100.`,'ok',6500);await loadFase2Rc2();}
+      try{const r=await api('finalisasiPenilaianFase2',{data:{npsn:wb.npsn,id_periode:wb.id_periode,catatan:'Nilai dihitung dari 6 komponen Fase 2 berbasis bukti PDF.'}});toast(`Fase 2 selesai. Nilai ${Number(r.nilai_fase_2??r.nilai_akhir).toFixed(2)} / 100.`,'ok',6500);await loadFase2Rc2();}
       catch(e){toast(errorText(e),'error',7000);}
     });
   };
