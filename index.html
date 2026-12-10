@@ -2719,23 +2719,28 @@ function authView(notice=''){
             </div>
 
             <div class="field">
-              <label>Verifikasi Keamanan</label>
-              <div class="slide-guard" id="secureCaptchaLogo" role="slider" tabindex="0" aria-label="Geser perisai ke kanan untuk verifikasi keamanan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-describedby="secureCaptchaStatus">
-                <div class="slide-guard-fill" id="slideGuardFill"></div>
-                <div class="slide-guard-label">
-                  <span id="secureCaptchaStatus" class="slide-guard-text">Geser perisai ke kanan →</span>
-                </div>
-                <div class="slide-guard-thumb" id="slideGuardThumb" aria-hidden="true">
-                  <svg class="slide-guard-icon slide-guard-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 3l7 3v5c0 5-3.2 8.2-7 10-3.8-1.8-7-5-7-10V6l7-3z"></path>
-                    <path d="M9.5 12l5 0m-2.5-2.5L14.5 12l-2.5 2.5"></path>
+              <label for="secureCaptchaLogo">Verifikasi Keamanan SIMPEL SPJ</label>
+              <div class="spj-seal-guard" id="secureCaptchaLogo" role="button" tabindex="0" aria-label="Segel Verifikasi Integritas SIMPEL SPJ. Tekan dan tahan lambang kincir untuk verifikasi akses." aria-pressed="false" aria-describedby="secureCaptchaStatus slideGuardHint">
+                <div class="spj-seal-progress-bar" id="slideGuardFill" aria-hidden="true"></div>
+                <div class="spj-seal-ring-wrap" id="slideGuardThumb" aria-hidden="true">
+                  <svg class="spj-seal-svg" viewBox="0 0 48 48">
+                    <circle class="spj-seal-track" cx="24" cy="24" r="20"></circle>
+                    <circle class="spj-seal-arc" id="spjSealArc" cx="24" cy="24" r="20"></circle>
                   </svg>
-                  <svg class="slide-guard-icon slide-guard-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M5 12.5l4.2 4.2L19 7"></path>
-                  </svg>
+                  <img src="bidangsd.png" alt="" class="spj-seal-emblem" onerror="window.simpelLogoFallback_?.(this,'bidangsd.png','SP')">
+                  <span class="spj-seal-check" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M5 12.5l4.2 4.2L19 7"></path>
+                    </svg>
+                  </span>
                 </div>
+                <div class="spj-seal-copy">
+                  <small class="spj-seal-kicker">SEGEL INTEGRITAS • BIDANG SD REMBANG</small>
+                  <span id="secureCaptchaStatus" class="spj-seal-status">Tekan &amp; tahan untuk kunci segel SPJ</span>
+                </div>
+                <span class="spj-seal-badge" id="spjSealActionBadge">Tahan 0,4s</span>
               </div>
-              <div class="slide-guard-hint" id="slideGuardHint">Tahan lalu geser ke ujung kanan untuk membuktikan akses manusia.</div>
+              <div class="slide-guard-hint" id="slideGuardHint">Tahan lambang kincir ±0,4 detik (atau tekan Spasi / Enter) untuk verifikasi perangkat sebelum masuk.</div>
               <input id="captchaInput" type="hidden" value="">
             </div>
 
@@ -2747,9 +2752,9 @@ function authView(notice=''){
           </form>
 
           <div class="v219-role-row" aria-label="Jenis pengguna">
-            <div class="v219-role dinas"><span>🏛️</span><b>DINAS</b></div>
-            <div class="v219-role pengawas"><span>🔎</span><b>PENGAWAS</b></div>
-            <div class="v219-role sekolah"><span>🏫</span><b>SEKOLAH</b></div>
+            <div class="v219-role dinas"><span></span><b>DINAS</b></div>
+            <div class="v219-role pengawas"><span></span><b>PENGAWAS</b></div>
+            <div class="v219-role sekolah"><span></span><b>SEKOLAH</b></div>
           </div>
 
           <div class="v219-auth-register-link" style="display:flex;flex-direction:column;gap:8px;align-items:center">
@@ -2761,18 +2766,29 @@ function authView(notice=''){
     </main>`;
 }
 
-function resetSlideGuardVisual_(guard, statusMsg='Geser perisai ke kanan →'){
-  if(!guard)return;
+function setSealProgressVisual_(guard, pct){
   const fill=document.getElementById('slideGuardFill');
-  const thumb=document.getElementById('slideGuardThumb');
+  const arc=document.getElementById('spjSealArc');
+  const clamped=Math.max(0,Math.min(100,Number(pct)||0));
+  if(fill)fill.style.width=`${clamped}%`;
+  if(arc){
+    const circ=125.66;
+    arc.style.strokeDasharray=`${circ}`;
+    arc.style.strokeDashoffset=`${circ*(1-clamped/100)}`;
+  }
+}
+
+function resetSlideGuardVisual_(guard, statusMsg='Tekan & tahan untuk kunci segel SPJ'){
+  if(!guard)return;
   const status=document.getElementById('secureCaptchaStatus');
   const hint=document.getElementById('slideGuardHint');
-  guard.classList.remove('checked','is-verifying','is-error','is-dragging');
-  guard.setAttribute('aria-valuenow','0');
-  if(fill){fill.style.transition='width .28s cubic-bezier(.22,1,.36,1)';fill.style.width='0px';}
-  if(thumb){thumb.style.transition='transform .28s cubic-bezier(.22,1,.36,1)';thumb.style.transform='translateX(0px)';}
+  const badge=document.getElementById('spjSealActionBadge');
+  guard.classList.remove('checked','is-verifying','is-error','is-arming');
+  guard.setAttribute('aria-pressed','false');
+  setSealProgressVisual_(guard,0);
   if(status)status.textContent=statusMsg;
-  if(hint)hint.textContent='Tahan lalu geser ke ujung kanan untuk membuktikan akses manusia.';
+  if(badge)badge.textContent='Tahan 0,4s';
+  if(hint)hint.textContent='Tahan lambang kincir ±0,4 detik (atau tekan Spasi / Enter) untuk verifikasi perangkat sebelum masuk.';
 }
 
 async function startServerLoginChallengeQA25_(guardEl){
@@ -2780,21 +2796,18 @@ async function startServerLoginChallengeQA25_(guardEl){
   const input=document.getElementById('captchaInput');
   const status=document.getElementById('secureCaptchaStatus');
   const hint=document.getElementById('slideGuardHint');
-  const thumb=document.getElementById('slideGuardThumb');
-  const fill=document.getElementById('slideGuardFill');
+  const badge=document.getElementById('spjSealActionBadge');
   if(!input||!status||!guard)return;
   if(guard.dataset.busy==='1')return;
   guard.dataset.busy='1';
   input.value='';
   state.loginChallengeQA25=null;
-  guard.classList.remove('checked','is-error','is-dragging');
+  guard.classList.remove('checked','is-error','is-arming');
   guard.classList.add('is-verifying');
-  guard.setAttribute('aria-valuenow','100');
-  const maxTravel=Math.max(0,guard.clientWidth-(thumb?thumb.offsetWidth:48)-8);
-  if(thumb){thumb.style.transition='transform .2s cubic-bezier(.22,1,.36,1)';thumb.style.transform=`translateX(${maxTravel}px)`;}
-  if(fill){fill.style.transition='width .2s cubic-bezier(.22,1,.36,1)';fill.style.width='100%';}
-  status.textContent='Memverifikasi keamanan perangkat...';
-  if(hint)hint.textContent='Menghitung bukti keamanan kriptografi...';
+  setSealProgressVisual_(guard,100);
+  status.textContent='Mengautentikasi segel perangkat...';
+  if(badge)badge.textContent='Proses...';
+  if(hint)hint.textContent='Menghitung tanda bukti keamanan kriptografi SIMPEL SPJ...';
   try{
     if(!window.crypto?.subtle||!window.TextEncoder)throw new Error('Browser tidak mendukung verifikasi keamanan. Gunakan browser terbaru.');
     const challenge=await api('getLoginChallenge',{});
@@ -2813,22 +2826,25 @@ async function startServerLoginChallengeQA25_(guardEl){
       if(valid){proofCounter=counter;break;}
       if(counter>0&&counter%50000===0)await new Promise(resolve=>setTimeout(resolve,0));
     }
-    if(proofCounter<0)throw new Error('Verifikasi keamanan tidak selesai. Silakan geser ulang.');
+    if(proofCounter<0)throw new Error('Verifikasi segel keamanan tidak selesai. Silakan ulangi.');
     state.loginChallengeQA25={challenge_id:challenge.challenge_id,proof_counter:String(proofCounter)};
     input.value='verified';
     guard.classList.remove('is-verifying');
     guard.classList.add('checked');
-    status.textContent='Terverifikasi ✓';
-    if(hint)hint.textContent='Keamanan perangkat terverifikasi. Silakan tekan Masuk SIMPEL SPJ.';
+    guard.setAttribute('aria-pressed','true');
+    const sealCode=String(challenge.challenge_id).replace(/[^a-zA-Z0-9]/g,'').slice(-6).toUpperCase()||'SPJ';
+    status.textContent='Tersegel Sah • Siap Masuk';
+    if(badge)badge.textContent=`SAH · ${sealCode}`;
+    if(hint)hint.textContent='Segel integritas perangkat aktif. Silakan klik Masuk SIMPEL SPJ.';
   }catch(err){
     input.value='';
     state.loginChallengeQA25=null;
-    guard.classList.remove('is-verifying','checked');
+    guard.classList.remove('is-verifying','checked','is-arming');
     guard.classList.add('is-error');
-    if(thumb){thumb.style.transition='transform .3s cubic-bezier(.22,1,.36,1)';thumb.style.transform='translateX(0px)';}
-    if(fill){fill.style.transition='width .3s cubic-bezier(.22,1,.36,1)';fill.style.width='0px';}
-    guard.setAttribute('aria-valuenow','0');
-    status.textContent='Gagal • Geser ulang →';
+    guard.setAttribute('aria-pressed','false');
+    setSealProgressVisual_(guard,0);
+    status.textContent='Gagal • Tahan ulang segel';
+    if(badge)badge.textContent='Ulangi';
     if(hint)hint.textContent=errorText(err);
   }finally{
     guard.dataset.busy='0';
@@ -2838,68 +2854,76 @@ async function startServerLoginChallengeQA25_(guardEl){
 function initSecureCaptcha(){
   if(window.__slideGuardBoundV25)return;
   window.__slideGuardBoundV25=true;
-  let activeDrag=null;
+  const HOLD_MS=420;
+  let holdState=null;
+
+  const stopHoldTimer=()=>{
+    if(!holdState)return null;
+    if(holdState.rafId)cancelAnimationFrame(holdState.rafId);
+    const prev=holdState;
+    holdState=null;
+    return prev;
+  };
 
   document.addEventListener('pointerdown',function(e){
     const guard=e.target.closest('#secureCaptchaLogo');
     if(!guard||guard.classList.contains('checked')||guard.dataset.busy==='1')return;
-    const thumb=document.getElementById('slideGuardThumb');
-    const fill=document.getElementById('slideGuardFill');
-    const status=document.getElementById('secureCaptchaStatus');
-    const rect=guard.getBoundingClientRect();
-    const thumbW=thumb?thumb.offsetWidth:48;
-    const maxTravel=Math.max(1,rect.width-thumbW-8);
-    // Hanya mulai drag dari area tuas atau track sebelah kiri agar klik tak sengaja di ujung kanan tidak langsung lolos.
-    const startX=e.clientX;
-    const thumbRect=thumb?thumb.getBoundingClientRect():rect;
-    const startedOnThumb=(startX>=thumbRect.left-12 && startX<=thumbRect.right+12);
-    if(!startedOnThumb){
-      guard.classList.remove('v219-nudge');
-      void guard.offsetWidth;
-      guard.classList.add('v219-nudge');
-      if(status)status.textContent='Tahan ikon perisai lalu geser ke kanan →';
-      return;
-    }
+    if(e.button!==undefined&&e.button!==0&&e.pointerType==='mouse')return;
     e.preventDefault();
+    stopHoldTimer();
+    const status=document.getElementById('secureCaptchaStatus');
+    const badge=document.getElementById('spjSealActionBadge');
+    const hint=document.getElementById('slideGuardHint');
     guard.classList.remove('is-error','v219-nudge');
-    guard.classList.add('is-dragging');
-    if(thumb)thumb.style.transition='none';
-    if(fill)fill.style.transition='none';
+    guard.classList.add('is-arming');
+    if(status)status.textContent='Mengunci segel integritas SPJ...';
+    if(hint)hint.textContent='Pertahankan hingga cincin kincir penuh...';
     try{guard.setPointerCapture(e.pointerId);}catch(_){}
-    activeDrag={guard,thumb,fill,status,pointerId:e.pointerId,startX,maxTravel,pct:0};
+    const startedAt=performance.now();
+    const current={guard,pointerId:e.pointerId,startedAt,rafId:0,triggered:false};
+    holdState=current;
+
+    const tick=now=>{
+      if(holdState!==current)return;
+      const pct=Math.min(100,((now-startedAt)/HOLD_MS)*100);
+      setSealProgressVisual_(guard,pct);
+      if(badge)badge.textContent=`${Math.round(pct)}%`;
+      if(pct>=100){
+        current.triggered=true;
+        stopHoldTimer();
+        guard.classList.remove('is-arming');
+        startServerLoginChallengeQA25_(guard);
+        return;
+      }
+      current.rafId=requestAnimationFrame(tick);
+    };
+    current.rafId=requestAnimationFrame(tick);
   });
 
-  document.addEventListener('pointermove',function(e){
-    if(!activeDrag||e.pointerId!==activeDrag.pointerId)return;
-    const {guard,thumb,fill,startX,maxTravel}=activeDrag;
-    const dx=Math.max(0,Math.min(maxTravel,e.clientX-startX));
-    const pct=Math.round((dx/maxTravel)*100);
-    activeDrag.pct=pct;
-    guard.setAttribute('aria-valuenow',String(pct));
-    if(thumb)thumb.style.transform=`translateX(${dx}px)`;
-    if(fill)fill.style.width=`${Math.min(guard.clientWidth,dx+(thumb?thumb.offsetWidth:48)+6)}px`;
-  });
-
-  const finishDrag=function(e){
-    if(!activeDrag||e.pointerId!==activeDrag.pointerId)return;
-    const d=activeDrag;
-    activeDrag=null;
-    d.guard.classList.remove('is-dragging');
-    try{d.guard.releasePointerCapture(d.pointerId);}catch(_){}
-    if(d.pct>=90){
-      startServerLoginChallengeQA25_(d.guard);
-    }else{
-      resetSlideGuardVisual_(d.guard,'Geser sampai ujung kanan →');
-    }
+  const cancelHold=function(e){
+    if(!holdState)return;
+    if(e.pointerId!==undefined&&holdState.pointerId!==undefined&&e.pointerId!==holdState.pointerId)return;
+    const prev=stopHoldTimer();
+    if(!prev||prev.triggered)return;
+    const {guard}=prev;
+    try{guard.releasePointerCapture(prev.pointerId);}catch(_){}
+    resetSlideGuardVisual_(guard,'Tahan lebih lama untuk kunci segel');
+    guard.classList.remove('v219-nudge');
+    void guard.offsetWidth;
+    guard.classList.add('v219-nudge');
+    const hint=document.getElementById('slideGuardHint');
+    if(hint)hint.textContent='Klik singkat diabaikan demi keamanan. Tahan lambang ±0,4 detik atau tekan Spasi / Enter.';
   };
-  document.addEventListener('pointerup',finishDrag);
-  document.addEventListener('pointercancel',finishDrag);
+  document.addEventListener('pointerup',cancelHold);
+  document.addEventListener('pointercancel',cancelHold);
 
   document.addEventListener('keydown',function(e){
     const guard=e.target.closest('#secureCaptchaLogo');
     if(!guard||guard.classList.contains('checked')||guard.dataset.busy==='1')return;
     if(e.key==='Enter'||e.key===' '||e.key==='ArrowRight'||e.key==='End'){
       e.preventDefault();
+      stopHoldTimer();
+      guard.classList.remove('is-arming','is-error','v219-nudge');
       startServerLoginChallengeQA25_(guard);
     }
   });
@@ -3025,21 +3049,22 @@ window.showRegisterView = function(e) {
             <div id="registrationWindowInfo" class="workflow-registration-info"></div>
 
             <div class="field" id="fieldNpsnGroup">
-              <label>NPSN Sekolah</label>
-              <input id="regNpsn" placeholder="Contoh: 20301234" onblur="autoFillSekolahByNpsn(this.value); loadPublicRegistrationWindow()">
-              <small class="muted">Ketik NPSN lalu klik di luar kotak untuk mengisi nama sekolah otomatis.</small>
+              <label for="regNpsn">NPSN Sekolah (8 Digit)</label>
+              <input id="regNpsn" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Contoh: 20301234" oninput="handleSekolahNpsnInput(this.value)" onblur="autoFillSekolahByNpsn(this.value); loadPublicRegistrationWindow()">
+              <small class="muted">Masukkan 8 digit NPSN untuk mencocokkan dan mengisi nama sekolah secara otomatis.</small>
+              <div id="regSekolahLookupStatus" class="reg-lookup-status" aria-live="polite"></div>
             </div>
 
             <div class="field" id="fieldNamaGroup">
-              <label id="labelNamaUser">Nama Satuan Pendidikan</label>
-              <input id="regNamaSekolah" required placeholder="Contoh: SD Negeri 1 Rembang">
+              <label id="labelNamaUser" for="regNamaSekolah">Nama Satuan Pendidikan (Otomatis dari Data DINAS)</label>
+              <input id="regNamaSekolah" required readonly placeholder="Terisi otomatis setelah NPSN cocok dengan data DINAS">
             </div>
 
             <section id="schoolOfficialsGroup" class="v241-officials-card">
               <div class="v241-officials-head">
                 <div>
                   <small>IDENTITAS PEJABAT SEKOLAH</small>
-                  <strong>Kepala Sekolah & Bendahara BOS</strong>
+                  <strong>Kepala Sekolah &amp; Bendahara BOS</strong>
                 </div>
                 <span>Wajib</span>
               </div>
@@ -3066,14 +3091,15 @@ window.showRegisterView = function(e) {
             </section>
 
             <div class="field" id="fieldNipGroup" style="display:none">
-              <label>NIP / ID Pengawas</label>
-              <input id="regNip" placeholder="Contoh: 196611061986081001" oninput="syncPengawasUsername(this.value)" onblur="loadPublicRegistrationWindow()">
-              <small class="muted">Username login akan terisi otomatis dari NIP/ID.</small>
+              <label for="regNip">NIP Pengawas Pembina (18 Digit)</label>
+              <input id="regNip" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="Contoh: 196611061986081001" oninput="handlePengawasNipInput(this.value)" onblur="handlePengawasNipBlur(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();handlePengawasNipBlur(this.value);}">
+              <small class="muted">Ketik atau tempel 18 digit NIP resmi. Sistem mencocokkan Master DINAS untuk mengisi nama pengawas dan username secara otomatis.</small>
+              <div id="regPengawasLookupStatus" class="reg-lookup-status" aria-live="polite"></div>
             </div>
 
             <div class="field" id="fieldNamaPengawasGroup" style="display:none">
-              <label>Nama Lengkap & Gelar Pengawas</label>
-              <input id="regNamaPengawas" placeholder="Contoh: Drs. Ahmad, M.Pd.">
+              <label for="regNamaPengawas">Nama Lengkap &amp; Gelar Pengawas (Otomatis dari Data DINAS)</label>
+              <input id="regNamaPengawas" readonly placeholder="Terisi otomatis setelah NIP 18 digit cocok dengan data DINAS">
             </div>
 
             <div class="field">
@@ -3107,6 +3133,29 @@ window.showRegisterView = function(e) {
   $('#registerForm').onsubmit = async ev => {
     ev.preventDefault();
     const roleVal = $('#regRole').value;
+    const msgBox = $('#regMsg');
+    if (roleVal === 'PENGAWAS') {
+      const cleanNip = ($('#regNip')?.value || '').replace(/\D/g, '').slice(0, 18);
+      if (!/^\d{18}$/.test(cleanNip)) {
+        msgBox.innerHTML = msg('NIP Pengawas wajib terdiri dari 18 digit angka.');
+        $('#regNip')?.focus();
+        return;
+      }
+      if ($('#regNamaPengawas')?.dataset.lookupOk !== '1' || $('#regNamaPengawas')?.dataset.matchedNip !== cleanNip) {
+        await window.autoFillPengawasByNip(cleanNip);
+      }
+      if ($('#regNamaPengawas')?.dataset.lookupOk !== '1') {
+        msgBox.innerHTML = msg('NIP belum terverifikasi pada Master Pengawas AKTIF DINAS. Hubungi DINAS jika data belum tersedia.');
+        $('#regNip')?.focus();
+        return;
+      }
+    } else if (roleVal === 'SEKOLAH') {
+      const cleanNpsn = ($('#regNpsn')?.value || '').replace(/\D/g, '').slice(0, 8);
+      if (/^\d{8}$/.test(cleanNpsn) && $('#regNamaSekolah')?.dataset.lookupOk !== '1') {
+        await window.autoFillSekolahByNpsn(cleanNpsn);
+      }
+    }
+
     const payload = {
       role: roleVal,
       npsn: roleVal === 'SEKOLAH' ? $('#regNpsn').value.trim() : '',
@@ -3121,7 +3170,6 @@ window.showRegisterView = function(e) {
       nip_bendahara_bos: roleVal === 'SEKOLAH' ? $('#regNipBendaharaBos').value.trim() : ''
     };
 
-    const msgBox = $('#regMsg');
     const submitBtn = document.querySelector('#registerForm button[type="submit"]');
     if(submitBtn?.dataset.scheduleLocked==='1') return;
     if(submitBtn?.disabled) return;
@@ -3208,10 +3256,139 @@ window.loadPublicRegistrationWindow = async function(){
   }
 };
 
+window.setRegLookupStatus_ = function(targetRole, tone, message) {
+  const el = document.getElementById(targetRole === 'pengawas' ? 'regPengawasLookupStatus' : 'regSekolahLookupStatus');
+  if (!el) return;
+  if (!message) {
+    el.innerHTML = '';
+    el.className = 'reg-lookup-status';
+    return;
+  }
+  const safeTone = ['ok', 'error', 'loading', 'info'].includes(tone) ? tone : 'neutral';
+  el.className = `reg-lookup-status is-${safeTone}`;
+  const icon = safeTone === 'ok' ? '✓ ' : safeTone === 'error' ? '! ' : '';
+  el.textContent = icon + message;
+};
+
 window.syncPengawasUsername = function(val) {
   const usernameField = $('#regUsername');
   if(usernameField) {
-    usernameField.value = val.trim();
+    usernameField.value = String(val || '').replace(/\D/g, '').slice(0, 18);
+  }
+};
+
+window.handlePengawasNipInput = function(val) {
+  const digits = String(val || '').replace(/\D/g, '').slice(0, 18);
+  const nipInput = $('#regNip');
+  if (nipInput && nipInput.value !== digits) nipInput.value = digits;
+  syncPengawasUsername(digits);
+  const namaInput = $('#regNamaPengawas');
+  if (namaInput && namaInput.dataset.matchedNip !== digits) {
+    namaInput.value = '';
+    namaInput.dataset.lookupOk = '0';
+    delete namaInput.dataset.matchedNip;
+  }
+  if (digits.length === 18) {
+    window.autoFillPengawasByNip(digits);
+    loadPublicRegistrationWindow();
+  } else {
+    window.setRegLookupStatus_('pengawas', digits.length ? 'info' : 'neutral',
+      digits.length ? `Terbaca ${digits.length}/18 digit NIP. Lanjutkan hingga 18 digit untuk pencocokan otomatis.` : '');
+  }
+};
+
+window.handlePengawasNipBlur = function(val) {
+  const digits = String(val || '').replace(/\D/g, '').slice(0, 18);
+  if (digits.length === 18) {
+    window.autoFillPengawasByNip(digits);
+  } else if (digits.length > 0) {
+    window.setRegLookupStatus_('pengawas', 'error', 'NIP Pengawas harus terdiri dari 18 digit angka.');
+  }
+  loadPublicRegistrationWindow();
+};
+
+window.autoFillPengawasByNip = async function(nip) {
+  const digits = String(nip || '').replace(/\D/g, '').slice(0, 18);
+  const namaInput = $('#regNamaPengawas');
+  const usernameInput = $('#regUsername');
+  if (usernameInput) usernameInput.value = digits;
+  if (!digits || digits.length < 18) {
+    if (namaInput) {
+      namaInput.value = '';
+      namaInput.dataset.lookupOk = '0';
+      delete namaInput.dataset.matchedNip;
+    }
+    if (digits.length > 0) window.setRegLookupStatus_('pengawas', 'error', 'NIP Pengawas harus terdiri dari 18 digit angka.');
+    return null;
+  }
+  if (namaInput && namaInput.dataset.lookupOk === '1' && namaInput.dataset.matchedNip === digits && namaInput.value.trim()) {
+    return { found: true, nip: digits, nama_pengawas: namaInput.value.trim() };
+  }
+  if (window._pengawasLookupInFlight && window._pengawasLookupInFlight.nip === digits) {
+    return window._pengawasLookupInFlight.promise;
+  }
+  if (namaInput) namaInput.value = 'Mencocokkan NIP dengan data DINAS...';
+  window.setRegLookupStatus_('pengawas', 'loading', 'Mencocokkan NIP pada Master Pengawas DINAS...');
+  const reqPromise = (async () => {
+    try {
+      const res = await api('getPublicPengawasByNip', { nip: digits });
+      const found = res?.data || {};
+      if (!found.found || !found.nama_pengawas) {
+        if (namaInput) {
+          namaInput.value = '';
+          namaInput.dataset.lookupOk = '0';
+          delete namaInput.dataset.matchedNip;
+        }
+        window.setRegLookupStatus_('pengawas', 'error', found.message || 'NIP tidak ditemukan sebagai Pengawas AKTIF pada Master DINAS.');
+        return found;
+      }
+      const currentNip = ($('#regNip')?.value || '').replace(/\D/g, '').slice(0, 18);
+      if (currentNip === digits) {
+        if (namaInput) {
+          namaInput.value = found.nama_pengawas;
+          namaInput.dataset.lookupOk = '1';
+          namaInput.dataset.matchedNip = digits;
+        }
+        if (usernameInput) usernameInput.value = String(found.nip || digits).trim();
+        window.setRegLookupStatus_('pengawas', 'ok', `Terverifikasi Master DINAS: ${found.nama_pengawas}`);
+      }
+      return found;
+    } catch (e) {
+      if (namaInput) {
+        namaInput.value = '';
+        namaInput.dataset.lookupOk = '0';
+        delete namaInput.dataset.matchedNip;
+      }
+      window.setRegLookupStatus_('pengawas', 'error', errorText(e) || 'Gagal memeriksa NIP Pengawas di Master DINAS.');
+      return null;
+    } finally {
+      if (window._pengawasLookupInFlight && window._pengawasLookupInFlight.promise === reqPromise) {
+        window._pengawasLookupInFlight = null;
+      }
+    }
+  })();
+  window._pengawasLookupInFlight = { nip: digits, promise: reqPromise };
+  return reqPromise;
+};
+
+window.handleSekolahNpsnInput = function(val) {
+  const digits = String(val || '').replace(/\D/g, '').slice(0, 8);
+  const npsnInput = $('#regNpsn');
+  if (npsnInput && npsnInput.value !== digits) npsnInput.value = digits;
+  const usernameField = $('#regUsername');
+  if (usernameField) usernameField.value = digits;
+  const namaSekolahInput = $('#regNamaSekolah');
+  if (namaSekolahInput && namaSekolahInput.dataset.matchedNpsn !== digits) {
+    namaSekolahInput.value = '';
+    namaSekolahInput.dataset.lookupOk = '0';
+    delete namaSekolahInput.dataset.matchedNpsn;
+  }
+  if (digits.length === 8) {
+    window.autoFillSekolahByNpsn(digits);
+    loadPublicRegistrationWindow();
+  } else {
+    window.setRegLookupStatus_('sekolah', digits.length ? 'info' : 'neutral',
+      digits.length ? `Terbaca ${digits.length}/8 digit NPSN.` : '');
   }
 };
 
@@ -3240,12 +3417,12 @@ window.toggleRegisterFields = function() {
     if(inpNamaPengawas) inpNamaPengawas.required = false;
     officialInputs.forEach(el=>el.required=true);
 
-    if(labelUser) labelUser.textContent = 'Username (Otomatis NPSN)';
+    if(labelUser) labelUser.textContent = 'Username Login Sekolah (Sinkron NPSN)';
     if(inpUsername) {
       inpUsername.readOnly = true;
       inpUsername.style.background = '#f1f5f9';
       inpUsername.style.cursor = 'not-allowed';
-      inpUsername.value = $('#regNpsn')?.value.trim() || '';
+      inpUsername.value = ($('#regNpsn')?.value || '').replace(/\D/g, '').slice(0, 8);
     }
   } else {
     if(fieldNpsn) fieldNpsn.style.display = 'none';
@@ -3259,11 +3436,15 @@ window.toggleRegisterFields = function() {
     officialInputs.forEach(el=>el.required=false);
 
     if(labelUser) labelUser.textContent = 'Username Login Pengawas (Sinkron NIP)';
+    const nipVal = ($('#regNip')?.value || '').replace(/\D/g, '').slice(0, 18);
     if(inpUsername) {
       inpUsername.readOnly = true;
       inpUsername.style.background = '#f1f5f9';
       inpUsername.style.cursor = 'not-allowed';
-      inpUsername.value = $('#regNip')?.value.trim() || '';
+      inpUsername.value = nipVal;
+    }
+    if(nipVal.length === 18) {
+      window.autoFillPengawasByNip(nipVal);
     }
   }
   loadPublicRegistrationWindow();
@@ -3567,7 +3748,12 @@ function renderShell(){
           <button class="btn btn-light mobile-menu" id="menuBtn" aria-label="Menu">☰</button>
           <div class="brand">
             <img src="bidangsd.png" class="app-logo" alt="Logo SIMPEL SPJ" onerror="window.simpelLogoFallback_?.(this,'bidangsd.png','SP')">
-            <div><h2 class="brand-gold-title">SIMPEL SPJ</h2><small>Peran: <b>${esc(roleLabelFriendly)}</b></small></div>
+            <div>
+              <h2 class="brand-gold-title">SIMPEL SPJ</h2>
+              <div class="simpel-brand-meta">
+                <span class="simpel-role-chip" data-role="${esc(currentRole)}">${esc(roleLabelFriendly)}</span>
+              </div>
+            </div>
           </div>
         </div>
         ${isSchool() ? '' : `
@@ -11607,21 +11793,35 @@ function formatPengawasLabel(idPengawas, namaPengguna = '') {
 
 window.autoFillSekolahByNpsn = async function(npsn) {
   const raw = String(npsn || '').trim();
-  if(!raw || raw.length < 4) return;
+  if(!raw) return;
 
   // Gunakan key NPSN kanonik 8 digit agar number/text Google Sheets tetap cocok.
-  const digits = raw.replace(/\D/g,'');
-  const cleanNpsn = digits.length === 8 ? digits : raw;
+  const digits = raw.replace(/\D/g,'').slice(0,8);
   const namaSekolahInput = $('#regNamaSekolah');
   const usernameInput = $('#regUsername');
+  if(usernameInput) usernameInput.value = digits;
+
+  if(digits.length < 8){
+    if(namaSekolahInput){
+      namaSekolahInput.value = '';
+      namaSekolahInput.dataset.lookupOk = '0';
+      delete namaSekolahInput.dataset.matchedNpsn;
+    }
+    window.setRegLookupStatus_('sekolah', 'error', 'NPSN harus terdiri dari 8 digit angka.');
+    return;
+  }
+
+  if(namaSekolahInput && namaSekolahInput.dataset.lookupOk === '1' && namaSekolahInput.dataset.matchedNpsn === digits && namaSekolahInput.value.trim()){
+    return;
+  }
 
   if(namaSekolahInput) namaSekolahInput.value = 'Mencari data sekolah...';
-  if(usernameInput) usernameInput.value = cleanNpsn;
+  window.setRegLookupStatus_('sekolah', 'loading', 'Mencocokkan NPSN pada database sekolah DINAS...');
 
   try {
     // Endpoint publik khusus lookup satu NPSN. getSekolah membutuhkan session,
     // sedangkan halaman registrasi memang belum mempunyai session login.
-    const res = await api('getSekolahByNpsnPublic', { npsn: cleanNpsn });
+    const res = await api('getSekolahByNpsnPublic', { npsn: digits });
     const found = res?.data || null;
     if(!found || !found.npsn) throw new Error('NPSN tidak ditemukan di database sekolah.');
 
@@ -11629,15 +11829,18 @@ window.autoFillSekolahByNpsn = async function(npsn) {
     if(namaSekolahInput) {
       namaSekolahInput.value = namaVal;
       namaSekolahInput.dataset.lookupOk = '1';
+      namaSekolahInput.dataset.matchedNpsn = digits;
     }
-    if(usernameInput) usernameInput.value = String(found.npsn || cleanNpsn).trim();
+    if(usernameInput) usernameInput.value = String(found.npsn || digits).trim();
+    window.setRegLookupStatus_('sekolah', 'ok', `Terverifikasi Sekolah: ${namaVal}`);
   } catch(e) {
     if(namaSekolahInput) {
       namaSekolahInput.value = '';
       namaSekolahInput.dataset.lookupOk = '0';
+      delete namaSekolahInput.dataset.matchedNpsn;
     }
     console.warn('Gagal memuat otomatis nama sekolah:', e?.message || e);
-    alert(errorText(e) || 'NPSN tidak ditemukan di database sekolah.');
+    window.setRegLookupStatus_('sekolah', 'error', errorText(e) || 'NPSN tidak ditemukan di database sekolah.');
   }
 };
 
@@ -15681,7 +15884,7 @@ body.v219-auth-body{
 .v219-role span{
   width:7px;height:7px;border-radius:999px;display:inline-block;font-size:0!important;background:#9aa3ab
 }
-.v219-role.dinas span{background:#2e7565}.v219-role.pengawas span{background:#84636b}.v219-role.sekolah span{background:#60718f}
+.v219-role.dinas span{background:#0B6252}.v219-role.pengawas span{background:#4F46E5}.v219-role.sekolah span{background:#0B63CE}
 .v219-auth-register-link{margin-top:21px!important}
 .v219-auth-register-link a{color:#5d6770!important;font-size:.77rem!important;font-weight:470!important}
 .v219-auth-register-link a b{color:#1a242c!important;font-weight:670!important}
@@ -16370,6 +16573,438 @@ body[data-role] ::-webkit-scrollbar-track{background:transparent}
 .welcome-skip-btn:hover{
   background:#f2f4f7;
   border-color:#c6cfd8;
+}
+</style>
+
+<style id="v251FormalRolePolish">
+/* ==========================================================================
+   V25.1 — SIGNATURE SIMPEL SPJ SECURITY SEAL + FORMAL ROLE POLISH
+   Preserves distinct DINAS / PENGAWAS / SEKOLAH institutional palettes.
+   ========================================================================== */
+
+/* 1. Signature SIMPEL SPJ Pinwheel Seal Verification */
+.v219-auth-form .spj-seal-guard{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:66px;
+  padding:9px 12px;
+  border-radius:14px;
+  border:1px solid #d1d9e2;
+  background:#f7f9fb;
+  overflow:hidden;
+  cursor:pointer;
+  user-select:none;
+  -webkit-user-select:none;
+  touch-action:manipulation;
+  transition:border-color .18s ease,background .18s ease,box-shadow .18s ease,transform .12s ease;
+}
+.v219-auth-form .spj-seal-guard:hover{
+  border-color:#9bb0c1;
+  background:#ffffff;
+}
+.v219-auth-form .spj-seal-guard:focus-visible{
+  outline:none;
+  border-color:#0b6252;
+  box-shadow:0 0 0 4px rgba(11,98,82,.14);
+}
+.v219-auth-form .spj-seal-guard.is-arming{
+  border-color:#0b6252;
+  background:#f2faf7;
+  transform:scale(.993);
+}
+.v219-auth-form .spj-seal-guard.is-verifying{
+  border-color:#0b6252;
+  background:#f2faf7;
+  cursor:wait;
+}
+.v219-auth-form .spj-seal-guard.checked{
+  border-color:#15803d;
+  background:#effaf3;
+  cursor:default;
+}
+.v219-auth-form .spj-seal-guard.is-error{
+  border-color:#b42318;
+  background:#fff6f5;
+}
+.v219-auth-form .spj-seal-guard.v219-nudge{
+  animation:v219Nudge .36s ease;
+  border-color:#b45309!important;
+  box-shadow:0 0 0 3px rgba(180,83,9,.16)!important;
+}
+.spj-seal-progress-bar{
+  position:absolute;
+  left:0;
+  top:0;
+  bottom:0;
+  width:0;
+  background:linear-gradient(90deg,rgba(11,98,82,.08),rgba(11,98,82,.16));
+  pointer-events:none;
+  transition:width .08s linear;
+}
+.v219-auth-form .spj-seal-guard.checked .spj-seal-progress-bar{
+  width:100%!important;
+  background:linear-gradient(90deg,rgba(21,128,61,.07),rgba(21,128,61,.14));
+}
+.spj-seal-ring-wrap{
+  position:relative;
+  z-index:1;
+  width:46px;
+  height:46px;
+  flex:0 0 46px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:50%;
+  background:#ffffff;
+  border:1px solid #d5dfe7;
+  box-shadow:0 2px 7px rgba(16,42,67,.08);
+}
+.spj-seal-svg{
+  position:absolute;
+  inset:-3px;
+  width:52px;
+  height:52px;
+  transform:rotate(-90deg);
+  pointer-events:none;
+}
+.spj-seal-track{
+  fill:none;
+  stroke:rgba(16,42,67,.08);
+  stroke-width:3;
+}
+.spj-seal-arc{
+  fill:none;
+  stroke:#0b6252;
+  stroke-width:3.2;
+  stroke-linecap:round;
+  stroke-dasharray:125.66;
+  stroke-dashoffset:125.66;
+}
+.v219-auth-form .spj-seal-guard.checked .spj-seal-arc{
+  stroke:#15803d;
+  stroke-dashoffset:0!important;
+}
+.spj-seal-emblem{
+  width:28px;
+  height:28px;
+  object-fit:contain;
+  border-radius:6px;
+  transition:opacity .18s ease,transform .2s ease;
+}
+.v219-auth-form .spj-seal-guard.is-arming .spj-seal-emblem,
+.v219-auth-form .spj-seal-guard.is-verifying .spj-seal-emblem{
+  animation:spjSealSpin .85s linear infinite;
+}
+.v219-auth-form .spj-seal-guard.checked .spj-seal-emblem{
+  opacity:0;
+  transform:scale(.6);
+}
+.spj-seal-check{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:#ffffff;
+  background:#15803d;
+  border-radius:50%;
+  opacity:0;
+  transform:scale(.55);
+  transition:opacity .2s ease,transform .22s cubic-bezier(.22,1,.36,1);
+}
+.spj-seal-check svg{
+  width:20px;
+  height:20px;
+}
+.v219-auth-form .spj-seal-guard.checked .spj-seal-check{
+  opacity:1;
+  transform:scale(1);
+}
+@keyframes spjSealSpin{
+  to{transform:rotate(360deg)}
+}
+.spj-seal-copy{
+  position:relative;
+  z-index:1;
+  flex:1 1 auto;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.spj-seal-kicker{
+  font-size:.58rem;
+  font-weight:800;
+  letter-spacing:.09em;
+  color:#5f7080;
+  text-transform:uppercase;
+}
+.spj-seal-status{
+  font-size:.81rem;
+  font-weight:700;
+  color:#172736;
+  line-height:1.25;
+}
+.v219-auth-form .spj-seal-guard.checked .spj-seal-kicker,
+.v219-auth-form .spj-seal-guard.checked .spj-seal-status{
+  color:#14532d;
+}
+.v219-auth-form .spj-seal-guard.is-error .spj-seal-status{
+  color:#991b1b;
+}
+.spj-seal-badge{
+  position:relative;
+  z-index:1;
+  flex:0 0 auto;
+  padding:5px 9px;
+  border-radius:8px;
+  border:1px solid #d5dfe7;
+  background:#ffffff;
+  color:#24384a;
+  font-family:'JetBrains Mono',ui-monospace,monospace;
+  font-size:.66rem;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.v219-auth-form .spj-seal-guard.checked .spj-seal-badge{
+  border-color:#9bd5b0;
+  background:#dcf5e6;
+  color:#14532d;
+}
+.v219-auth-form .spj-seal-guard.is-error .spj-seal-badge{
+  border-color:#f3c0bc;
+  background:#fff1f0;
+  color:#991b1b;
+}
+
+/* 2. Registration Auto-Match, Contrast & Formal Input Consistency */
+.v219-register-photo-shade{
+  background:
+    radial-gradient(circle at 19% 17%,rgba(219,186,105,.16),transparent 25%),
+    linear-gradient(118deg,rgba(10,31,44,.92) 0%,rgba(15,43,59,.78) 52%,rgba(23,64,79,.46) 100%)!important;
+}
+.v219-register-intro small{
+  color:rgba(238,217,164,.95)!important;
+  font-size:.67rem!important;
+  font-weight:760!important;
+  letter-spacing:.13em!important;
+}
+.v219-register-intro h1{
+  color:#ffffff!important;
+}
+.v219-register-intro p{
+  color:rgba(255,255,255,.86)!important;
+  font-size:.95rem!important;
+  line-height:1.68!important;
+}
+.v219-register-card{
+  border-radius:26px!important;
+  border:1px solid rgba(210,210,215,.78)!important;
+  box-shadow:0 24px 64px rgba(17,24,39,.10),0 2px 8px rgba(17,24,39,.035)!important;
+}
+.v219-register-card .field small.muted{
+  display:block;
+  margin-top:6px;
+  line-height:1.45;
+}
+#regNip,#regNpsn,#regNipKepalaSekolah,#regNipBendaharaBos{
+  font-family:'JetBrains Mono','Plus Jakarta Sans',ui-monospace,monospace!important;
+  font-variant-numeric:tabular-nums!important;
+  letter-spacing:.03em;
+}
+#regNamaPengawas[readonly],#regNamaSekolah[readonly]{
+  background:#f4f7f9!important;
+  color:#172736!important;
+  font-weight:650!important;
+  cursor:default;
+}
+.reg-lookup-status{
+  display:block;
+  margin-top:8px;
+  font-size:.74rem;
+  font-weight:600;
+  line-height:1.42;
+}
+.reg-lookup-status:empty{display:none}
+.reg-lookup-status.is-info{color:#475569}
+.reg-lookup-status.is-loading{color:#0b6252}
+.reg-lookup-status.is-ok{
+  display:block;
+  width:fit-content;
+  max-width:100%;
+  margin-top:8px;
+  padding:6px 10px;
+  border-radius:8px;
+  border:1px solid #b7e4c7;
+  background:#effaf3;
+  color:#14532d;
+}
+.reg-lookup-status.is-error{
+  display:block;
+  margin-top:8px;
+  padding:7px 10px;
+  border-radius:9px;
+  border:1px solid #f4c7c3;
+  background:#fff5f5;
+  color:#991b1b;
+}
+.v219-register-card .v219-register-submit{
+  width:100%;
+  min-height:52px!important;
+  margin-top:10px!important;
+  border-radius:13px!important;
+  background:#17211f!important;
+  color:#ffffff!important;
+  border:1px solid #17211f!important;
+  font-size:.94rem!important;
+  font-weight:700!important;
+  letter-spacing:-.012em!important;
+  box-shadow:0 8px 22px rgba(23,33,31,.16)!important;
+  transition:transform .1s ease,box-shadow .14s ease,background .14s ease,opacity .14s ease!important;
+}
+.v219-register-card .v219-register-submit:hover:not(:disabled){
+  background:#22302d!important;
+  box-shadow:0 11px 28px rgba(23,33,31,.22)!important;
+  transform:translateY(-1px);
+}
+.v219-register-card #registerForm .v219-register-submit:disabled{
+  background:#cbd5e1!important;
+  color:#475569!important;
+  border-color:#cbd5e1!important;
+  opacity:.82!important;
+  box-shadow:none!important;
+}
+.v219-register-card .v219-register-back{
+  min-height:46px!important;
+  margin-top:10px!important;
+  border-radius:12px!important;
+  background:#f8fafc!important;
+  border:1px solid #cbd5e1!important;
+  color:#1e293b!important;
+  font-weight:650!important;
+}
+.v219-register-card .v219-register-back:hover{
+  background:#eef2f6!important;
+}
+
+/* Mobile & Tablet Card Banner High-Contrast Scrim */
+@media(max-width:1050px){
+  .v219-auth-card-photo>div,
+  .v219-register-card-photo>div{
+    padding:22px 24px!important;
+    background:linear-gradient(180deg,rgba(8,24,38,.12) 0%,rgba(8,24,38,.88) 100%)!important;
+  }
+  .v219-auth-card-photo strong,
+  .v219-register-card-photo strong{
+    color:#ffffff!important;
+    font-size:1.06rem!important;
+    font-weight:760!important;
+    letter-spacing:-.015em!important;
+    text-shadow:0 1px 10px rgba(0,0,0,.35)!important;
+  }
+  .v219-auth-card-photo span,
+  .v219-register-card-photo span{
+    color:rgba(255,255,255,.88)!important;
+    font-size:.75rem!important;
+    margin-top:3px!important;
+  }
+}
+
+/* 3. Distinct Institutional Role Identities (DINAS / PENGAWAS / SEKOLAH) */
+body[data-role="DINAS"]{
+  --ui-accent:#0B6252;
+  --ui-accent-dark:#07473B;
+  --ui-accent-soft:#E7F4F0;
+  --ui-accent-ring:rgba(11,98,82,.15);
+  --ui-bg:#F3F7F6;
+  --ui-sidebar-bg:#EDF4F2;
+  --ui-sidebar-border:#D6E4E0;
+}
+body[data-role="PENGAWAS"]{
+  --ui-accent:#4744B8;
+  --ui-accent-dark:#343191;
+  --ui-accent-soft:#ECECFD;
+  --ui-accent-ring:rgba(71,68,184,.15);
+  --ui-bg:#F4F4FA;
+  --ui-sidebar-bg:#EFEFF9;
+  --ui-sidebar-border:#DCDCEF;
+}
+body[data-role="SEKOLAH"]{
+  --ui-accent:#0B63CE;
+  --ui-accent-dark:#084A9E;
+  --ui-accent-soft:#EAF2FE;
+  --ui-accent-ring:rgba(11,99,206,.15);
+  --ui-bg:#F3F6FB;
+  --ui-sidebar-bg:#EDF3FB;
+  --ui-sidebar-border:#D6E2F2;
+}
+
+body[data-role] .dashboard>.topbar{
+  border-top:3px solid var(--ui-accent)!important;
+  border-bottom:1px solid var(--ui-sidebar-border,var(--ui-line))!important;
+  background:rgba(255,255,255,.96)!important;
+}
+.simpel-brand-meta{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-top:2px;
+}
+.simpel-role-chip{
+  display:inline-flex;
+  align-items:center;
+  padding:2px 8px;
+  border-radius:6px;
+  font-size:.66rem;
+  font-weight:750;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  background:var(--ui-accent-soft);
+  color:var(--ui-accent-dark);
+  border:1px solid color-mix(in srgb,var(--ui-accent) 26%,transparent);
+  white-space:nowrap;
+}
+
+body[data-role] #sidebar.sidebar,
+body[data-role] aside#sidebar.sidebar{
+  background:var(--ui-sidebar-bg,#fbfbfd)!important;
+  border-right:1px solid var(--ui-sidebar-border,var(--ui-line))!important;
+}
+body[data-role] #sidebar .nav-btn.active,
+body[data-role] #sidebar .nav-submenu .nav-btn.active{
+  background:#ffffff!important;
+  border:1px solid color-mix(in srgb,var(--ui-accent) 22%,transparent)!important;
+  box-shadow:0 2px 8px rgba(15,23,42,.05)!important;
+}
+body[data-role] #sidebar .nav-btn:hover,
+body[data-role] #sidebar .nav-group-toggle:hover{
+  background:rgba(255,255,255,.68)!important;
+}
+
+/* Crisp formal typography & single-elevation calm surfaces */
+body[data-role] .content{
+  background:var(--ui-bg,#f5f5f7)!important;
+}
+body[data-role] .panel,
+body[data-role] .stat{
+  border-color:color-mix(in srgb,var(--ui-accent) 10%,#dfe5ec)!important;
+  box-shadow:0 1px 2px rgba(15,23,42,.03),0 6px 18px rgba(15,23,42,.03)!important;
+}
+body[data-role] .stat{
+  border-top:3px solid var(--ui-accent)!important;
+}
+body[data-role] .friendly-table th{
+  background:color-mix(in srgb,var(--ui-accent-soft) 52%,#f8fafc)!important;
+  color:#253746!important;
+  border-bottom:1px solid color-mix(in srgb,var(--ui-accent) 16%,#dfe5ec)!important;
+}
+@media(max-width:520px){
+  .v219-auth-form .spj-seal-guard{gap:9px;padding:8px 10px}
+  .spj-seal-badge{padding:4px 7px;font-size:.62rem}
+  .spj-seal-status{font-size:.76rem}
 }
 </style>
 
