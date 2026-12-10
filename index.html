@@ -715,8 +715,8 @@ body{background:radial-gradient(circle at 0 0,rgba(8,127,91,.035),transparent 28
 .badge,.status-badge{border-radius:999px!important;font-weight:750!important;padding:5px 9px!important;font-size:.7rem!important;letter-spacing:.1px}
 .search-results{border:1px solid #DCE4E9!important;border-radius:13px!important;box-shadow:0 18px 45px rgba(16,42,67,.12)!important;background:#fff!important}.search-result{padding:11px 13px!important;transition:background .15s ease}.search-result:hover{background:#F5F9F8!important}.search-result{width:100%;border:0;text-align:left;font:inherit;color:inherit;background:transparent;cursor:pointer}
 .toast{border-radius:11px!important;box-shadow:0 12px 30px rgba(16,42,67,.13)!important}
-#mainContent{animation:simpelPageIn .24s ease both}
-@keyframes simpelPageIn{from{opacity:.0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+#mainContent{animation:simpelPageIn .2s ease}
+@keyframes simpelPageIn{from{opacity:.0}to{opacity:1}}
 .view-transition-shield{background:rgba(244,247,248,.84);backdrop-filter:blur(7px)}
 .view-transition-card{border-radius:14px;border:1px solid #E1E7EB;box-shadow:0 18px 42px rgba(16,42,67,.12)}
 @media(max-width:980px){.layout{grid-template-columns:235px minmax(0,1fr)}.top-search{max-width:420px}}
@@ -10604,11 +10604,13 @@ window.renderPhase1PdfPageRc2=async function(pageNo){
     frame.innerHTML='';frame.appendChild(canvas);
     await p.render({canvasContext:ctx,viewport:vp,...(dpr!==1?{transform:[dpr,0,0,dpr,0,0]}:{})}).promise;
     const inf=$('#f1PdfPageInfo');if(inf)inf.textContent=`${safe} / ${pdf.numPages}`;
+    const jmp=$('#f1PdfJumpInput');if(jmp){jmp.value=String(safe);jmp.max=String(pdf.numPages);}
     const zInf=$('#f1PdfZoomInfo');if(zInf)zInf.textContent=`${Math.round(zoom*100)}%`;
   }catch(e){frame.innerHTML=msg(errorText(e),'error');}
 };
 window.phase1PdfPrevRc2=()=>renderPhase1PdfPageRc2(Math.max(1,(window.__phase1ReviewState?.page||1)-1));
 window.phase1PdfNextRc2=async()=>{const st=window.__phase1ReviewState||{},pdf=st.pdf||await getPhase1PdfDocumentRc2_(f1CurrentComponentRc2_());return renderPhase1PdfPageRc2(Math.min(pdf.numPages,(st.page||1)+1));};
+window.phase1PdfJumpRc2=async(val)=>{const inp=$('#f1PdfJumpInput');const raw=val!==undefined?val:(inp?inp.value:1);const target=Math.max(1,Math.floor(Number(raw)||1));await renderPhase1PdfPageRc2(target);};
 window.phase1PdfZoomRc2=async d=>{const st=window.__phase1ReviewState||{};st.zoom=Math.max(.7,Math.min(3.0,Math.round(((Number(st.zoom)||1)+Number(d||0))*100)/100));await renderPhase1PdfPageRc2(st.page||1);};
 
 window.runPhase1ComponentAnalysisRc2=async function(){
@@ -10675,6 +10677,7 @@ window.setPhase1ReviewPageSizeRc2=function(v){const st=window.__phase1ReviewStat
 
 
 window.loadPenilaianFase1Rc2=async function(){
+  if(typeof window.closeAssessmentFullscreenRc2==='function')window.closeAssessmentFullscreenRc2({skipRerender:true});
   const {npsn,idPeriode}=rc2Context_('rc2f1'),area=$('#rc2F1Area');
   if(!npsn||!idPeriode){area.innerHTML=msg('Pilih sekolah dan periode.','warning');return;}
   state.selectedNpsn=npsn;state.selectedPeriode=idPeriode;
@@ -11107,6 +11110,7 @@ function f2ComponentMetricsClientRc2_(component,decisions,txMap){
   return {total_count:total,total_value:totalValue,sesuai_count:sesuai,tidak_sesuai_count:mismatch,pending_count:pending,perlu_cek_count:perlu,bukti_tidak_ditemukan_count:missing,coverage_percent:total?((total-pending)/total*100):100,recommended_score:ratio==null?null:Math.round(4*ratio*100)/100,value_match_percent:ratio==null?null:ratio*100};
 }
 window.loadFase2Rc2=async function(){
+  if(typeof window.closeAssessmentFullscreenRc2==='function')window.closeAssessmentFullscreenRc2({skipRerender:true});
   const {npsn,idPeriode}=rc2Context_('rc2f2'),area=$('#rc2F2Area');if(!npsn||!idPeriode){area.innerHTML=msg('Pilih sekolah dan periode.','warning');return;}
   state.selectedNpsn=npsn;state.selectedPeriode=idPeriode;area.innerHTML=loading('Menyiapkan Cockpit Pemeriksaan Fase 2...');
   try{
@@ -11138,11 +11142,13 @@ window.renderPhase2PdfPageRc2=async function(pageNo){
     frame.innerHTML='';frame.appendChild(canvas);
     await p.render({canvasContext:ctx,viewport:vp,...(dpr!==1?{transform:[dpr,0,0,dpr,0,0]}:{})}).promise;
     const inf=$('#f2PdfPageInfo');if(inf)inf.textContent=`${safe} / ${pdf.numPages}`;
+    const jmp=$('#f2PdfJumpInput');if(jmp){jmp.value=String(safe);jmp.max=String(pdf.numPages);}
     const zInf=$('#f2PdfZoomInfo');if(zInf)zInf.textContent=`${Math.round(zoom*100)}%`;
   }catch(e){frame.innerHTML=msg(errorText(e),'error');}
 };
 window.phase2PdfPrevRc2=()=>renderPhase2PdfPageRc2(Math.max(1,(window.__phase2ReviewState?.page||1)-1));
 window.phase2PdfNextRc2=async()=>{const st=window.__phase2ReviewState||{},pdf=st.pdf||await getPhase2PdfDocumentRc2_(f2CurrentComponentRc2_());return renderPhase2PdfPageRc2(Math.min(pdf.numPages,(st.page||1)+1));};
+window.phase2PdfJumpRc2=async(val)=>{const inp=$('#f2PdfJumpInput');const raw=val!==undefined?val:(inp?inp.value:1);const target=Math.max(1,Math.floor(Number(raw)||1));await renderPhase2PdfPageRc2(target);};
 window.phase2PdfZoomRc2=async d=>{const st=window.__phase2ReviewState||{};st.zoom=Math.max(.7,Math.min(3.0,Math.round(((Number(st.zoom)||1)+Number(d||0))*100)/100));await renderPhase2PdfPageRc2(st.page||1);};
 window.runPhase2ComponentAnalysisRc2=async function(){
   const st=window.__phase2ReviewState||{},c=f2CurrentComponentRc2_();if(!c?.document?.file_id)return;
@@ -12145,6 +12151,7 @@ window.renderGlobalMonTable = function(dataList) {
   const progressRows=dataList.filter(x=>x.progress_readiness);
   const avgProgress=progressRows.length?Math.round(progressRows.reduce((a,x)=>a+Number(x.progress_pct||0),0)/progressRows.length):0;
   const readyCount=progressRows.filter(x=>x.progress_label==='Siap dinilai').length;
+  const inProgressCount=progressRows.filter(x=>x.progress_label==='Sedang dinilai').length;
   const submittedCount=progressRows.filter(x=>x.progress_label==='Menunggu Dinas').length;
   const finalCount=progressRows.filter(x=>x.progress_label==='Selesai').length;
   container.innerHTML = `
@@ -12153,6 +12160,7 @@ window.renderGlobalMonTable = function(dataList) {
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px">
         <div><div class="muted" style="font-size:12px">Rata-rata kelengkapan</div><div style="font-size:1.5rem;font-weight:800">${avgProgress}%</div></div>
         <div><div class="muted" style="font-size:12px">Siap dinilai</div><div style="font-size:1.5rem;font-weight:800">${readyCount}</div></div>
+        <div><div class="muted" style="font-size:12px">Sedang dinilai</div><div style="font-size:1.5rem;font-weight:800">${inProgressCount}</div></div>
         <div><div class="muted" style="font-size:12px">Menunggu Dinas</div><div style="font-size:1.5rem;font-weight:800">${submittedCount}</div></div>
         <div><div class="muted" style="font-size:12px">Selesai final</div><div style="font-size:1.5rem;font-weight:800">${finalCount}</div></div>
       </div>
@@ -12365,7 +12373,7 @@ function generateGlobalMonRows(list, offset = 0) {
       <td><b>${fmtRupiah(x.total_pagu)}</b></td>
       <td style="color:var(--success);font-weight:600">${fmtRupiah(x.total_realisasi)}</td>
       <td style="text-align:center">${badge(x.jumlah_dokumen_spj > 0 ? `${x.jumlah_dokumen_spj} File` : 'Belum', x.jumlah_dokumen_spj > 0 ? 'success' : 'warning')}</td> 
-      <td style="text-align:center;min-width:130px">${(()=>{const r=window._monitoringReadinessByNpsn?.[String(x.npsn||'').replace(/\\D/g,'')];const o=r?.ocr_summary;if(!o)return '<span class="muted">Belum tersedia</span>';return `<b>${Number(o.saved||0)}/${Number(o.total||0)}</b><div class="muted" style="font-size:11px">Antrean ${Number(o.queued||0)} · Perhatian ${Number(o.attention||0)} · Belum antre ${Number(o.not_queued||0)}</div>`;})()}</td>
+      <td style="text-align:center;min-width:130px">${(()=>{const r=window._monitoringReadinessByNpsn?.[String(x.npsn||'').replace(/\D/g,'')];const o=r?.ocr_summary;if(!o)return '<span class="muted">Belum tersedia</span>';return `<b>${Number(o.saved||0)}/${Number(o.total||0)}</b><div class="muted" style="font-size:11px">Antrean ${Number(o.queued||0)} · Perhatian ${Number(o.attention||0)} · Belum antre ${Number(o.not_queued||0)}</div>`;})()}</td>
       <td style="min-width:125px;text-align:center"><b>${x.progress_readiness?Number(x.progress_pct||0)+'%':'-'}</b>${x.progress_readiness?`<div style="height:6px;background:var(--border,#e5e7eb);border-radius:99px;overflow:hidden;margin-top:5px"><div style="height:100%;width:${Number(x.progress_pct||0)}%;background:var(--success,#16a34a)"></div></div>`:''}</td>
       <td style="text-align:center">${x.progress_readiness?badge(esc(x.progress_label),x.progress_final_done?'success':(x.progress_label==='Perlu revisi'?'warning':'info')):badge('Pilih periode','secondary')}</td>
       <td style="text-align:center">${badge(x.status_penilaian, x.status_penilaian === 'SELESAI_DINILAI' ? 'success' : 'info')}</td>
@@ -13720,16 +13728,17 @@ window.renderRoleReadinessPanel=async function(forceRefresh=false){
       return;
     }
 
-    const wanted=roleNow==='PENGAWAS'
+    const rawWanted=roleNow==='PENGAWAS'
       ? ['PRA_JADWAL_TIDAK_BERLAKU','KURANG_LENGKAP','LENGKAP_SIAP_FASE1','FASE1_PROSES','FASE1_MASUK_DINAS','FASE1_DISETUJUI','FINAL']
-      : ['PRA_JADWAL_TIDAK_BERLAKU','KURANG_LENGKAP','LENGKAP_SIAP_FASE1','FASE1_MASUK_DINAS','FASE1_DISETUJUI','SIAP_FASE2','FASE2_SELESAI','FINAL'];
+      : ['PRA_JADWAL_TIDAK_BERLAKU','KURANG_LENGKAP','LENGKAP_SIAP_FASE1','FASE1_PROSES','FASE1_MASUK_DINAS','FASE1_DISETUJUI','SIAP_FASE2','FASE2_SELESAI','FINAL'];
+    const wanted=rawWanted.filter(id=>id!=='PRA_JADWAL_TIDAK_BERLAKU'||Number(r.counts?.PRA_JADWAL_TIDAK_BERLAKU||0)>0);
     const labelMap=Object.fromEntries((r.bucket_order||[]).map(x=>[x.id,x.label]));
     const cards=wanted.map(id=>`<button type="button" class="bucket-card-fast" data-bucket="${id}" onclick="showAssessmentBucketFast('${id}')"><small>${esc(labelMap[id]||id.replaceAll('_',' '))}</small><strong>${fmtNum(r.counts?.[id]||0)}</strong></button>`).join('');
 
     const title=roleNow==='PENGAWAS'?'Kelompok Posisi Sekolah Tugas':'Kelompok Posisi Seluruh Sekolah';
     const sub=roleNow==='PENGAWAS'
       ?'Mulai dari kelompok yang siap Fase 1; sekolah kurang lengkap tetap terlihat tanpa memuat detail berat.'
-      :'DINAS langsung melihat sekolah yang kurang, lengkap, Fase 1 masuk, dan yang benar-benar siap Fase 2.';
+      :'DINAS langsung melihat sekolah kurang lengkap, siap Fase 1, sedang diproses Pengawas, masuk DINAS, hingga siap Fase 2.';
     host.innerHTML=`<div class="pipeline-readiness-head"><div><h3>${esc(title)}</h3><p>${esc(sub)} • Periode ${esc(p)} • Stage ${esc(r.active_stage||'-')}</p></div><button class="btn btn-light btn-sm" onclick="renderRoleReadinessPanel(true)">Muat Ulang</button></div>
       <div class="bucket-grid-fast">${cards}</div>
       <div id="assessmentBucketListFast" class="bucket-list-fast"><div class="muted">Klik salah satu kelompok untuk melihat daftar sekolah. Detail tidak dimuat sebelum dibutuhkan.</div></div>`;
@@ -13754,6 +13763,7 @@ window.showAssessmentBucketFast=function(bucketId){
         else {view='arsipPenilaianV5';action='Hasil';}
       }else{
         if(bucketId==='PRA_JADWAL_TIDAK_BERLAKU'){view='statusSekolah';action='Lihat Status';}
+        else if(bucketId==='FASE1_PROSES'){view='penilaianFase1';action='Pantau Fase 1';}
         else if(bucketId==='FASE1_MASUK_DINAS'){view='penilaianFase1';action='Review Fase 1';}
         else if(bucketId==='FASE1_DISETUJUI'){view='rekonsiliasi';action='Rekonsiliasi';}
         else if(bucketId==='SIAP_FASE2'){view='penilaianFase2';action='Nilai Fase 2';}
@@ -16646,10 +16656,10 @@ window.removeTaxAllocationV2523=async function(id){
 .rc2-pdf-expand-btn:hover{background:#126149!important}
 .rc2-quick-score-title{display:block;margin-bottom:8px;font-size:.86rem;font-weight:800;color:#1d2b36}
 .rc2-quick-score-grid{display:grid;grid-template-columns:1fr;gap:7px;margin-bottom:12px}
-.rc2-quick-score-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;padding:9px 12px;border:1.5px solid #cfd8de;border-radius:12px;background:#fff;color:#1d2b36;text-align:left;cursor:pointer;transition:transform .08s ease,border-color .14s ease,background .14s ease,box-shadow .14s ease}
-.rc2-quick-score-btn:hover{border-color:#167a5c;background:#f6fbf9}
+.rc2-quick-score-btn{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px;width:100%;min-height:46px;padding:9px 12px!important;border:1.5px solid #cfd8de!important;border-radius:12px!important;background:#fff!important;color:#1d2b36!important;text-align:left!important;cursor:pointer;transition:transform .08s ease,border-color .14s ease,background .14s ease,box-shadow .14s ease}
+.rc2-quick-score-btn:hover{border-color:#167a5c!important;background:#f4faf7!important}
 .rc2-quick-score-btn:active{transform:scale(.985)}
-.rc2-quick-score-btn.is-selected{border-color:#167a5c;background:#eaf5ef;color:#104d3a;box-shadow:0 4px 12px rgba(22,122,92,.14)}
+.rc2-quick-score-btn.is-selected{border-color:#167a5c!important;background:#e6f4ec!important;color:#0e4735!important;box-shadow:0 4px 12px rgba(22,122,92,.16)!important}
 .rc2-quick-score-left{display:flex;align-items:center;gap:10px;min-width:0}
 .rc2-quick-score-num{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:#eef2f4;color:#22303c;font-size:.95rem;font-weight:900}
 .rc2-quick-score-btn.is-selected .rc2-quick-score-num{background:#167a5c;color:#fff}
@@ -16796,6 +16806,7 @@ window.removeTaxAllocationV2523=async function(id){
       const ok=await rc2ConfirmAction_({title:'Perubahan belum disimpan',message:'Jika panel ditutup sekarang, keputusan atau skor yang belum disimpan pada komponen ini akan hilang. Tutup tanpa menyimpan?',confirmLabel:'Tutup tanpa menyimpan',danger:true});
       if(!ok)return;
     }
+    if(typeof window.closeAssessmentFullscreenRc2==='function')window.closeAssessmentFullscreenRc2({skipRerender:true});
     if(st)st.dirty=false;
     host.innerHTML='';
   };
@@ -16949,6 +16960,28 @@ window.removeTaxAllocationV2523=async function(id){
     rc2MarkAssessmentDirty(p);
   };
 
+  function rc2ComponentMappingGuide_(no){
+    const n=Number(no)||0;
+    const guides={
+      1:{title:'Sumber Acuan Utama (BKU Scan)',linked:'SPJ-02 s.d. SPJ-10',tip:'Seluruh penerimaan, tarik tunai, belanja, dan pajak pada BKU Scan menjadi acuan utama bagi 9 dokumen SPJ lainnya.'},
+      2:{title:'Terhubung ke BKU (Transaksi Bank)',linked:'SPJ-01 BKU · SPJ-05 Rekening Koran',tip:'Cocokkan penerimaan dana, bunga/admin bank, transfer non-tunai, dan Pergeseran Uang di Bank pada BKU Scan.'},
+      3:{title:'Terhubung ke BKU (Transaksi Tunai)',linked:'SPJ-01 BKU · SPJ-02 Buku Bank',tip:'Cocokkan Tarik Tunai (masuk) & belanja tunai/BPU (keluar). Saldo Akhir Bank + Kas Tunai harus sama dengan Saldo Akhir BKU.'},
+      4:{title:'Terhubung ke BKU (Pungutan & Setoran Pajak)',linked:'SPJ-01 BKU · SPJ-08/09 SSP',tip:'Cocokkan setiap pungutan & setoran PPN, PPh, dan SSPD/PBJT pada BKU Scan.'},
+      5:{title:'Terhubung ke BKU & Buku Bank',linked:'SPJ-01 BKU · SPJ-02 Buku Bank',tip:'Cocokkan mutasi debet/kredit Rekening Koran Bank dengan transaksi non-tunai dan saldo bank pada BKU.'},
+      6:{title:'Terhubung ke BKU (Belanja RKAS)',linked:'SPJ-01 BKU · SPJ-07 · SPJ-10',tip:'Cocokkan tanggal, nomor bukti, uraian, dan nominal pada Invoice/Nota/Kuitansi dengan baris belanja di BKU.'},
+      7:{title:'Terhubung ke BKU & Invoice/Nota',linked:'SPJ-01 BKU · SPJ-06 Nota/Kuitansi',tip:'Cocokkan SK, daftar hadir, surat tugas, SPK/kontrak, atau berita acara dengan transaksi belanja terkait di BKU.'},
+      8:{title:'Terhubung ke BKU & Buku Pajak (Pusat)',linked:'SPJ-01 BKU · SPJ-04 Buku Pajak',tip:'Cocokkan bukti setor / NTPN PPN & PPh dengan baris setoran pajak pusat di BKU dan Buku Pembantu Pajak.'},
+      9:{title:'Terhubung ke BKU & Buku Pajak (Daerah)',linked:'SPJ-01 BKU · SPJ-04 Buku Pajak',tip:'Cocokkan bukti setor SSPD / PBJT dengan baris setoran pajak daerah di BKU dan Buku Pembantu Pajak.'},
+      10:{title:'Terhubung ke BKU & Bukti Belanja',linked:'SPJ-01 BKU · SPJ-06 Nota/Kuitansi',tip:'Cocokkan foto barang/kegiatan dengan uraian belanja pada BKU dan nota/kuitansi SPJ-06.'}
+    };
+    return guides[n]||null;
+  }
+  window.rc2RenderMappingGuideCard_=function(no){
+    const g=rc2ComponentMappingGuide_(no);
+    if(!g)return '';
+    return `<div class="rc2-mapping-guide"><div class="rc2-mapping-head"><b>🔗 ${esc(g.title)}</b><span>${esc(g.linked)}</span></div><p>${esc(g.tip)}</p></div>`;
+  };
+
   window.openPhase1ComponentRc2 = async function(no){
     const st=window.__phase1ReviewState||{},wb=st.workbench||{},c=(wb.components||[]).find(x=>Number(x.no)===Number(no)),host=document.getElementById('rc2F1WorkbenchDetail');
     if(!c||!host)return;
@@ -16956,12 +16989,13 @@ window.removeTaxAllocationV2523=async function(id){
       const ok=await rc2ConfirmAction_({title:'Pindah komponen?',message:'Ada skor atau catatan yang belum disimpan. Pindah tanpa menyimpan?',confirmLabel:'Pindah tanpa menyimpan',danger:true});
       if(!ok)return;
     }
-    st.componentNo=Number(no);st.page=1;st.zoom=1;st.pdf=null;st.pages=[];st.matches=[];st.filter='ALL';st.listPage=1;st.pageSize=Number(st.pageSize)||100;st.decisions=f1DecodeReviewDecisionMapRc2_(c.review);st.dirty=false;
+    if(typeof window.closeAssessmentFullscreenRc2==='function')window.closeAssessmentFullscreenRc2({skipRerender:true});
+    st.componentNo=Number(no);st.page=1;st.zoom=1;st.pdf=null;st.pages=[];st.searchIndexPages=null;st.matches=[];st.filter='ALL';st.listPage=1;st.pageSize=Number(st.pageSize)||100;st.decisions=f1DecodeReviewDecisionMapRc2_(c.review);st.dirty=false;
     const readonly=!!wb.read_only||isDinas();
     const isVisualOnly=wb.bku_mode==='VISUAL_PDF'&&Number(c.transaction_count||0)===0;
     const analysisHeadBtn=(!isVisualOnly&&c.document?.file_id)?`<button class="btn btn-light btn-sm" type="button" onclick="runPhase1ComponentAnalysisRc2(this)">Analisis PDF</button>`:'';
-    host.innerHTML=`<div class="rc2-workbench-shell"><div class="rc2-workbench-top"><div><span class="rc2-eyebrow">PEMERIKSAAN FASE 1 · KOMPONEN ${String(c.no).padStart(2,'0')} · BOBOT ${fmtNum(c.bobot)}</span><h3>${esc(c.nama)}</h3><p>${isVisualOnly?'Baca dokumen PDF di sebelah kiri, pilih nilai 0–4 di sebelah kanan, lalu klik Simpan &amp; Lanjut.':'Periksa kesesuaian transaksi BKU dengan PDF bukti di sebelah kiri, lalu tetapkan skor.'}</p></div><div class="rc2-workbench-top-actions"><span class="rc2-readonly-chip">${readonly?'Baca saja':'Mode Penilaian Pengawas'}</span><button class="btn btn-light btn-sm" type="button" onclick="rc2CloseAssessmentWorkbench('F1')">Tutup</button></div></div>
-      <div class="f2-workbench"><section class="f2-pdf-pane"><div class="f2-pane-head"><div><b>Dokumen PDF (${esc(c.document?.nama_file||'PDF belum tersedia')})</b></div><div class="rc2-pdf-controls"><button class="btn btn-light btn-sm" type="button" title="Halaman sebelumnya" aria-label="Halaman sebelumnya" onclick="phase1PdfPrevRc2()">‹ Seb.</button><span id="f1PdfPageInfo" class="badge badge-info">1 / ?</span><button class="btn btn-light btn-sm" type="button" title="Halaman berikutnya" aria-label="Halaman berikutnya" onclick="phase1PdfNextRc2()">Ber. ›</button><button class="btn btn-light btn-sm" type="button" title="Perkecil tampilan PDF" aria-label="Perkecil PDF" onclick="phase1PdfZoomRc2(-.2)">− Kecil</button><span id="f1PdfZoomInfo" class="rc2-zoom-pill">100%</span><button class="btn btn-light btn-sm" type="button" title="Perbesar tampilan PDF" aria-label="Perbesar PDF" onclick="phase1PdfZoomRc2(.2)">+ Besar</button><button class="btn btn-primary btn-sm rc2-pdf-expand-btn" type="button" data-rc2-pdf-expand="F1" title="Buka PDF ukuran penuh layar" aria-label="Perbesar PDF layar penuh" onclick="toggleAssessmentPdfFullscreenRc2('F1',this)">🔍 Layar Penuh</button></div></div><div id="f1PdfFrame" class="f2-pdf-frame">${c.document?.file_id?loading('Memuat PDF...'):msg('PDF komponen ini belum tersedia.','warning')}</div></section>
+    host.innerHTML=`<div class="rc2-workbench-shell" data-rc2-wb-phase="F1"><div class="rc2-workbench-top"><div><span class="rc2-eyebrow">PEMERIKSAAN FASE 1 · KOMPONEN ${String(c.no).padStart(2,'0')} · BOBOT ${fmtNum(c.bobot)}</span><h3>${esc(c.nama)}</h3><p>${isVisualOnly?'Baca dokumen PDF di sebelah kiri, pilih nilai 0–4 di sebelah kanan, lalu klik Simpan &amp; Lanjut.':'Periksa kesesuaian transaksi BKU dengan PDF bukti di sebelah kiri, lalu tetapkan skor.'}</p></div><div class="rc2-workbench-top-actions"><span class="rc2-readonly-chip">${readonly?'Baca saja':'Mode Penilaian Pengawas'}</span><button class="btn btn-light btn-sm rc2-fs-panel-toggle" type="button" data-rc2-fs-panel-toggle="F1" hidden onclick="toggleAssessmentFullscreenPanelRc2('F1',this)">⇄ Sembunyikan Panel Skor</button><button class="btn btn-light btn-sm" type="button" onclick="rc2CloseAssessmentWorkbench('F1')">Tutup</button></div></div>
+      <div class="f2-workbench"><section class="f2-pdf-pane"><div class="f2-pane-head"><div><b>Dokumen PDF (${esc(c.document?.nama_file||'PDF belum tersedia')})</b></div><div class="rc2-pdf-controls"><button class="btn btn-light btn-sm" type="button" title="Halaman sebelumnya" aria-label="Halaman sebelumnya" onclick="phase1PdfPrevRc2()">‹ Seb.</button><span id="f1PdfPageInfo" class="badge badge-info">1 / ?</span><button class="btn btn-light btn-sm" type="button" title="Halaman berikutnya" aria-label="Halaman berikutnya" onclick="phase1PdfNextRc2()">Ber. ›</button><label class="rc2-pdf-jump-wrap" title="Lompat langsung ke nomor halaman"><span>Hal.</span><input id="f1PdfJumpInput" type="number" min="1" value="1" aria-label="Lompat ke halaman PDF" onchange="phase1PdfJumpRc2(this.value)"></label><button class="btn btn-light btn-sm" type="button" title="Perkecil tampilan PDF" aria-label="Perkecil PDF" onclick="phase1PdfZoomRc2(-.2)">− Kecil</button><span id="f1PdfZoomInfo" class="rc2-zoom-pill">100%</span><button class="btn btn-light btn-sm" type="button" title="Perbesar tampilan PDF" aria-label="Perbesar PDF" onclick="phase1PdfZoomRc2(.2)">+ Besar</button><button class="btn btn-primary btn-sm rc2-pdf-expand-btn" type="button" data-rc2-pdf-expand="F1" title="Buka layar penuh berdampingan dengan panel skor" aria-label="Buka layar penuh" onclick="toggleAssessmentPdfFullscreenRc2('F1',this)">🔍 Layar Penuh</button></div></div>${c.document?.file_id?`<div class="rc2-pdf-searchbar"><input id="f1PdfSearchInput" type="search" placeholder="Cari kata / nominal / no. bukti di halaman PDF..." aria-label="Cari teks di halaman PDF" onkeydown="if(event.key==='Enter'){event.preventDefault();searchAssessmentPdfRc2('F1');}"><button class="btn btn-light btn-sm" type="button" onclick="searchAssessmentPdfRc2('F1')">Cari Halaman</button><div id="f1PdfSearchResults" class="rc2-pdf-search-results"></div></div>`:''}<div id="f1PdfFrame" class="f2-pdf-frame">${c.document?.file_id?loading('Memuat PDF...'):msg('PDF komponen ini belum tersedia.','warning')}</div></section>
       <aside class="f2-review-pane"><div class="f2-pane-head"><div><b>${isVisualOnly?'Penilaian Komponen (0–4)':(readonly?'Hasil Pemeriksaan':'Pemeriksaan &amp; Skor')}</b><div class="muted">${esc(c.subtitle||'')}</div></div>${analysisHeadBtn}</div><div id="f1ReviewContent" class="f2-review-content"></div></aside></div></div>`;
     renderPhase1ReviewListRc2_();
     if(typeof host.scrollIntoView==='function')try{host.scrollIntoView({behavior:'smooth',block:'start'});}catch(_){}
@@ -16975,12 +17009,13 @@ window.removeTaxAllocationV2523=async function(id){
       const ok=await rc2ConfirmAction_({title:'Pindah komponen?',message:'Ada skor atau catatan yang belum disimpan. Pindah tanpa menyimpan?',confirmLabel:'Pindah tanpa menyimpan',danger:true});
       if(!ok)return;
     }
-    st.componentNo=Number(no);st.page=1;st.zoom=1;st.pdf=null;st.pages=[];st.matches=[];st.filter='ALL';st.listPage=1;st.pageSize=Number(st.pageSize)||100;st.decisions=f2DecodeReviewDecisionMapRc2_(c.review);st.dirty=false;
+    if(typeof window.closeAssessmentFullscreenRc2==='function')window.closeAssessmentFullscreenRc2({skipRerender:true});
+    st.componentNo=Number(no);st.page=1;st.zoom=1;st.pdf=null;st.pages=[];st.searchIndexPages=null;st.matches=[];st.filter='ALL';st.listPage=1;st.pageSize=Number(st.pageSize)||100;st.decisions=f2DecodeReviewDecisionMapRc2_(c.review);st.dirty=false;
     const readonly=!!wb.read_only;
     const isVisualOnly=wb.bku_mode==='VISUAL_PDF'&&Number(c.transaction_count||0)===0;
     const analysisHeadBtn=(!isVisualOnly&&c.document?.file_id)?`<button class="btn btn-light btn-sm" type="button" onclick="runPhase2ComponentAnalysisRc2(this)">Analisis PDF</button>`:'';
-    host.innerHTML=`<div class="rc2-workbench-shell"><div class="rc2-workbench-top"><div><span class="rc2-eyebrow">PENILAIAN FASE 2 · KOMPONEN ${String(c.no).padStart(2,'0')} · BOBOT ${fmtNum(c.bobot)}</span><h3>${esc(c.nama)}</h3><p>${isVisualOnly?'Baca dokumen PDF di sebelah kiri, pilih nilai 0–4 di sebelah kanan, lalu klik Simpan &amp; Lanjut.':'Periksa kesesuaian transaksi BKU dengan PDF bukti di sebelah kiri, lalu tetapkan skor.'}</p></div><div class="rc2-workbench-top-actions"><span class="rc2-readonly-chip">${readonly?'Baca saja':'Mode Penilaian DINAS'}</span><button class="btn btn-light btn-sm" type="button" onclick="rc2CloseAssessmentWorkbench('F2')">Tutup</button></div></div>
-      <div class="f2-workbench"><section class="f2-pdf-pane"><div class="f2-pane-head"><div><b>Dokumen PDF (${esc(c.document?.nama_file||'PDF belum tersedia')})</b></div><div class="rc2-pdf-controls"><button class="btn btn-light btn-sm" type="button" title="Halaman sebelumnya" aria-label="Halaman sebelumnya" onclick="phase2PdfPrevRc2()">‹ Seb.</button><span id="f2PdfPageInfo" class="badge badge-info">1 / ?</span><button class="btn btn-light btn-sm" type="button" title="Halaman berikutnya" aria-label="Halaman berikutnya" onclick="phase2PdfNextRc2()">Ber. ›</button><button class="btn btn-light btn-sm" type="button" title="Perkecil tampilan PDF" aria-label="Perkecil PDF" onclick="phase2PdfZoomRc2(-.2)">− Kecil</button><span id="f2PdfZoomInfo" class="rc2-zoom-pill">100%</span><button class="btn btn-light btn-sm" type="button" title="Perbesar tampilan PDF" aria-label="Perbesar PDF" onclick="phase2PdfZoomRc2(.2)">+ Besar</button><button class="btn btn-primary btn-sm rc2-pdf-expand-btn" type="button" data-rc2-pdf-expand="F2" title="Buka PDF ukuran penuh layar" aria-label="Perbesar PDF layar penuh" onclick="toggleAssessmentPdfFullscreenRc2('F2',this)">🔍 Layar Penuh</button></div></div><div id="f2PdfFrame" class="f2-pdf-frame">${c.document?.file_id?loading('Memuat PDF...'):msg('PDF komponen ini belum tersedia.','warning')}</div></section>
+    host.innerHTML=`<div class="rc2-workbench-shell" data-rc2-wb-phase="F2"><div class="rc2-workbench-top"><div><span class="rc2-eyebrow">PENILAIAN FASE 2 · KOMPONEN ${String(c.no).padStart(2,'0')} · BOBOT ${fmtNum(c.bobot)}</span><h3>${esc(c.nama)}</h3><p>${isVisualOnly?'Baca dokumen PDF di sebelah kiri, pilih nilai 0–4 di sebelah kanan, lalu klik Simpan &amp; Lanjut.':'Periksa kesesuaian transaksi BKU dengan PDF bukti di sebelah kiri, lalu tetapkan skor.'}</p></div><div class="rc2-workbench-top-actions"><span class="rc2-readonly-chip">${readonly?'Baca saja':'Mode Penilaian DINAS'}</span><button class="btn btn-light btn-sm rc2-fs-panel-toggle" type="button" data-rc2-fs-panel-toggle="F2" hidden onclick="toggleAssessmentFullscreenPanelRc2('F2',this)">⇄ Sembunyikan Panel Skor</button><button class="btn btn-light btn-sm" type="button" onclick="rc2CloseAssessmentWorkbench('F2')">Tutup</button></div></div>
+      <div class="f2-workbench"><section class="f2-pdf-pane"><div class="f2-pane-head"><div><b>Dokumen PDF (${esc(c.document?.nama_file||'PDF belum tersedia')})</b></div><div class="rc2-pdf-controls"><button class="btn btn-light btn-sm" type="button" title="Halaman sebelumnya" aria-label="Halaman sebelumnya" onclick="phase2PdfPrevRc2()">‹ Seb.</button><span id="f2PdfPageInfo" class="badge badge-info">1 / ?</span><button class="btn btn-light btn-sm" type="button" title="Halaman berikutnya" aria-label="Halaman berikutnya" onclick="phase2PdfNextRc2()">Ber. ›</button><label class="rc2-pdf-jump-wrap" title="Lompat langsung ke nomor halaman"><span>Hal.</span><input id="f2PdfJumpInput" type="number" min="1" value="1" aria-label="Lompat ke halaman PDF" onchange="phase2PdfJumpRc2(this.value)"></label><button class="btn btn-light btn-sm" type="button" title="Perkecil tampilan PDF" aria-label="Perkecil PDF" onclick="phase2PdfZoomRc2(-.2)">− Kecil</button><span id="f2PdfZoomInfo" class="rc2-zoom-pill">100%</span><button class="btn btn-light btn-sm" type="button" title="Perbesar tampilan PDF" aria-label="Perbesar PDF" onclick="phase2PdfZoomRc2(.2)">+ Besar</button><button class="btn btn-primary btn-sm rc2-pdf-expand-btn" type="button" data-rc2-pdf-expand="F2" title="Buka layar penuh berdampingan dengan panel skor" aria-label="Buka layar penuh" onclick="toggleAssessmentPdfFullscreenRc2('F2',this)">🔍 Layar Penuh</button></div></div>${c.document?.file_id?`<div class="rc2-pdf-searchbar"><input id="f2PdfSearchInput" type="search" placeholder="Cari kata / nominal / no. bukti di halaman PDF..." aria-label="Cari teks di halaman PDF" onkeydown="if(event.key==='Enter'){event.preventDefault();searchAssessmentPdfRc2('F2');}"><button class="btn btn-light btn-sm" type="button" onclick="searchAssessmentPdfRc2('F2')">Cari Halaman</button><div id="f2PdfSearchResults" class="rc2-pdf-search-results"></div></div>`:''}<div id="f2PdfFrame" class="f2-pdf-frame">${c.document?.file_id?loading('Memuat PDF...'):msg('PDF komponen ini belum tersedia.','warning')}</div></section>
       <aside class="f2-review-pane"><div class="f2-pane-head"><div><b>${isVisualOnly?'Penilaian Komponen (0–4)':'Pemeriksaan &amp; Skor DINAS'}</b><div class="muted">${esc(c.subtitle||'')}</div></div>${analysisHeadBtn}</div><div id="f2ReviewContent" class="f2-review-content"></div></aside></div></div>`;
     renderPhase2ReviewListRc2_();
     if(typeof host.scrollIntoView==='function')try{host.scrollIntoView({behavior:'smooth',block:'start'});}catch(_){}
@@ -17053,7 +17088,8 @@ window.removeTaxAllocationV2523=async function(id){
     const txSummaryHtml=isVisualOnly
       ? ''
       : `<div class="rc2-review-summary"><div><small>Transaksi acuan</small><strong>${fmtNum(metrics.total_count)}</strong></div><div><small>Sesuai</small><strong>${fmtNum(metrics.sesuai_count)}</strong></div><div><small>Tidak sesuai</small><strong>${fmtNum(metrics.tidak_sesuai_count)}</strong></div><div><small>Belum diputuskan</small><strong>${fmtNum(metrics.pending_count)}</strong></div><div><small>Perlu dicek</small><strong>${fmtNum(metrics.perlu_cek_count)}</strong></div></div><div class="rc2-coverage"><div><span>Cakupan keputusan Pengawas</span><b>${Number(metrics.coverage_percent||0).toFixed(1)}%</b></div><div class="f2-progressbar"><i style="width:${Math.max(0,Math.min(100,metrics.coverage_percent))}%"></i></div></div>${tools}${data.pager}${data.rows||msg(c.transaction_count?'Tidak ada transaksi pada filter ini.':'Tidak ada transaksi acuan untuk komponen ini.','info')}${data.pager}`;
-    host.innerHTML=`${staleNotice}${dirty}${txSummaryHtml}${rc2ScorePanel('F1',c,st,wb,metrics,readonly)}`;
+    const mapCard=window.rc2RenderMappingGuideCard_(c.no);
+    host.innerHTML=`${mapCard}${staleNotice}${dirty}${txSummaryHtml}${rc2ScorePanel('F1',c,st,wb,metrics,readonly)}`;
   };
 
   window.renderPhase2ReviewListRc2_ = function(){
@@ -17068,7 +17104,8 @@ window.removeTaxAllocationV2523=async function(id){
     const txSummaryHtml=isVisualOnly
       ? ''
       : `<div class="rc2-review-summary"><div><small>Transaksi acuan</small><strong>${fmtNum(metrics.total_count)}</strong></div><div><small>Sesuai</small><strong>${fmtNum(metrics.sesuai_count)}</strong></div><div><small>Tidak sesuai</small><strong>${fmtNum(metrics.tidak_sesuai_count)}</strong></div><div><small>Belum diputuskan</small><strong>${fmtNum(metrics.pending_count)}</strong></div><div><small>Perlu dicek</small><strong>${fmtNum(metrics.perlu_cek_count)}</strong></div></div><div class="rc2-coverage"><div><span>Cakupan keputusan DINAS</span><b>${Number(metrics.coverage_percent||0).toFixed(1)}%</b></div><div class="f2-progressbar"><i style="width:${Math.max(0,Math.min(100,metrics.coverage_percent))}%"></i></div></div>${tools}${data.pager}${data.rows||msg(c.transaction_count?'Tidak ada transaksi pada filter ini.':'Tidak ada transaksi acuan untuk komponen ini.','info')}${data.pager}`;
-    host.innerHTML=`${staleNotice}${dirty}${txSummaryHtml}${rc2ScorePanel('F2',c,st,wb,metrics,readonly)}`;
+    const mapCard=window.rc2RenderMappingGuideCard_(c.no);
+    host.innerHTML=`${mapCard}${staleNotice}${dirty}${txSummaryHtml}${rc2ScorePanel('F2',c,st,wb,metrics,readonly)}`;
   };
 
   window.setPhase1DecisionRc2 = function(id,status){
@@ -17132,21 +17169,23 @@ window.removeTaxAllocationV2523=async function(id){
     }
     return window.rc2RunAssessmentAction_(`f1-save-${wb.id_asesmen||wb.npsn}-${c.no}`,button,status==='PROSES'?'Menyimpan draf...':(status==='N/A'?'Menyimpan status...':'Menyimpan skor...'),async()=>{
       try{
+        const wasFullscreen=!!document.getElementById('rc2AssessmentFullscreenOverlay');
         await api('savePhase1ComponentReview',{data:{npsn:wb.npsn,id_periode:wb.id_periode,no_komponen:c.no,status,skor_komponen:status==='N/A'?null:score,catatan:note,items:collectItems(st),expected_review_snapshot_id:String(c.review_revision||''),expected_input_fingerprint:String(c.current_input_fingerprint||'')}});
         st.dirty=false;
+        if(wasFullscreen&&typeof window.closeAssessmentFullscreenRc2==='function')window.closeAssessmentFullscreenRc2({skipRerender:true});
         await loadPenilaianFase1Rc2();
         const freshWb=window.__phase1ReviewState?.workbench||{};
         const nextCompNo=status==='SELESAI'&&autoNext?(freshWb.components||[]).find(x=>Number(x.no)>Number(c.no)&&!['SELESAI','N/A'].includes(String(x.review?.status||'').toUpperCase()))?.no||(freshWb.components||[]).find(x=>Number(x.no)!==Number(c.no)&&!['SELESAI','N/A'].includes(String(x.review?.status||'').toUpperCase()))?.no||0:0;
         if(nextCompNo>0){
           toast(`Skor Komponen ${String(c.no).padStart(2,'0')} tersimpan (${Number(score).toFixed(2)}). Membuka Komponen ${String(nextCompNo).padStart(2,'0')}...`,'ok',3500);
-          setTimeout(()=>openPhase1ComponentRc2(nextCompNo),40);
+          setTimeout(async()=>{await openPhase1ComponentRc2(nextCompNo);if(wasFullscreen)toggleAssessmentPdfFullscreenRc2('F1',document.querySelector('[data-rc2-pdf-expand="F1"]'));},40);
         }else if(status==='SELESAI'){
           const allDone=Number(freshWb.summary?.components_complete||0)>=4;
           toast(allDone?'Semua 4 komponen selesai! Klik tombol Kirim ke DINAS di bagian bawah.':'Skor komponen Fase 1 berhasil disimpan.','ok',5000);
           if(allDone)setTimeout(()=>document.querySelector('.rc2-submit-panel')?.scrollIntoView({behavior:'smooth',block:'center'}),80);
         }else{
           toast(status==='N/A'?'Komponen ditandai tidak berlaku.':'Draf pemeriksaan tersimpan.','ok',4000);
-          if(status!=='N/A')setTimeout(()=>openPhase1ComponentRc2(c.no),40);
+          if(status!=='N/A')setTimeout(async()=>{await openPhase1ComponentRc2(c.no);if(wasFullscreen)toggleAssessmentPdfFullscreenRc2('F1',document.querySelector('[data-rc2-pdf-expand="F1"]'));},40);
         }
       }catch(e){toast(errorText(e),'error',7000);}
     });
@@ -17219,21 +17258,23 @@ window.removeTaxAllocationV2523=async function(id){
     }
     return window.rc2RunAssessmentAction_(`f2-save-${wb.id_asesmen||wb.npsn}-${c.no}`,button,status==='PROSES'?'Menyimpan draf...':(status==='N/A'?'Menyimpan status...':'Menyimpan skor...'),async()=>{
       try{
+        const wasFullscreen=!!document.getElementById('rc2AssessmentFullscreenOverlay');
         await api('savePhase2ComponentReview',{data:{npsn:wb.npsn,id_periode:wb.id_periode,no_komponen:c.no,status,skor_komponen:status==='N/A'?null:score,catatan:note,ssp_rekonsiliasi:sspDecision,ssp_alasan:sspReason,items:collectItems(st),expected_review_snapshot_id:String(c.review_revision||''),expected_input_fingerprint:String(c.current_input_fingerprint||'')}});
         st.dirty=false;
+        if(wasFullscreen&&typeof window.closeAssessmentFullscreenRc2==='function')window.closeAssessmentFullscreenRc2({skipRerender:true});
         await loadFase2Rc2();
         const freshWb=window.__phase2ReviewState?.workbench||{};
         const nextCompNo=status==='SELESAI'&&autoNext?(freshWb.components||[]).find(x=>Number(x.no)>Number(c.no)&&!['SELESAI','N/A'].includes(String(x.review?.status||'').toUpperCase()))?.no||(freshWb.components||[]).find(x=>Number(x.no)!==Number(c.no)&&!['SELESAI','N/A'].includes(String(x.review?.status||'').toUpperCase()))?.no||0:0;
         if(nextCompNo>0){
           toast(`Skor Komponen ${String(c.no).padStart(2,'0')} tersimpan (${Number(score).toFixed(2)}). Membuka Komponen ${String(nextCompNo).padStart(2,'0')}...`,'ok',3500);
-          setTimeout(()=>openPhase2ComponentRc2(nextCompNo),40);
+          setTimeout(async()=>{await openPhase2ComponentRc2(nextCompNo);if(wasFullscreen)toggleAssessmentPdfFullscreenRc2('F2',document.querySelector('[data-rc2-pdf-expand="F2"]'));},40);
         }else if(status==='SELESAI'){
           const allDone=!!freshWb.summary?.all_complete;
           toast(allDone?'Semua 6 komponen selesai! Klik tombol Tetapkan nilai Fase 2 di atas panel.':'Skor komponen Fase 2 berhasil disimpan.','ok',5000);
           if(allDone)setTimeout(()=>document.querySelector('.rc2-finalize-row')?.scrollIntoView({behavior:'smooth',block:'center'}),80);
         }else{
           toast(status==='N/A'?'Komponen ditandai tidak berlaku.':'Draf penilaian tersimpan.','ok',4000);
-          if(status!=='N/A')setTimeout(()=>openPhase2ComponentRc2(c.no),40);
+          if(status!=='N/A')setTimeout(async()=>{await openPhase2ComponentRc2(c.no);if(wasFullscreen)toggleAssessmentPdfFullscreenRc2('F2',document.querySelector('[data-rc2-pdf-expand="F2"]'));},40);
         }
       }catch(e){toast(errorText(e),'error',7000);}
     });
@@ -17361,32 +17402,86 @@ window.removeTaxAllocationV2523=async function(id){
   flex:1 1 auto;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain
 }
 body.simpel-pdf-modal-open,body.rc2-assessment-pdf-open{overflow:hidden!important}
-#rc2AssessmentPdfBackdrop{
-  position:fixed;inset:0;z-index:100810;background:rgba(10,18,28,.78);
-  backdrop-filter:blur(3px)
+.rc2-mapping-guide{margin:0 0 11px;padding:10px 12px;border:1px solid #cfe2d9;border-left:4px solid #167a5c;border-radius:11px;background:#f4faf7}
+.rc2-mapping-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.76rem;color:#124e3c}
+.rc2-mapping-head span{font-size:.68rem;font-weight:750;color:#2f6856;background:#e4f2eb;padding:3px 7px;border-radius:999px}
+.rc2-mapping-guide p{margin:4px 0 0;font-size:.73rem;line-height:1.45;color:#395248}
+.rc2-pdf-jump-wrap{display:inline-flex;align-items:center;gap:5px;padding:0 6px;border:1px solid #d5dce0;border-radius:8px;background:#f8fafb;font-size:.74rem;font-weight:700;color:#3d4e5a;min-height:36px}
+.rc2-pdf-jump-wrap input{width:54px;border:0;background:transparent;text-align:center;font:inherit;font-weight:800;color:#142834;padding:4px 2px;outline:none}
+.rc2-pdf-searchbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--border,#dce3e8);background:#f9fbfb}
+.rc2-pdf-searchbar input{flex:1 1 200px;min-width:150px;min-height:34px;padding:6px 10px;border:1px solid #cfd8de;border-radius:9px;background:#fff;font-size:.78rem}
+.rc2-pdf-search-results{display:flex;align-items:center;gap:5px;flex-wrap:wrap;width:100%;font-size:.73rem;color:#4a5a64}
+.rc2-pdf-search-results:empty{display:none}
+.rc2-pdf-hit-btn{border:1px solid #b9d7ca!important;background:#edf7f2!important;color:#145843!important;border-radius:7px!important;padding:4px 8px!important;font-size:.72rem!important;font-weight:800!important;cursor:pointer}
+.rc2-pdf-hit-btn:hover{background:#167a5c!important;color:#fff!important;border-color:#167a5c!important}
+#rc2AssessmentFullscreenOverlay{
+  position:fixed!important;inset:0!important;z-index:100820!important;
+  background:rgba(10,18,28,.84)!important;backdrop-filter:blur(3px);
+  display:flex!important;flex-direction:column!important;padding:10px!important;
+  box-sizing:border-box!important
 }
-.f2-pdf-pane.rc2-pdf-pane-expanded{
-  position:fixed!important;inset:2vh 2vw!important;z-index:100820!important;
-  display:flex!important;flex-direction:column!important;width:auto!important;height:96vh!important;
-  max-height:96vh!important;margin:0!important;border-radius:16px!important;overflow:hidden!important;
-  background:#fff!important;box-shadow:0 24px 90px rgba(0,0,0,.38)!important
+#rc2AssessmentFullscreenOverlay .rc2-workbench-shell.rc2-workbench-fullscreen{
+  margin:0!important;flex:1 1 auto!important;min-height:0!important;height:100%!important;
+  display:flex!important;flex-direction:column!important;overflow:hidden!important;
+  border-radius:14px!important;background:#f4f7f6!important;
+  box-shadow:0 24px 90px rgba(0,0,0,.42)!important;padding:10px 12px!important
 }
-.f2-pdf-pane.rc2-pdf-pane-expanded .f2-pane-head{flex:0 0 auto;padding:12px 16px!important}
-.f2-pdf-pane.rc2-pdf-pane-expanded .f2-pdf-frame{
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen .rc2-workbench-top{
+  flex:0 0 auto!important;margin-bottom:8px!important;padding:2px 2px 8px!important
+}
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen .rc2-workbench-top p{display:none}
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen .f2-workbench{
+  flex:1 1 auto!important;min-height:0!important;margin-top:0!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(350px,420px)!important;
+  gap:12px!important;align-items:stretch!important
+}
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen.rc2-fs-panel-hidden .f2-workbench{
+  grid-template-columns:1fr!important
+}
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen.rc2-fs-panel-hidden .f2-review-pane{
+  display:none!important
+}
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen .f2-pdf-pane{
+  display:flex!important;flex-direction:column!important;min-height:0!important;height:100%!important
+}
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen .f2-pdf-frame{
   flex:1 1 auto!important;min-height:0!important;max-height:none!important;height:auto!important;
-  width:100%!important;overflow:auto!important;display:block!important;
-  padding:20px!important;overscroll-behavior:contain
+  width:100%!important;overflow:auto!important;padding:12px!important;overscroll-behavior:contain
 }
-.f2-pdf-pane.rc2-pdf-pane-expanded .f2-pdf-frame canvas{display:block!important;margin:0 auto!important;max-width:none!important}
-.f2-pdf-pane.rc2-pdf-pane-expanded .rc2-pdf-controls{gap:7px!important}
-.f2-pdf-pane.rc2-pdf-pane-expanded .rc2-pdf-controls .btn{min-width:38px!important;min-height:36px!important;font-size:.95rem!important}
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen .f2-pdf-frame canvas{
+  display:block!important;margin:0 auto!important;max-width:none!important
+}
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen .f2-review-pane{
+  display:flex!important;flex-direction:column!important;min-height:0!important;
+  max-height:none!important;height:100%!important;overflow:hidden!important
+}
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen .f2-review-content{
+  flex:1 1 auto!important;min-height:0!important;overflow:auto!important;overscroll-behavior:contain;padding:10px 12px!important
+}
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen .rc2-mapping-guide{margin:0 0 8px!important;padding:8px 10px!important}
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen .rc2-score-panel{margin-top:0!important;padding:10px 12px!important}
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen .rc2-quick-score-title{margin-bottom:6px!important}
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen .rc2-quick-score-grid{gap:5px!important;margin-bottom:8px!important}
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen .rc2-quick-score-btn{min-height:42px!important;padding:6px 10px!important}
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen .rc2-custom-score-row{padding:6px 10px!important;margin-bottom:8px!important}
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen .rc2-score-fields textarea{min-height:52px!important}
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen .rc2-score-actions{margin-top:8px!important;padding-top:8px!important}
+#rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen .rc2-primary-save-btn{min-height:44px!important}
+@media(max-width:980px){
+  #rc2AssessmentFullscreenOverlay{padding:0!important}
+  #rc2AssessmentFullscreenOverlay .rc2-workbench-shell.rc2-workbench-fullscreen{border-radius:0!important;padding:8px!important}
+  #rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen .f2-workbench{
+    grid-template-columns:1fr!important;grid-template-rows:minmax(52vh,1.2fr) minmax(0,1fr)!important
+  }
+  #rc2AssessmentFullscreenOverlay .rc2-workbench-fullscreen.rc2-fs-panel-hidden .f2-workbench{
+    grid-template-rows:1fr!important
+  }
+}
 @media(max-width:700px){
   .simpel-pdf-modal-backdrop{padding:0}
   .simpel-pdf-modal-card{width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
   .instrument-pdf-modal-viewer .instrument-pdf-inline-head{padding:10px 12px}
   .instrument-pdf-modal-viewer .instrument-pdf-stage{padding:8px!important}
-  .f2-pdf-pane.rc2-pdf-pane-expanded{inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important}
-  .f2-pdf-pane.rc2-pdf-pane-expanded .f2-pdf-frame{padding:8px!important}
 }
 </style>
 
@@ -17477,52 +17572,144 @@ body.simpel-pdf-modal-open,body.rc2-assessment-pdf-open{overflow:hidden!importan
     if(close)close.focus({preventScroll:true});
   };
 
-  function closeAssessmentPdf_(){
-    const pane=document.querySelector('.f2-pdf-pane.rc2-pdf-pane-expanded');
-    if(!pane)return;
-    const phase=pane.dataset.rc2PdfPhase||'F1';
-    pane.classList.remove('rc2-pdf-pane-expanded');
-    delete pane.dataset.rc2PdfPhase;
-    const back=document.getElementById('rc2AssessmentPdfBackdrop');
-    if(back)back.remove();
-    document.body.classList.remove('rc2-assessment-pdf-open');
-    const btn=document.querySelector(`[data-rc2-pdf-expand="${phase}"]`);
-    if(btn){btn.textContent='🔍 Layar Penuh';btn.title='Buka PDF ukuran penuh layar';btn.setAttribute('aria-label','Perbesar PDF layar penuh');btn.setAttribute('aria-expanded','false');}
+  function rerenderPhasePdf_(phase){
     const st=phase==='F1'?window.__phase1ReviewState:window.__phase2ReviewState;
     const page=Number(st?.page)||1;
-    setTimeout(()=>{
-      if(phase==='F1'&&typeof window.renderPhase1PdfPageRc2==='function')window.renderPhase1PdfPageRc2(page);
-      if(phase==='F2'&&typeof window.renderPhase2PdfPageRc2==='function')window.renderPhase2PdfPageRc2(page);
-    },60);
+    requestAnimationFrame(()=>{
+      setTimeout(()=>{
+        if(phase==='F1'&&typeof window.renderPhase1PdfPageRc2==='function')window.renderPhase1PdfPageRc2(page);
+        if(phase==='F2'&&typeof window.renderPhase2PdfPageRc2==='function')window.renderPhase2PdfPageRc2(page);
+      },60);
+    });
   }
+
+  function closeAssessmentPdf_(opts){
+    opts=opts||{};
+    const overlay=document.getElementById('rc2AssessmentFullscreenOverlay');
+    const shell=overlay?.querySelector('.rc2-workbench-shell.rc2-workbench-fullscreen')||document.querySelector('.rc2-workbench-shell.rc2-workbench-fullscreen');
+    const phase=(shell?.dataset?.rc2WbPhase||overlay?.dataset?.rc2PdfPhase||'F1').toUpperCase()==='F2'?'F2':'F1';
+    if(shell){
+      shell.classList.remove('rc2-workbench-fullscreen','rc2-fs-panel-hidden');
+      const origin=shell._rc2FsOrigin||{};
+      if(origin.parent&&origin.parent.isConnected){
+        try{origin.parent.insertBefore(shell,origin.nextSibling&&origin.nextSibling.parentNode===origin.parent?origin.nextSibling:null);}catch(_){shell.remove();}
+      }
+      shell._rc2FsOrigin=null;
+      const toggleBtn=shell.querySelector(`[data-rc2-fs-panel-toggle="${phase}"]`);
+      if(toggleBtn){toggleBtn.hidden=true;toggleBtn.textContent='⇄ Sembunyikan Panel Skor';}
+      const btn=shell.querySelector(`[data-rc2-pdf-expand="${phase}"]`);
+      if(btn){btn.textContent='🔍 Layar Penuh';btn.title='Buka layar penuh berdampingan dengan panel skor';btn.setAttribute('aria-label','Buka layar penuh');btn.setAttribute('aria-expanded','false');}
+    }
+    if(overlay)overlay.remove();
+    const legacyBack=document.getElementById('rc2AssessmentPdfBackdrop');
+    if(legacyBack)legacyBack.remove();
+    document.body.classList.remove('rc2-assessment-pdf-open');
+    if(!opts.skipRerender&&shell&&shell.isConnected)rerenderPhasePdf_(phase);
+  }
+  window.closeAssessmentFullscreenRc2=closeAssessmentPdf_;
+
+  window.toggleAssessmentFullscreenPanelRc2=function(phase,button){
+    phase=String(phase||'F1').toUpperCase()==='F2'?'F2':'F1';
+    const shell=document.querySelector('#rc2AssessmentFullscreenOverlay .rc2-workbench-shell.rc2-workbench-fullscreen');
+    if(!shell)return;
+    const hiddenNow=shell.classList.toggle('rc2-fs-panel-hidden');
+    if(button){
+      button.textContent=hiddenNow?'⇄ Tampilkan Panel Skor':'⇄ Sembunyikan Panel Skor';
+      button.setAttribute('aria-pressed',hiddenNow?'true':'false');
+    }
+    rerenderPhasePdf_(phase);
+  };
 
   window.toggleAssessmentPdfFullscreenRc2=function(phase,button){
     phase=String(phase||'F1').toUpperCase()==='F2'?'F2':'F1';
     const frame=document.getElementById(phase==='F1'?'f1PdfFrame':'f2PdfFrame');
-    const pane=frame?.closest('.f2-pdf-pane');
-    if(!pane)return;
-    if(pane.classList.contains('rc2-pdf-pane-expanded')){closeAssessmentPdf_();return;}
+    const shell=frame?.closest('.rc2-workbench-shell');
+    if(!shell)return;
+    if(shell.classList.contains('rc2-workbench-fullscreen')){closeAssessmentPdf_();return;}
 
-    // Close any stale expanded pane before opening the requested document.
-    closeAssessmentPdf_();
-    let back=document.getElementById('rc2AssessmentPdfBackdrop');
-    if(!back){
-      back=document.createElement('div');
-      back.id='rc2AssessmentPdfBackdrop';
-      back.addEventListener('click',closeAssessmentPdf_);
-      document.body.appendChild(back);
-    }
-    pane.classList.add('rc2-pdf-pane-expanded');
-    pane.dataset.rc2PdfPhase=phase;
+    // Portal the entire workbench (PDF + Assessment Panel) directly onto document.body
+    // so no ancestor transform/overflow/stacking-context can ever hide or clip it.
+    closeAssessmentPdf_({skipRerender:true});
+    const overlay=document.createElement('div');
+    overlay.id='rc2AssessmentFullscreenOverlay';
+    overlay.dataset.rc2PdfPhase=phase;
+    overlay.setAttribute('role','dialog');
+    overlay.setAttribute('aria-modal','true');
+    overlay.setAttribute('aria-label',phase==='F1'?'Layar Penuh Pemeriksaan Fase 1':'Layar Penuh Penilaian Fase 2');
+    overlay.addEventListener('click',function(e){if(e.target===overlay)closeAssessmentPdf_();});
+
+    shell._rc2FsOrigin={parent:shell.parentNode,nextSibling:shell.nextSibling};
+    shell.classList.add('rc2-workbench-fullscreen');
+    shell.classList.remove('rc2-fs-panel-hidden');
+    overlay.appendChild(shell);
+    document.body.appendChild(overlay);
     document.body.classList.add('rc2-assessment-pdf-open');
-    if(button){button.textContent='✕ Tutup Layar Penuh';button.title='Kembali ke tampilan berdampingan';button.setAttribute('aria-label','Kembali ke ruang penilaian');button.setAttribute('aria-expanded','true');}
+
+    const toggleBtn=shell.querySelector(`[data-rc2-fs-panel-toggle="${phase}"]`);
+    if(toggleBtn){toggleBtn.hidden=false;toggleBtn.textContent='⇄ Sembunyikan Panel Skor';toggleBtn.setAttribute('aria-pressed','false');}
+    const expandBtn=button||shell.querySelector(`[data-rc2-pdf-expand="${phase}"]`);
+    if(expandBtn){expandBtn.textContent='✕ Keluar Layar Penuh';expandBtn.title='Kembali ke tampilan normal';expandBtn.setAttribute('aria-label','Keluar layar penuh');expandBtn.setAttribute('aria-expanded','true');}
     const st=phase==='F1'?window.__phase1ReviewState:window.__phase2ReviewState;
-    if(st && Number(st.zoom||1)<1.15)st.zoom=1.15;
-    const page=Number(st?.page)||1;
-    setTimeout(()=>{
-      if(phase==='F1'&&typeof window.renderPhase1PdfPageRc2==='function')window.renderPhase1PdfPageRc2(page);
-      if(phase==='F2'&&typeof window.renderPhase2PdfPageRc2==='function')window.renderPhase2PdfPageRc2(page);
-    },100);
+    if(st && Number(st.zoom||1)<1)st.zoom=1;
+    rerenderPhasePdf_(phase);
+  };
+
+  window.searchAssessmentPdfRc2=async function(phase){
+    phase=String(phase||'F1').toUpperCase()==='F2'?'F2':'F1';
+    const isF1=phase==='F1';
+    const input=document.getElementById(isF1?'f1PdfSearchInput':'f2PdfSearchInput');
+    const out=document.getElementById(isF1?'f1PdfSearchResults':'f2PdfSearchResults');
+    const st=isF1?window.__phase1ReviewState:window.__phase2ReviewState;
+    if(!input||!out||!st)return;
+    const raw=String(input.value||'').trim();
+    if(!raw){out.innerHTML='';return;}
+    const qLower=raw.toLocaleLowerCase('id');
+    const qDigits=raw.replace(/\D/g,'');
+    const fnJump=isF1?'renderPhase1PdfPageRc2':'renderPhase2PdfPageRc2';
+
+    let pool=Array.isArray(st.pages)&&st.pages.length?st.pages:(Array.isArray(st.searchIndexPages)?st.searchIndexPages:null);
+    if(!pool){
+      const pdf=st.pdf;
+      if(!pdf||typeof pdf.getPage!=='function'){
+        out.innerHTML='<span class="muted">Tunggu PDF selesai dimuat terlebih dahulu.</span>';
+        return;
+      }
+      out.innerHTML=`<span class="muted">Memindai teks pada ${pdf.numPages} halaman PDF...</span>`;
+      const scanned=[];
+      for(let pNo=1;pNo<=pdf.numPages;pNo++){
+        let txt='';
+        try{
+          const pg=await pdf.getPage(pNo);
+          const tc=await pg.getTextContent({normalizeWhitespace:true,disableCombineTextItems:false});
+          txt=(tc.items||[]).map(i=>String(i.str||'')).join(' ').replace(/\s+/g,' ').trim();
+        }catch(_){}
+        if(txt)scanned.push({page:pNo,text:txt});
+        if(pNo%8===0)await new Promise(r=>setTimeout(r,0));
+      }
+      st.searchIndexPages=scanned;
+      pool=scanned;
+    }
+
+    if(!pool.length){
+      out.innerHTML='<span class="muted">PDF ini berupa scan gambar tanpa teks. Gunakan kotak <b>Hal.</b> di atas atau klik <b>Cek Teks PDF (OCR)</b> di panel skor.</span>';
+      return;
+    }
+    const hits=[];
+    for(const item of pool){
+      const pageNo=Number(item.page||0);
+      if(pageNo<=0)continue;
+      const tLower=String(item.text||'').toLocaleLowerCase('id');
+      const matchedText=tLower.includes(qLower);
+      const matchedNum=qDigits.length>=4&&tLower.replace(/\D/g,'').includes(qDigits);
+      if(matchedText||matchedNum)hits.push(pageNo);
+    }
+    if(!hits.length){
+      out.innerHTML=`<span class="muted">Tidak ditemukan "${esc(raw)}" pada lapisan teks/OCR yang tersedia.</span>`;
+      return;
+    }
+    const shown=hits.slice(0,25);
+    out.innerHTML=`<span>Ditemukan di ${hits.length} halaman:</span>`+shown.map(p=>`<button type="button" class="rc2-pdf-hit-btn" onclick="${fnJump}(${p})">h. ${p}</button>`).join('')+(hits.length>25?`<span class="muted">+${hits.length-25} lainnya</span>`:'');
+    if(typeof window[fnJump]==='function')await window[fnJump](shown[0]);
   };
 
   if(!window.__simpelLargePdfEscapeBound){
@@ -17531,7 +17718,7 @@ body.simpel-pdf-modal-open,body.rc2-assessment-pdf-open{overflow:hidden!importan
       if(e.key!=='Escape')return;
       const modal=document.querySelector('.instrument-pdf-inline.simpel-pdf-modal-viewer');
       if(modal){window.closeInstrumentPdf(modal.id);e.preventDefault();return;}
-      if(document.querySelector('.f2-pdf-pane.rc2-pdf-pane-expanded')){closeAssessmentPdf_();e.preventDefault();}
+      if(document.getElementById('rc2AssessmentFullscreenOverlay')){closeAssessmentPdf_();e.preventDefault();}
     });
   }
 })();
