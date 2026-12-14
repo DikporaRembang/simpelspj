@@ -2268,26 +2268,24 @@ window.ROLE_MENUS = {
   DINAS: [
     { id:'home', label:'Beranda' },
     { id:'monitoringGlobal', label:'Pantauan Sekolah' },
-    { group:'PENILAIAN SPJ', items:[
-      { id:'penilaianFase1', label:'Persetujuan Fase 1' },
-      { id:'penilaianFase2', label:'Penilaian Fase 2 (05–10)' },
-      { id:'finalisasiSpj', label:'Finalisasi Penilaian' },
-      { id:'arsipPenilaianV5', label:'Laporan Penilaian' }
-    ]},
-    { group:'PENGATURAN & AKUN', items:[
+    { id:'penilaianFase1', label:'Persetujuan Fase 1' },
+    { id:'penilaianFase2', label:'Penilaian Fase 2 (05–10)' },
+    { id:'finalisasiSpj', label:'Finalisasi Penilaian' },
+    { id:'arsipPenilaianV5', label:'Laporan Penilaian' },
+    { group:'PENGATURAN UTAMA', items:[
       { id:'jadwalTahapan', label:'Pengaturan Tahap Kerja' },
       { id:'penugasan', label:'Penugasan Pengawas' },
       { id:'monitoringPengawas', label:'Pantauan Pengawas' },
       { id:'masterSpj', label:'Periode & Standar SPJ' },
-      { id:'ubahPassword', label:'Ubah Password' },
       { id:'pesan', label:'Pesan & Koordinasi' },
+      { id:'ubahPassword', label:'Ubah Password' },
       { id:'tutorialV5', label:'Panduan' }
     ]},
-    { group:'ADMINISTRASI LANJUTAN', items:[
+    { group:'LAINNYA & SISTEM', secondary:true, items:[
+      { id:'sekolah', label:'Data Sekolah' },
+      { id:'manajemenUser', label:'Kelola Akun Pengguna' },
       { id:'rekonsiliasi', label:'Rekonsiliasi Manual' },
       { id:'keberatan', label:'Keberatan Penilaian' },
-      { id:'manajemenUser', label:'Kelola Akun Pengguna' },
-      { id:'sekolah', label:'Data Sekolah' },
       { id:'temuan', label:'Temuan Pemeriksaan' },
       { id:'dbCheck', label:'Pemeriksaan Sistem' },
       { id:'maintenanceControl', label:'Mode Pemeliharaan' }
@@ -2530,7 +2528,31 @@ function tutorialHtml(){
 function head(title,desc=''){
   return `${tutorialHtml()}<div class="page-head"><div><h1>${esc(title)}</h1>${desc?`<div class="muted">${esc(desc)}</div>`:''}</div></div>`;
 }
-function emptyRow(cols,text='Tidak ada data.'){ return `<tr><td colspan="${cols}" class="muted" style="text-align:center;padding:25px">${esc(text)}</td></tr>`; }
+function guidedStateHtml_(opts={}){
+  const tone = ['error','warning','info','empty'].includes(opts.tone) ? opts.tone : 'empty';
+  const title = esc(opts.title || (tone === 'error' ? 'Halaman belum berhasil dimuat' : 'Belum ada data untuk ditampilkan'));
+  const desc = esc(opts.desc || (tone === 'error' ? 'Periksa koneksi internet Anda lalu coba muat ulang halaman ini.' : 'Data akan tampil otomatis setelah proses tersedia pada periode aktif.'));
+  const iconSvg = tone === 'error'
+    ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'
+    : tone === 'warning'
+      ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>'
+      : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="9" y1="15" x2="15" y2="15"></line></svg>';
+  const primaryBtn = opts.actionLabel && opts.actionOnclick
+    ? `<button type="button" class="btn btn-primary btn-sm" onclick="${opts.actionOnclick}">${esc(opts.actionLabel)}</button>` : '';
+  const secondaryBtn = opts.secondaryLabel && opts.secondaryOnclick
+    ? `<button type="button" class="btn btn-light btn-sm" onclick="${opts.secondaryOnclick}">${esc(opts.secondaryLabel)}</button>` : '';
+  const actions = (primaryBtn || secondaryBtn) ? `<div class="v254-guided-actions">${primaryBtn}${secondaryBtn}</div>` : '';
+  return `<div class="v254-guided-state is-${tone}" role="${tone==='error'?'alert':'status'}">
+    <div class="v254-guided-icon" aria-hidden="true">${iconSvg}</div>
+    <div class="v254-guided-body">
+      <strong>${title}</strong>
+      <p>${desc}</p>
+      ${actions}
+    </div>
+  </div>`;
+}
+window.guidedStateHtml_ = guidedStateHtml_;
+function emptyRow(cols,text='Tidak ada data.',actionHtml=''){ return `<tr><td colspan="${cols}" class="muted v254-empty-row-cell" style="text-align:center;padding:28px 18px"><div>${esc(text)}</div>${actionHtml?`<div style="margin-top:10px">${actionHtml}</div>`:''}</td></tr>`; }
 
 const _API_READ_CACHE_TTL_MS_ = {
   getPeriodeSPJ: 60000,
@@ -3110,7 +3132,7 @@ function initSecureCaptcha(){
   document.addEventListener('pointercancel',cancelHold);
 
   document.addEventListener('keydown',function(e){
-    const guard=e.target.closest('#secureCaptchaLogo');
+    const guard=(e.target&&typeof e.target.closest==='function')?e.target.closest('#secureCaptchaLogo'):null;
     if(!guard||guard.classList.contains('checked')||guard.dataset.busy==='1')return;
     if(e.key==='Enter'||e.key===' '||e.key==='ArrowRight'||e.key==='End'){
       e.preventDefault();
@@ -3986,18 +4008,21 @@ function renderShell(){
         <div class="v253-sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
         <aside class="sidebar" id="sidebar">
           <div class="nav-group">
-            <div class="nav-section-title">MENU UTAMA</div>
-            ${menus.map((n,idx) => n.group
-              ? `<div class="nav-group nav-collapsible" data-nav-group="${esc(n.group)}">
-                   <button type="button" class="nav-group-toggle" data-group-toggle="${esc(n.group)}" aria-expanded="false">
-                     <span>${esc(n.group)}</span><span class="nav-chevron">›</span>
-                   </button>
-                   <div class="nav-submenu">
-                     ${n.items.map(item => `<button class="nav-btn" data-view="${esc(item.id)}">${esc(item.label)}</button>`).join('')}
-                   </div>
-                 </div>`
-              : `<button class="nav-btn nav-home" data-view="${esc(n.id)}">${esc(n.label)}</button>`
-            ).join('')}
+            <div class="nav-section-title">TUGAS UTAMA</div>
+            ${menus.map((n,idx) => {
+              const prevIsFlat = idx > 0 && !menus[idx - 1].group;
+              const divider = n.group && prevIsFlat ? '<div class="v257-nav-divider" aria-hidden="true"></div>' : '';
+              return n.group
+                ? `${divider}<div class="nav-group nav-collapsible ${n.secondary ? 'is-secondary-group' : ''}" data-nav-group="${esc(n.group)}">
+                     <button type="button" class="nav-group-toggle" data-group-toggle="${esc(n.group)}" aria-expanded="false">
+                       <span class="v257-nav-group-label">${esc(n.group)}<small class="v257-nav-group-count">${n.items.length}</small></span><span class="nav-chevron">›</span>
+                     </button>
+                     <div class="nav-submenu">
+                       ${n.items.map(item => `<button class="nav-btn" data-view="${esc(item.id)}">${esc(item.label)}</button>`).join('')}
+                     </div>
+                   </div>`
+                : `<button class="nav-btn ${n.id === 'home' ? 'nav-home' : 'v257-nav-core'}" data-view="${esc(n.id)}">${esc(n.label)}</button>`;
+            }).join('')}
           </div>
           <div class="sidebar-footer">
             <button type="button" class="mobile-sidebar-logout" data-action="logout">Keluar dari aplikasi</button>
@@ -4311,7 +4336,18 @@ async function renderViewSafely(view){
     ]);
   }catch(e){
     // Hanya tampilkan error bila modul yang gagal masih merupakan modul aktif.
-    if(state.view === view) c.innerHTML = msg(errorText(e));
+    if(state.view === view){
+      const safeView = String(view || 'home').replace(/[^a-zA-Z0-9_]/g,'');
+      c.innerHTML = guidedStateHtml_({
+        tone:'error',
+        title:'Halaman belum berhasil dimuat',
+        desc:errorText(e) || 'Koneksi ke server sedang sibuk atau terputus sementara. Silakan coba muat ulang.',
+        actionLabel:'Coba Muat Ulang',
+        actionOnclick:`loadView('${safeView}')`,
+        secondaryLabel:safeView !== 'home' ? 'Kembali ke Beranda' : '',
+        secondaryOnclick:safeView !== 'home' ? `loadView('home')` : ''
+      });
+    }
   }finally{
     // Jika user sudah meminta submenu lain saat modul ini sedang dimuat,
     // shield tetap menutup tampilan sampai modul terbaru selesai.
@@ -5618,6 +5654,7 @@ async function renderDokumenTable(){
 
     area.innerHTML = `
       ${isSchool() && !schoolUploadAllowed ? `<div class="message warning" role="status" style="margin:0 0 12px"><b>Mode lihat dokumen.</b> ${esc(uploadLockMessage)} Dokumen yang sudah diunggah tetap dapat dibuka dan diperiksa. Pengunggahan baru atau penggantian dokumen akan tersedia kembali ketika DINAS membuka tahap INPUT SPJ atau PERBAIKAN.</div>` : ''}
+      ${isSchool() && window._pendingUploadsStoreV258_ ? window._pendingUploadsStoreV258_.renderBannerHtml(periode, schoolUploadAllowed) : ''}
       <div class="school-next-action ${nextActionDanger?'danger':''}" style="margin-top:0;margin-bottom:12px">
         <div><span class="school-eyebrow">LANGKAH BERIKUTNYA</span><strong>${esc(nextActionText)}</strong></div>${nextActionButton}
       </div>
@@ -5835,6 +5872,161 @@ window._validateSpjPhotoFileV2454_ = function(f){
 window._formatBytesV2454_ = function(bytes){
   const n=Math.max(0,Number(bytes)||0);return n>=1024*1024?(n/1024/1024).toFixed(1)+' MB':(n/1024).toFixed(0)+' KB';
 };
+
+/* ==========================================================================
+   V25.5 LANGKAH 2 — PENGECEKAN OTOMATIS PDF SEBELUM UNGGAH (PRE-UPLOAD INSPECTOR)
+   Memeriksa header PDF asli, status enkripsi/kata sandi, perkiraan/jumlah
+   halaman, dan batas optimal OCR (25 MB umum / 45 MB BKU) langsung di browser.
+   ========================================================================== */
+window._analyzePdfBytesV254_ = function(bytes, opts={}){
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+  const totalSize = Number(opts.totalSize || u8.length || 0);
+  const idSpj = String(opts.idSpj || '').toUpperCase();
+  const isBku = idSpj === 'SPJ-BKU' || idSpj === 'SPJ-01';
+  const result = {
+    ok: true,
+    blocking: false,
+    sizeBytes: totalSize,
+    sizeLabel: window._formatBytesV2454_(totalSize),
+    pages: null,
+    encrypted: false,
+    errors: [],
+    warnings: [],
+    ocrOptimal: true
+  };
+  if(totalSize < 12 || u8.length < 5){
+    result.ok = false; result.blocking = true;
+    result.errors.push('File PDF kosong atau rusak.');
+    return result;
+  }
+  if(totalSize > window.SIMPEL_UPLOAD_RC3.PDF_MAX){
+    result.ok = false; result.blocking = true;
+    result.errors.push('Ukuran melebihi batas unggah 100 MB per file. Kompres PDF atau pecah hasil scan dengan resolusi 150–200 DPI grayscale.');
+  }
+  // Check genuine %PDF- signature in first 1024 bytes
+  const headLen = Math.min(u8.length, 1024);
+  let headStr = '';
+  for(let i = 0; i < headLen; i++) headStr += String.fromCharCode(u8[i]);
+  if(!/%PDF-\d\.\d/.test(headStr)){
+    result.ok = false; result.blocking = true;
+    result.errors.push('File bukan PDF yang valid atau rusak (tanda tangan %PDF tidak ditemukan). Pastikan file benar-benar disimpan sebagai PDF, bukan sekadar diganti ekstensi.');
+    return result;
+  }
+  // Scan Latin-1 text of provided buffer for /Encrypt and page counts
+  let latin = '';
+  for(let i = 0; i < u8.length; i++) latin += String.fromCharCode(u8[i]);
+  if(/\/Encrypt\b/.test(latin)){
+    result.encrypted = true;
+    result.ok = false;
+    result.blocking = true;
+    result.errors.push('PDF terdeteksi terenkripsi / terkunci kata sandi. Buka kunci atau cetak ulang ke PDF tanpa password sebelum diunggah agar dapat dibaca Pengawas dan OCR.');
+  }
+  // Estimate page count from PDF structure (/Type /Page or /Pages /Count)
+  const pageMatches = latin.match(/\/Type\s*\/Page\b(?!s)/g);
+  let estPages = pageMatches ? pageMatches.length : 0;
+  if(!estPages){
+    const counts = [...latin.matchAll(/\/Count\s+(\d+)/g)].map(m => Number(m[1]) || 0).filter(n => n > 0 && n < 5000);
+    if(counts.length) estPages = Math.max(...counts);
+  }
+  if(estPages > 0) result.pages = estPages;
+
+  // Apply SIMPEL SPJ OCR & 1-year periodization advisories
+  const ocrLimitBytes = isBku ? 45 * 1024 * 1024 : 25 * 1024 * 1024;
+  const ocrLimitLabel = isBku ? '45 MB' : '25 MB';
+  if(totalSize > ocrLimitBytes && !result.blocking){
+    result.ocrOptimal = false;
+    result.warnings.push(`Ukuran file (${result.sizeLabel}) melebihi batas OCR otomatis sekali jalan (${ocrLimitLabel}). File tetap bisa diunggah, namun disarankan scan 150–200 DPI hitam-putih/grayscale agar lebih cepat dan terbaca OCR otomatis.`);
+  }
+  if(isBku && result.pages && result.pages > 400){
+    result.ok = false; result.blocking = true;
+    result.errors.push(`BKU Scan memiliki ${result.pages} halaman (melebihi batas OCR per halaman 400 halaman). Perkecil halaman kosong/lampiran non-BKU terlebih dahulu.`);
+  }else if(result.pages && result.pages > 100 && !result.blocking){
+    result.warnings.push(`Dokumen berisi ${result.pages} halaman (format 1 tahun). Pengunggahan bertahap aktif otomatis — biarkan halaman terbuka sampai selesai 100%.`);
+  }
+  return result;
+};
+
+window.inspectPdfBeforeUploadV254_ = async function(file, idSpj=''){
+  try{
+    window._validateUploadFileRc3_(file);
+  }catch(err){
+    return {
+      ok:false, blocking:true, sizeBytes:Number(file?.size||0),
+      sizeLabel:window._formatBytesV2454_(file?.size||0), pages:null, encrypted:false,
+      errors:[errorText(err)], warnings:[], ocrOptimal:false
+    };
+  }
+  // Read full bytes for files <= 25 MB, or head (512 KB) + tail (512 KB) for larger files to stay instant and memory-safe
+  const FULL_SCAN_CAP = 25 * 1024 * 1024;
+  let u8;
+  if(file.size <= FULL_SCAN_CAP){
+    u8 = new Uint8Array(await file.arrayBuffer());
+  }else{
+    const sliceSize = 512 * 1024;
+    const headBuf = new Uint8Array(await file.slice(0, sliceSize).arrayBuffer());
+    const tailBuf = new Uint8Array(await file.slice(Math.max(0, file.size - sliceSize), file.size).arrayBuffer());
+    u8 = new Uint8Array(headBuf.length + tailBuf.length);
+    u8.set(headBuf, 0);
+    u8.set(tailBuf, headBuf.length);
+  }
+  const report = window._analyzePdfBytesV254_(u8, { totalSize: file.size, idSpj });
+  // Refine exact page count & true password check with PDF.js if already loaded in browser memory
+  if(!report.blocking && window.pdfjsLib && typeof window.pdfjsLib.getDocument === 'function' && file.size <= 40 * 1024 * 1024){
+    let loadingTask = null;
+    try{
+      const fullBytes = file.size <= FULL_SCAN_CAP ? u8.slice() : new Uint8Array(await file.arrayBuffer());
+      loadingTask = window.pdfjsLib.getDocument({ data: fullBytes, disableAutoFetch: true, disableStream: true });
+      const pdfDoc = await loadingTask.promise;
+      if(pdfDoc && pdfDoc.numPages){
+        report.pages = Number(pdfDoc.numPages);
+        const isBku = ['SPJ-BKU','SPJ-01'].includes(String(idSpj||'').toUpperCase());
+        if(isBku && report.pages > 400){
+          report.ok = false; report.blocking = true;
+          report.errors.push(`BKU Scan memiliki ${report.pages} halaman (melebihi batas OCR per halaman 400 halaman).`);
+        }else if(report.pages > 100 && !report.warnings.some(w => w.includes('halaman'))){
+          report.warnings.push(`Dokumen berisi ${report.pages} halaman (format 1 tahun). Pengunggahan bertahap aktif otomatis — biarkan halaman terbuka sampai selesai 100%.`);
+        }
+      }
+      try{ await pdfDoc.destroy(); }catch(_){}
+    }catch(pdfErr){
+      const nm = String(pdfErr?.name || '');
+      if(nm === 'PasswordException'){
+        report.encrypted = true; report.ok = false; report.blocking = true;
+        report.errors.push('PDF terkunci kata sandi (password). Buka kunci PDF terlebih dahulu sebelum diunggah.');
+      }else if(nm === 'InvalidPDFException'){
+        report.ok = false; report.blocking = true;
+        report.errors.push('Struktur PDF rusak dan tidak dapat dibuka oleh penampil dokumen. Simpan ulang ke PDF lalu coba lagi.');
+      }
+    }finally{
+      try{ if(loadingTask && typeof loadingTask.destroy === 'function') loadingTask.destroy(); }catch(_){}
+    }
+  }
+  return report;
+};
+
+window.renderPdfInspectCardV254_ = function(report, fileName=''){
+  if(!report) return '';
+  const tone = report.blocking ? 'error' : (report.warnings?.length ? 'warning' : 'ok');
+  const title = report.blocking
+    ? 'File belum dapat diunggah'
+    : (report.warnings?.length ? 'PDF valid dengan catatan ukuran/halaman' : 'PDF lolos pemeriksaan awal & siap diunggah');
+  const chips = [
+    `<span class="v254-pdf-chip">${esc(report.sizeLabel)}</span>`,
+    report.pages ? `<span class="v254-pdf-chip">${fmtNum(report.pages)} halaman</span>` : '',
+    report.encrypted ? `<span class="v254-pdf-chip is-bad">Terkunci Password</span>` : (!report.blocking ? `<span class="v254-pdf-chip is-good">Tidak terkunci</span>` : ''),
+    !report.blocking ? (report.ocrOptimal ? `<span class="v254-pdf-chip is-good">Optimal untuk OCR</span>` : `<span class="v254-pdf-chip is-warn">Melebihi batas OCR otomatis</span>`) : ''
+  ].filter(Boolean).join('');
+  const notes = [...(report.errors || []), ...(report.warnings || [])]
+    .map(n => `<li>${esc(n)}</li>`).join('');
+  return `<div class="v254-pdf-inspect is-${tone}" role="status" aria-live="polite">
+    <div class="v254-pdf-inspect-head">
+      <strong>${esc(title)}</strong>
+      ${fileName ? `<small>${esc(fileName)}</small>` : ''}
+    </div>
+    <div class="v254-pdf-chips">${chips}</div>
+    ${notes ? `<ul class="v254-pdf-notes">${notes}</ul>` : ''}
+  </div>`;
+};
 window._readUploadChunkBase64V248_ = function(blob){
   return new Promise((resolve,reject)=>{
     const reader=new FileReader();
@@ -5859,6 +6051,152 @@ window._hashUploadFileChunkedV248_ = async function(file,onProgress){
   const finalDigest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identityText));
   return 'sha256-chunks-v1-'+Array.from(new Uint8Array(finalDigest)).map(x=>x.toString(16).padStart(2,'0')).join('');
 };
+
+/* ==========================================================================
+   V25.8 TAHAP B — KETAHANAN SINYAL LAMBAT & LANJUTKAN UNGGAHAN TERTUNDA
+   ========================================================================== */
+window._pendingUploadsStoreV258_ = (function(){
+  const STORAGE_KEY = 'simpel_spj_pending_uploads_v258';
+  const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+  const readAll = () => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return [];
+      const arr = JSON.parse(raw);
+      if(!Array.isArray(arr)) return [];
+      const now = Date.now();
+      return arr.filter(x => x && x.idSpj && x.periode && (now - Number(x.updatedAt || 0)) < MAX_AGE_MS);
+    } catch(_) { return []; }
+  };
+  const writeAll = (arr) => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify((arr || []).slice(0, 20))); } catch(_) {}
+  };
+  const save = (entry) => {
+    if(!entry || !entry.idSpj || !entry.periode) return;
+    const all = readAll().filter(x => !(String(x.periode) === String(entry.periode) && String(x.idSpj) === String(entry.idSpj)));
+    all.unshift({
+      periode: String(entry.periode),
+      idSpj: String(entry.idSpj),
+      namaFile: String(entry.namaFile || 'Dokumen.pdf'),
+      sizeBytes: Math.max(0, Number(entry.sizeBytes) || 0),
+      uploadedBytes: Math.max(0, Number(entry.uploadedBytes) || 0),
+      percent: Math.max(0, Math.min(99, Math.round(Number(entry.percent) || 0))),
+      updatedAt: Date.now()
+    });
+    writeAll(all);
+  };
+  const remove = (periode, idSpj) => {
+    const next = readAll().filter(x => !(String(x.periode) === String(periode) && String(x.idSpj) === String(idSpj)));
+    writeAll(next);
+  };
+  const list = (periodeOpt) => {
+    const all = readAll();
+    if(!periodeOpt) return all;
+    return all.filter(x => String(x.periode) === String(periodeOpt));
+  };
+  const get = (periode, idSpj) => list(periode).find(x => String(x.idSpj) === String(idSpj)) || null;
+  const renderBannerHtml = (periode, canUpload) => {
+    const items = list(periode);
+    if(!items.length) return '';
+    return `<div id="pendingUploadResumeBarV258" class="v258-pending-upload-card" role="status">
+      <div class="v258-pending-upload-head">
+        <strong>Unggahan Tertunda Tersimpan (${items.length})</strong>
+        <span>Pilih kembali file yang sama untuk melanjutkan langsung dari progres terakhir tanpa mengulang dari 0%.</span>
+      </div>
+      <div class="v258-pending-upload-list">
+        ${items.map(item => `<div class="v258-pending-upload-row">
+          <div class="v258-pending-upload-meta">
+            <b>${esc(item.idSpj)} · ${esc(item.namaFile)}</b>
+            <small>${item.percent}% (${window._formatBytesV2454_(item.uploadedBytes)} dari ${window._formatBytesV2454_(item.sizeBytes)})</small>
+          </div>
+          <div class="v258-pending-upload-actions">
+            ${canUpload ? `<button type="button" class="btn btn-primary btn-sm" onclick="window.resumePendingUploadV258_('${esc(item.idSpj)}','${esc(item.namaFile)}')">Lanjutkan Unggahan →</button>` : ''}
+            <button type="button" class="btn btn-light btn-sm" onclick="window.dismissPendingUploadV258_('${esc(item.periode)}','${esc(item.idSpj)}')">Abaikan</button>
+          </div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  };
+  const renderModalHintHtml = (periode, idSpj) => {
+    const item = get(periode, idSpj);
+    if(!item) return '';
+    return `<div class="v258-resume-modal-hint" role="status">
+      <strong>Sesi unggahan sebelumnya tersimpan (${item.percent}%)</strong>
+      <div>Pilih kembali file <b>${esc(item.namaFile)}</b> — sistem otomatis melanjutkan dari ${window._formatBytesV2454_(item.uploadedBytes)} tanpa mengulang dari awal.</div>
+    </div>`;
+  };
+  return { save, remove, list, get, renderBannerHtml, renderModalHintHtml };
+})();
+
+window.resumePendingUploadV258_ = function(idSpj, namaFile){
+  const m = (state.masterSpj || []).find(x => String(x.id_spj) === String(idSpj));
+  const label = m?.nama_spj || m?.nama_dokumen || idSpj;
+  if(String(idSpj) === 'SPJ-10' && !/\.pdf$/i.test(String(namaFile || ''))){
+    window.openPhotoUploadV2454_?.('SPJ-10', label, 0);
+  } else {
+    window.openUpload?.(idSpj, label, false);
+  }
+};
+
+window.dismissPendingUploadV258_ = function(periode, idSpj){
+  window._pendingUploadsStoreV258_?.remove(periode, idSpj);
+  const host = document.getElementById('pendingUploadResumeBarV258');
+  if(host){
+    const remaining = window._pendingUploadsStoreV258_?.list(periode) || [];
+    if(!remaining.length) host.remove();
+    else host.outerHTML = window._pendingUploadsStoreV258_.renderBannerHtml(periode, true);
+  }
+};
+
+window._waitUntilOnlineV258_ = function(maxWaitMs = 45000){
+  if(typeof navigator === 'undefined' || navigator.onLine !== false) return Promise.resolve(true);
+  return new Promise(resolve => {
+    let settled = false;
+    const done = (ok) => {
+      if(settled) return;
+      settled = true;
+      window.removeEventListener('online', onBack);
+      clearTimeout(timer);
+      resolve(ok);
+    };
+    const onBack = () => done(true);
+    const timer = setTimeout(() => done(navigator.onLine !== false), maxWaitMs);
+    window.addEventListener('online', onBack, { once: true });
+  });
+};
+
+window._initNetworkStatusGuardV258_ = function(){
+  if(window.__simpelNetGuardBoundV258) return;
+  window.__simpelNetGuardBoundV258 = true;
+  const syncBanner = (forcedOffline) => {
+    const offline = typeof forcedOffline === 'boolean' ? forcedOffline : (typeof navigator !== 'undefined' && navigator.onLine === false);
+    let bar = document.getElementById('simpelOfflineBannerV258');
+    if(offline){
+      if(!bar){
+        bar = document.createElement('div');
+        bar.id = 'simpelOfflineBannerV258';
+        bar.className = 'v258-offline-banner';
+        bar.setAttribute('role', 'status');
+        bar.setAttribute('aria-live', 'polite');
+        bar.innerHTML = '<strong>Koneksi internet terputus.</strong> <span>Draf penilaian &amp; sesi unggahan tetap aman di perangkat — sistem akan melanjutkan otomatis saat jaringan kembali.</span>';
+        document.body.prepend(bar);
+      }
+    } else if(bar){
+      bar.remove();
+    }
+  };
+  window.addEventListener('offline', () => {
+    syncBanner(true);
+    toast('Koneksi internet terputus. Jangan tutup halaman jika sedang mengunggah.', 'warning', 6000);
+  });
+  window.addEventListener('online', () => {
+    syncBanner(false);
+    toast('Koneksi internet tersambung kembali.', 'ok', 3500);
+  });
+  syncBanner();
+};
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window._initNetworkStatusGuardV258_);
+else window._initNetworkStatusGuardV258_();
 
 window._smartUploadFileV248_ = async function(file,idSpj,periode,onProgress,uploadOptions){
   window.__activeUploadCount = (window.__activeUploadCount || 0) + 1;
@@ -5887,32 +6225,53 @@ window._smartUploadFileV248_ = async function(file,idSpj,periode,onProgress,uplo
       size_bytes:file.size,idempotency_key:idempotencyKey
     }});
     if(begin.status==='COMPLETE'){
+      window._pendingUploadsStoreV258_?.remove(periode, idSpj);
       report('COMPLETE',file.size,file.size,'Dokumen sudah tersimpan.');
       return begin.result||{success:true};
     }
     const uploadId=begin.upload_id,chunkSize=Number(begin.chunk_size_bytes)||window.SIMPEL_UPLOAD_RC3.CHUNK_SIZE;
     let offset=Math.max(0,Number(begin.next_offset)||0),attempts=0;
+    if(offset>0){
+      report('UPLOADING',offset,file.size,`Melanjutkan unggahan dari ${window._formatBytesV2454_(offset)} (${Math.round(offset/file.size*100)}%)...`);
+    }
     while(offset<file.size){
+      if(typeof navigator!=='undefined' && navigator.onLine===false){
+        window._pendingUploadsStoreV258_?.save({periode,idSpj,namaFile:file.name,sizeBytes:file.size,uploadedBytes:offset,percent:Math.round(offset/file.size*100)});
+        report('UPLOADING',offset,file.size,`Koneksi terputus di ${Math.round(offset/file.size*100)}% — menunggu jaringan kembali...`);
+        const back=await window._waitUntilOnlineV258_(45000);
+        if(!back)throw new Error('Koneksi internet masih terputus. Sesi tersimpan di '+Math.round(offset/file.size*100)+'%; pilih file yang sama kembali setelah tersambung untuk melanjutkan.');
+      }
       const end=Math.min(file.size,offset+chunkSize);
       const base64=await window._readUploadChunkBase64V248_(file.slice(offset,end));
       let result=null,lastError=null;
-      for(let retry=0;retry<3;retry++){
+      for(let retry=0;retry<4;retry++){
         try{
           result=await api('uploadSpjUploadChunk',{data:{upload_id:uploadId,offset:offset,chunk_base64:base64}});
           break;
         }catch(err){
           lastError=err;
-          if(retry<2)await new Promise(resolve=>setTimeout(resolve,500*(retry+1)));
+          if(typeof navigator!=='undefined' && navigator.onLine===false){
+            window._pendingUploadsStoreV258_?.save({periode,idSpj,namaFile:file.name,sizeBytes:file.size,uploadedBytes:offset,percent:Math.round(offset/file.size*100)});
+            report('UPLOADING',offset,file.size,'Sinyal terputus — menunggu jaringan kembali untuk melanjutkan...');
+            await window._waitUntilOnlineV258_(30000);
+          } else if(retry<3){
+            await new Promise(resolve=>setTimeout(resolve,700*Math.pow(2,retry)));
+          }
         }
       }
-      if(!result)throw new Error('Koneksi terputus saat mengunggah. Sesi tersimpan; pilih file yang sama kembali untuk melanjutkan. '+errorText(lastError));
+      if(!result){
+        window._pendingUploadsStoreV258_?.save({periode,idSpj,namaFile:file.name,sizeBytes:file.size,uploadedBytes:offset,percent:Math.round(offset/file.size*100)});
+        throw new Error('Koneksi terputus saat mengunggah. Sesi tersimpan; pilih file yang sama kembali untuk melanjutkan. '+errorText(lastError));
+      }
       if(result.status==='COMPLETE'){
-          report('COMPLETE',file.size,file.size,'Dokumen berhasil disimpan.');
+        window._pendingUploadsStoreV258_?.remove(periode, idSpj);
+        report('COMPLETE',file.size,file.size,'Dokumen berhasil disimpan.');
         return result.result||{success:true};
       }
       const next=Math.max(0,Number(result.next_offset)||0);
       if(next<=offset)throw new Error('Proses belum bergerak ke potongan berikutnya. Sesi tetap tersimpan; pilih file yang sama untuk melanjutkan.');
       offset=next;attempts++;
+      window._pendingUploadsStoreV258_?.save({periode,idSpj,namaFile:file.name,sizeBytes:file.size,uploadedBytes:offset,percent:Math.round(offset/file.size*100)});
       report('UPLOADING',offset,file.size,`Mengunggah ${window._formatBytesV2454_(offset)} dari ${window._formatBytesV2454_(file.size)} (${Math.round(offset/file.size*100)}%).`);
     }
     // Jika respons terakhir hilang setelah Drive menyelesaikan file, begin dengan key yang sama
@@ -5922,6 +6281,7 @@ window._smartUploadFileV248_ = async function(file,idSpj,periode,onProgress,uplo
       size_bytes:file.size,idempotency_key:idempotencyKey
     }});
     if(resumed.status==='COMPLETE'){
+      window._pendingUploadsStoreV258_?.remove(periode, idSpj);
       report('COMPLETE',file.size,file.size,'Dokumen berhasil disimpan.');
       return resumed.result||{success:true};
     }
@@ -5932,20 +6292,41 @@ window._smartUploadFileV248_ = async function(file,idSpj,periode,onProgress,uplo
 };
 
 
+window._resolveSchoolUploadGateV255_ = function(wf, actionLabel='Unggah'){
+  const resolved = wf?.resolved;
+  if(resolved && typeof resolved === 'object' && (resolved.INPUT_SPJ || resolved.PERBAIKAN)){
+    const inputAllowed = resolved?.INPUT_SPJ?.allowed === true;
+    const repairAllowed = resolved?.PERBAIKAN?.allowed === true;
+    if(inputAllowed || repairAllowed) return { allowed:true, message:'' };
+    const inputState = String(resolved?.INPUT_SPJ?.phase || resolved?.INPUT_SPJ?.state || 'LOCKED');
+    const repairState = String(resolved?.PERBAIKAN?.phase || resolved?.PERBAIKAN?.state || 'LOCKED');
+    return {
+      allowed:false,
+      message:`${actionLabel} belum dibuka. INPUT SPJ: ${inputState}; PERBAIKAN: ${repairState}. Dokumen lama tetap dapat dilihat. Periksa aktivasi dan jadwal DINAS.`
+    };
+  }
+  const stage = String(wf?.active_stage || '').toUpperCase();
+  if(['INPUT_SPJ','PERBAIKAN'].includes(stage)) return { allowed:true, message:'' };
+  return {
+    allowed:false,
+    message:stage ? `${actionLabel} ditutup pada tahap ${stage.replaceAll('_',' ')}.` : 'Status aktivasi dan jadwal unggah belum dapat diverifikasi.'
+  };
+};
+
 window.openPhotoUploadV2454_ = async function(idSpj,namaSpj,usedBytes){
   const periode=$('#periodeSelect')?.value||state.selectedPeriode;
   if(isSchool()){
     try{
       const wf=await api('getWorkflowOverview',{});
-      const stage=String(wf?.active_stage||'').toUpperCase();
-      if(!['INPUT_SPJ','PERBAIKAN'].includes(stage)){toast(stage?`Unggah foto ditutup pada tahap ${stage.replaceAll('_',' ')}.`:'Status tahapan belum dapat diverifikasi.','warning',7000);return;}
-    }catch(err){toast('Status tahapan gagal diverifikasi. Unggah foto ditutup sementara.','warning',7000);return;}
+      const gate=window._resolveSchoolUploadGateV255_(wf,'Unggah foto');
+      if(!gate.allowed){toast(gate.message,'warning',8000);return;}
+    }catch(err){toast('Status aktivasi dan jadwal unggah foto gagal diverifikasi. Unggah foto ditutup sementara; muat ulang halaman.','warning',7000);return;}
   }
   if(!periode){toast('Pilih periode SPJ terlebih dahulu.','warning');return;}
   if(String(idSpj)!=='SPJ-10'){toast('Unggah foto hanya tersedia untuk SPJ-10.','warning');return;}
   const limit=window.SIMPEL_UPLOAD_RC3.PERIOD_TOTAL_MAX;
   const wrap=document.createElement('div');wrap.id='modalSpjPhotoUploadV2454';
-  wrap.innerHTML=`<div style="position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px"><div style="background:#fff;padding:22px;border-radius:18px;width:min(100%,680px);max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.24)">
+  wrap.innerHTML=`<div style="position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px"><div class="v254-upload-modal-card" style="background:#fff;padding:22px;border-radius:18px;width:min(100%,680px);max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.24)">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><h3 style="margin:0;color:var(--primary)">Foto / Dokumentasi</h3><div class="muted">${esc(namaSpj||'SPJ-10')}</div></div><button type="button" class="btn btn-light" id="photoCloseV2454">Tutup</button></div>
     <div class="message info" style="margin:12px 0">Seluruh PDF dan foto menggunakan kuota gabungan <b>2 GB per sekolah per periode</b>. Maksimal 20 MB untuk setiap foto. Foto lama tetap tersimpan.</div>
     <div class="muted" id="photoQuotaInfoV2454">Memeriksa sisa kuota...</div>
@@ -6044,9 +6425,9 @@ window.openImportPaketSPJ = async function(){
   if(isSchool()){
     try{
       const wf=await api('getWorkflowOverview',{});
-      const stage=String(wf?.active_stage||'').toUpperCase();
-      if(!['INPUT_SPJ','PERBAIKAN'].includes(stage)){toast(stage?`Impor dokumen ditutup pada tahap ${stage.replaceAll('_',' ')}.`:'Status tahapan belum dapat diverifikasi.','warning',7000);return;}
-    }catch(err){toast('Status tahapan gagal diverifikasi. Impor dokumen ditutup sementara.','warning',7000);return;}
+      const gate=window._resolveSchoolUploadGateV255_(wf,'Impor dokumen');
+      if(!gate.allowed){toast(gate.message,'warning',8000);return;}
+    }catch(err){toast('Status aktivasi dan jadwal impor dokumen gagal diverifikasi. Impor ditutup sementara; muat ulang halaman.','warning',7000);return;}
   }
   if(!periode){
     toast('Pilih periode SPJ terlebih dahulu.','warning');
@@ -6055,9 +6436,9 @@ window.openImportPaketSPJ = async function(){
   const wrap=document.createElement('div');
   wrap.id='modalImportPaket';
   wrap.innerHTML=`<div style="position:fixed;inset:0;background:rgba(0,0,0,.52);display:flex;align-items:center;justify-content:center;z-index:999;padding:16px">
-    <div style="background:#fff;padding:26px;border-radius:22px;width:min(100%,760px);max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.22)">
+    <div class="v254-upload-modal-card" style="background:#fff;padding:26px;border-radius:22px;width:min(100%,760px);max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.22)">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-        <div><h3 style="margin:0;color:var(--primary)">Impor Paket SPJ</h3><div class="muted">Pilih beberapa PDF sekaligus. Setiap file dipetakan ke komponen SPJ sebelum diunggah.</div></div>
+        <div><h3 style="margin:0;color:var(--primary)">Impor Paket SPJ</h3><div class="muted">Pilih beberapa PDF sekaligus. Setiap file dicek otomatis sebelum diunggah.</div></div>
         <button type="button" class="btn btn-light" onclick="$('#modalImportPaket').remove()">Tutup</button>
       </div>
       <div class="field" style="margin-top:16px"><label>Pilih File PDF</label><input id="paketFiles" type="file" accept=".pdf,application/pdf" multiple></div>
@@ -6070,10 +6451,14 @@ window.openImportPaketSPJ = async function(){
     </div></div>`;
   document.body.appendChild(wrap);
 
+  let paketHasBlockingPdf = false;
   $('#paketFiles').onchange = async e => {
     completedPackageFileIndexes.clear();
+    paketHasBlockingPdf = false;
     const files=Array.from(e.target.files||[]).filter(f=>f.name.toLowerCase().endsWith('.pdf') || f.type==='application/pdf');
     if(!files.length){ $('#paketMap').innerHTML=msg('Tidak ada PDF yang dipilih.'); $('#paketUploadBtn').disabled=true; return; }
+    $('#paketUploadBtn').disabled=true;
+    $('#paketMsg').innerHTML='<div class="muted">Memeriksa keaslian, halaman, dan ukuran file PDF...</div>';
     const masters=_sortSpjCanonicalUiV2547_(state.masterSpj.length ? state.masterSpj : (await api('getMasterSPJ')).data||[]);
     const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
     const pick=(f)=>{
@@ -6083,14 +6468,30 @@ window.openImportPaketSPJ = async function(){
       if(!best) best=masters.find(m=>norm(m.nama_spj||m.nama_dokumen).split('').length>3 && fn.includes(norm(m.nama_spj||m.nama_dokumen)));
       return best?.id_spj || '';
     };
-    $('#paketMap').innerHTML=files.map((f,i)=>`<div class="doc-row" style="margin-bottom:7px">
-      <div><strong>${esc(f.name)}</strong><div class="muted">${Math.round(f.size/1024)} KB</div></div>
-      <select class="paket-map-select" data-file-index="${i}" style="min-width:260px">
+    const pickedIds = files.map(f => pick(f));
+    const reports = await Promise.all(files.map((f, idx) => window.inspectPdfBeforeUploadV254_(f, pickedIds[idx])));
+    paketHasBlockingPdf = reports.some(rep => rep.blocking);
+    $('#paketMap').innerHTML=files.map((f,i)=>{
+      const rep = reports[i];
+      const badgeCls = rep.blocking ? 'is-bad' : (rep.warnings?.length ? 'is-warn' : 'is-good');
+      const statusTxt = rep.blocking
+        ? (rep.errors[0] || 'File PDF bermasalah')
+        : `${rep.sizeLabel}${rep.pages ? ' · ' + fmtNum(rep.pages) + ' hal' : ''}${rep.ocrOptimal ? ' · Siap OCR' : ' · Melebihi batas OCR otomatis'}`;
+      return `<div class="doc-row" style="margin-bottom:8px;align-items:flex-start;gap:10px">
+      <div style="min-width:0;flex:1">
+        <strong>${esc(f.name)}</strong>
+        <div style="margin-top:4px"><span class="v254-pdf-chip ${badgeCls}">${esc(statusTxt)}</span></div>
+      </div>
+      <select class="paket-map-select" data-file-index="${i}" style="min-width:250px">
         <option value="">-- Pilih komponen SPJ --</option>
-        ${masters.map(m=>`<option value="${esc(m.id_spj)}" ${pick(f)===m.id_spj?'selected':''}>${esc(m.nama_spj||m.nama_dokumen||m.kode||m.id_spj)}</option>`).join('')}
+        ${masters.map(m=>`<option value="${esc(m.id_spj)}" ${pickedIds[i]===m.id_spj?'selected':''}>${esc(m.nama_spj||m.nama_dokumen||m.kode||m.id_spj)}</option>`).join('')}
       </select>
-    </div>`).join('');
-    $('#paketUploadBtn').disabled=false;
+    </div>`;
+    }).join('');
+    $('#paketMsg').innerHTML = paketHasBlockingPdf
+      ? msg('Ada file PDF yang rusak, terkunci password, atau melebihi batas. Ganti file yang bertanda merah sebelum mengunggah.','error')
+      : (reports.some(rep => rep.warnings?.length) ? msg('Beberapa file berukuran besar (>25 MB). Dokumen tetap dapat diunggah, atau perkecil scan ke 150–200 DPI grayscale agar terbaca OCR otomatis.','warning') : '');
+    $('#paketUploadBtn').disabled = paketHasBlockingPdf;
   };
 
   
@@ -6098,7 +6499,7 @@ const completedPackageFileIndexes=new Set();
 $('#paketUploadBtn').onclick=async()=>{
     const files=Array.from($('#paketFiles').files||[]);
     const selects=Array.from(document.querySelectorAll('.paket-map-select'));
-    if(!files.length) return;
+    if(!files.length || paketHasBlockingPdf) return;
     try{ files.forEach(window._validateUploadFileRc3_); }catch(e){
       $('#paketMsg').innerHTML=msg(errorText(e)); return;
     }
@@ -6153,17 +6554,9 @@ window.openUpload = async function(idSpj, namaSpj, hasExistingDocument) {
   if (isSchool()) {
     try {
       const wf = await api('getWorkflowOverview', {});
-      const resolved = wf?.resolved || {};
-      // active_stage is a display cursor and can remain PENILAIAN_2 after
-      // that stage is deactivated. Upload access must follow the effective
-      // INPUT_SPJ/PERBAIKAN activation and target-specific schedule.
-      const inputAllowed = resolved?.INPUT_SPJ?.allowed === true;
-      const repairAllowed = resolved?.PERBAIKAN?.allowed === true;
-      if (!inputAllowed && !repairAllowed) {
-        const stage = String(wf?.active_stage || '').toUpperCase();
-        const inputState = String(resolved?.INPUT_SPJ?.phase || resolved?.INPUT_SPJ?.state || 'LOCKED');
-        const repairState = String(resolved?.PERBAIKAN?.phase || resolved?.PERBAIKAN?.state || 'LOCKED');
-        toast(`Unggah belum dibuka. INPUT SPJ: ${inputState}; PERBAIKAN: ${repairState}. Dokumen lama tetap dapat dilihat. Periksa aktivasi dan jadwal DINAS.`, 'warning', 8000);
+      const gate = window._resolveSchoolUploadGateV255_(wf, 'Unggah');
+      if (!gate.allowed) {
+        toast(gate.message, 'warning', 8000);
         return;
       }
     } catch (err) {
@@ -6175,7 +6568,7 @@ window.openUpload = async function(idSpj, namaSpj, hasExistingDocument) {
   const hasExisting = hasExistingDocument === true;
   const wrap = document.createElement('div');
   wrap.id = 'modalUploadOverlay';
-  wrap.innerHTML = `<div style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:999;padding:16px"><div style="background:#fff;padding:28px;border-radius:24px;width:min(100%,480px);box-shadow:0 20px 40px rgba(0,0,0,.2)">
+  wrap.innerHTML = `<div style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:999;padding:16px"><div class="v254-upload-modal-card" style="background:#fff;padding:28px;border-radius:24px;width:min(100%,520px);max-height:92vh;overflow:auto;box-shadow:0 20px 40px rgba(0,0,0,.2)">
     <h3 style="margin-top:0;color:var(--primary)">Dokumen SPJ</h3>
     <p class="muted" style="margin-bottom:14px">${esc(namaSpj)}</p>
     ${hasExisting ? `<div style="padding:12px;border:1px solid var(--border,#dbe2ea);border-radius:12px;margin-bottom:16px">
@@ -6183,9 +6576,11 @@ window.openUpload = async function(idSpj, namaSpj, hasExistingDocument) {
       <p class="muted" style="margin:6px 0 10px">Anda dapat tetap menggunakan dokumen yang sudah ada tanpa mengunggah ulang.</p>
       <button type="button" class="btn btn-light" id="keepExistingDocBtn">Gunakan dokumen yang sudah ada</button>
     </div>
-    <div class="muted" style="font-weight:600;margin:12px 0">Atau unggah dokumen pengganti:</div>` : `<p class="muted">Pilih dokumen PDF yang akan diunggah.</p>`}
+    <div class="muted" style="font-weight:600;margin:12px 0">Atau unggah dokumen pengganti:</div>` : `<p class="muted">Pilih dokumen PDF yang akan diunggah. Sistem akan memeriksa keaslian, halaman, dan ukuran file secara otomatis.</p>`}
+    ${window._pendingUploadsStoreV258_ ? window._pendingUploadsStoreV258_.renderModalHintHtml(periode, idSpj) : ''}
     <form id="uploadLocalForm">
       <div class="field"><label>File PDF ${hasExisting ? 'baru' : ''}</label><input id="localFile" type="file" accept=".pdf,application/pdf" required style="padding:10px"></div>
+      <div id="uploadPdfInspectorV254" style="margin:8px 0"></div>
       <div id="uploadQuotaInfoV248" class="muted" style="font-size:12px;margin:6px 0">Memeriksa kuota gabungan dokumen...</div>
       <div id="uploadMsg" style="margin:10px 0" aria-live="polite"></div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
@@ -6207,11 +6602,22 @@ window.openUpload = async function(idSpj, namaSpj, hasExistingDocument) {
   }).catch(e=>{
     const el=$('#uploadQuotaInfoV248');if(el)el.textContent='Kuota akan diperiksa otomatis sebelum file disimpan.';
   });
-  $('#localFile').onchange=()=>{
-    const f=$('#localFile').files?.[0],el=$('#uploadQuotaInfoV248');
-    if(!f)return;
-    try{window._validateUploadFileRc3_(f);if(el)el.textContent=`File dipilih: ${f.name} · ${window._formatBytesV2454_(f.size)}. Batas PDF 100 MB.`;}
-    catch(e){if(el)el.textContent=errorText(e);}
+  let singlePdfInspectReport = null;
+  $('#localFile').onchange = async () => {
+    const f = $('#localFile').files?.[0];
+    const inspBox = $('#uploadPdfInspectorV254');
+    const btn = $('#uploadBtn');
+    singlePdfInspectReport = null;
+    if(!f){
+      if(inspBox) inspBox.innerHTML = '';
+      if(btn) btn.disabled = false;
+      return;
+    }
+    if(inspBox) inspBox.innerHTML = '<div class="muted" style="font-size:.78rem">Memeriksa keaslian, halaman, dan ukuran PDF...</div>';
+    if(btn) btn.disabled = true;
+    singlePdfInspectReport = await window.inspectPdfBeforeUploadV254_(f, idSpj);
+    if(inspBox) inspBox.innerHTML = window.renderPdfInspectCardV254_(singlePdfInspectReport, f.name);
+    if(btn) btn.disabled = !!singlePdfInspectReport.blocking;
   };
 
   let uploadInFlight=false;
@@ -6219,6 +6625,15 @@ window.openUpload = async function(idSpj, namaSpj, hasExistingDocument) {
     e.preventDefault();
     if(uploadInFlight)return;
     const file=$('#localFile').files[0];if(!file)return;
+    if(!singlePdfInspectReport){
+      singlePdfInspectReport = await window.inspectPdfBeforeUploadV254_(file, idSpj);
+      const inspBox = $('#uploadPdfInspectorV254');
+      if(inspBox) inspBox.innerHTML = window.renderPdfInspectCardV254_(singlePdfInspectReport, file.name);
+    }
+    if(singlePdfInspectReport?.blocking){
+      $('#uploadMsg').innerHTML = msg(singlePdfInspectReport.errors[0] || 'File PDF tidak valid untuk diunggah.');
+      return;
+    }
     try{window._validateUploadFileRc3_(file);}
     catch(validationError){$('#uploadMsg').innerHTML=msg(errorText(validationError));return;}
     uploadInFlight=true;
@@ -10652,8 +11067,16 @@ window.printAssessmentReportRc2=function(){
   .pipeline-kpis,.report-center-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
   .pipeline-kpi{border:1px solid #aaa;padding:8px}
   .pipeline-kpi small{display:block;font-size:9px}.pipeline-kpi strong{font-size:16px}
-  .muted{color:#555;font-size:9px}.toolbar,.btn,.message{display:none!important}
-  @page{size:A4 landscape;margin:12mm}@media print{body{padding:0}}
+  .report-official-letterhead,.report-document-title,.report-meta,.pipeline-kpis,.report-center-grid,.v241-approval-box,.v241-official-signatures,.v227-sig-grid,.v227-sig-card,.v227-qr{break-inside:avoid;page-break-inside:avoid}
+  .report-table thead{display:table-header-group}
+  .report-table tr{break-inside:avoid;page-break-inside:avoid}
+  .report-section-title{break-after:avoid;page-break-after:avoid}
+  .muted{color:#444;font-size:9px}.toolbar,.btn,.message{display:none!important}
+  @page{size:A4 landscape;margin:12mm 12mm 14mm 12mm}
+  @media print{
+    html,body{padding:0;margin:0;background:#fff!important;color:#111!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .report-print-sheet{max-width:none;width:100%;border:none!important;box-shadow:none!important;padding:0!important;margin:0!important}
+  }
   </style></head><body>${body}</body></html>`);
   w.document.close();w.focus();
   const images=Array.from(w.document.images||[]);
@@ -11746,7 +12169,7 @@ async function verifikasiUlangView(){
 async function perbaikanSpjView(){
   if(!isSchool()){ $('#mainContent').innerHTML=msg('Modul Perbaikan digunakan oleh Sekolah.','warning'); return; }
   $('#mainContent').innerHTML=head('Perbaikan / Tindak Lanjut','Perbaikan dikerjakan ketika DINAS membuka tahap Perbaikan atau Unggah SPJ.')+`<div class="panel"><div id="rc2RepairStage">${loading('Memeriksa tahap aktif...')}</div><div class="toolbar" style="margin-top:14px"><button class="btn btn-primary" onclick="loadView('dokumenBulanan')">Perbaiki Dokumen</button><button class="btn btn-light" onclick="loadView('dokumenBulanan')">Buka BKU Resmi</button><button class="btn btn-light" onclick="loadView('statusSpj')">Lihat Status</button></div></div>`;
-  try{const w=await api('getWorkflowOverview',{});const active=String(w.active_stage||'');$('#rc2RepairStage').innerHTML=active==='PERBAIKAN'?'<div class="message ok"><b>Tahap PERBAIKAN SEDANG DIBUKA.</b> Anda dapat menindaklanjuti temuan.</div>':`<div class="message warning"><b>Tahap aktif saat ini: ${esc(active||'-')}.</b> Akses perubahan dokumen mengikuti jadwal tahap kerja yang dibuka DINAS.</div>`;}catch(e){$('#rc2RepairStage').innerHTML=msg(errorText(e));}
+  try{const w=await api('getWorkflowOverview',{});const active=String(w.active_stage||'');const repairOpen=w?.resolved?.PERBAIKAN?.allowed===true||active==='PERBAIKAN';$('#rc2RepairStage').innerHTML=repairOpen?'<div class="message ok"><b>Tahap PERBAIKAN SEDANG DIBUKA.</b> Anda dapat menindaklanjuti temuan.</div>':`<div class="message warning"><b>Tahap aktif saat ini: ${esc(active||'-')}.</b> Akses perubahan dokumen mengikuti jadwal tahap kerja yang dibuka DINAS.</div>`;}catch(e){$('#rc2RepairStage').innerHTML=msg(errorText(e));}
 }
 
 async function hasilPenilaianView(){
@@ -12698,15 +13121,48 @@ window.buildMonitoringPeriodGroups_ = function(rows){
 // State pagination Monitoring Global. Ini hanya state UI, bukan data sensitif.
 window.ensureGlobalMonState_ = function(){
   if(!window._monState || typeof window._monState !== 'object'){
-    window._monState = { currentPage: 1, pageSize: 25 };
+    window._monState = { currentPage: 1, pageSize: 25, quickFilter: 'ALL' };
   }
   const page = Number(window._monState.currentPage);
   const size = Number(window._monState.pageSize);
   window._monState.currentPage = Number.isFinite(page) && page >= 1 ? Math.floor(page) : 1;
   window._monState.pageSize = Number.isFinite(size) && size >= 1 ? Math.floor(size) : 25;
+  if(!window._monState.quickFilter) window._monState.quickFilter = 'ALL';
   return window._monState;
 };
-window._monState = { currentPage: 1, pageSize: 25 };
+window._monState = { currentPage: 1, pageSize: 25, quickFilter: 'ALL' };
+
+window.matchesGlobalMonQuickFilterV255_ = function(row, quickFilter, readinessByNpsn){
+  const key = String(quickFilter || 'ALL').toUpperCase();
+  if(key === 'ALL') return true;
+  const pct = Number(row?.progress_pct || 0);
+  const lbl = String(row?.progress_label || '');
+  if(key === 'BELUM_LENGKAP') return row?.progress_readiness ? pct < 100 : Number(row?.jumlah_dokumen_spj || 0) < 10;
+  if(key === 'SIAP_DINILAI') return lbl === 'Siap dinilai';
+  if(key === 'SEDANG_DINILAI') return lbl === 'Sedang dinilai';
+  if(key === 'MENUNGGU_DINAS') return lbl === 'Menunggu Dinas';
+  if(key === 'SELESAI') return lbl === 'Selesai' || row?.status_penilaian === 'SELESAI_DINILAI';
+  if(key === 'OCR_PERLU_CEK'){
+    const map = readinessByNpsn || window._monitoringReadinessByNpsn || {};
+    const r = map[String(row?.npsn || '').replace(/\D/g, '')] || row?.progress_readiness;
+    const o = r?.ocr_summary;
+    if(!o) return false;
+    return Number(o.attention || 0) > 0 || Number(o.not_queued || 0) > 0 || Number(o.queued || 0) > 0 || Number(o.saved || 0) < Number(o.total || 0);
+  }
+  return true;
+};
+
+window.setGlobalMonQuickFilterV255_ = function(filterKey){
+  const monState = window.ensureGlobalMonState_();
+  monState.quickFilter = String(filterKey || 'ALL').toUpperCase();
+  monState.currentPage = 1;
+  document.querySelectorAll('#globalMonQuickFilters .v255-qfilter-btn').forEach(btn => {
+    const active = btn.dataset.qfilter === monState.quickFilter;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  applyGlobalMonFilterAndSort();
+};
 
 // 1. Fungsi Utama Render Tabel Monitoring Global dengan Kontrol Filter, Sorting, & Pagination
 window.renderGlobalMonTable = function(dataList) {
@@ -12753,7 +13209,25 @@ window.renderGlobalMonTable = function(dataList) {
     
 
     <!-- PANEL KONTROL FILTER, SORTING, & LIMIT -->
-    <div class="panel" style="background:var(--card-bg,#f8f9fa); padding:14px; margin-bottom:16px; border-radius:8px;">
+    <div class="panel" style="background:var(--card-bg,#f8f9fa); padding:14px; margin-bottom:16px; border-radius:12px;">
+      ${(()=>{
+        const qf = monState.quickFilter || 'ALL';
+        const qItems = [
+          ['ALL', 'Semua', dataList.length],
+          ['BELUM_LENGKAP', 'Belum Lengkap', dataList.filter(x => window.matchesGlobalMonQuickFilterV255_(x, 'BELUM_LENGKAP')).length],
+          ['SIAP_DINILAI', 'Siap Dinilai', dataList.filter(x => window.matchesGlobalMonQuickFilterV255_(x, 'SIAP_DINILAI')).length],
+          ['SEDANG_DINILAI', 'Sedang Dinilai', dataList.filter(x => window.matchesGlobalMonQuickFilterV255_(x, 'SEDANG_DINILAI')).length],
+          ['MENUNGGU_DINAS', 'Menunggu Dinas', dataList.filter(x => window.matchesGlobalMonQuickFilterV255_(x, 'MENUNGGU_DINAS')).length],
+          ['OCR_PERLU_CEK', 'OCR Belum / Cek', dataList.filter(x => window.matchesGlobalMonQuickFilterV255_(x, 'OCR_PERLU_CEK')).length],
+          ['SELESAI', 'Selesai Final', dataList.filter(x => window.matchesGlobalMonQuickFilterV255_(x, 'SELESAI')).length]
+        ];
+        return `<div class="v255-qfilter-wrap">
+          <span class="v255-qfilter-label">Filter cepat:</span>
+          <div id="globalMonQuickFilters" class="v255-qfilter-bar" role="group" aria-label="Filter cepat daftar sekolah">
+            ${qItems.map(([k, lbl, cnt]) => `<button type="button" class="v255-qfilter-btn ${qf === k ? 'is-active' : ''}" data-qfilter="${k}" aria-pressed="${qf === k ? 'true' : 'false'}" onclick="setGlobalMonQuickFilterV255_('${k}')">${esc(lbl)} <span class="v255-qfilter-count">${fmtNum(cnt)}</span></button>`).join('')}
+          </div>
+        </div>`;
+      })()}
       <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
         
         <!-- Filter Kecamatan -->
@@ -12858,6 +13332,7 @@ window.applyGlobalMonFilterAndSort = function() {
   const pageSizeVal = $('#pageSizeGlobalMon') ? $('#pageSizeGlobalMon').value : '25';
 
   // A. Filter Data
+  const activeQuickFilter = monState.quickFilter || 'ALL';
   let result = rawData.filter(x => {
     const matchText = String(x.npsn).toLowerCase().includes(query) || 
                       String(x.nama_sekolah).toLowerCase().includes(query) || 
@@ -12865,7 +13340,8 @@ window.applyGlobalMonFilterAndSort = function() {
                       String(x.alamat_lengkap).toLowerCase().includes(query);
     const matchKec = !selectedKec || String(x.kecamatan) === selectedKec;
     const matchPengawas = !selectedPengawas || String(x.id_pengawas||'BELUM_DITUGASKAN') === selectedPengawas;
-    return matchText && matchKec && matchPengawas;
+    const matchQuick = window.matchesGlobalMonQuickFilterV255_(x, activeQuickFilter);
+    return matchText && matchKec && matchPengawas && matchQuick;
   });
 
   // B. Sorting Data
@@ -12944,7 +13420,7 @@ window.changeMonPage = function(direction) {
 // Generator monitoring global dipertahankan satu definisi saja.
 // 5. Generator Baris Tabel dengan Nomor Urut yang Menyesuaikan Halaman
 function generateGlobalMonRows(list, offset = 0) {
-  if(!list || list.length === 0) return emptyRow(10, 'Tidak ada data yang cocok dengan filter.');
+  if(!list || list.length === 0) return emptyRow(11, 'Tidak ada sekolah yang cocok dengan filter aktif. Klik "Semua" untuk melihat seluruh daftar.');
   return list.map((x, idx) => `
     <tr>
       <td style="text-align:center">${offset + idx + 1}</td>
@@ -14277,15 +14753,344 @@ window.openReadinessActionV2=function(npsn,view){
   loadView(view);
 };
 
+window.computeHomeNextActionV254_ = function(r, periode, roleNow){
+  const roleKey = String(roleNow || role() || 'SEKOLAH').toUpperCase();
+  const counts = r?.counts || {};
+  const buckets = r?.buckets || {};
+  const order = r?.bucket_order || [];
+  const pLabel = periode ? `Periode ${periode}` : 'Periode aktif';
+
+  if(roleKey === 'SEKOLAH'){
+    let x = null, bId = '';
+    for(const b of order){
+      if((buckets[b.id] || []).length){ x = buckets[b.id][0]; bId = String(b.id || x.bucket || ''); break; }
+    }
+    x = x || {};
+    const docCount = Number(x.documents_complete_count || 0);
+    const missing = Math.max(0, 10 - docCount);
+    if(bId === 'PRA_JADWAL_TIDAK_BERLAKU'){
+      return {
+        kicker:`TUGAS BERIKUTNYA · ${pLabel}`,
+        title:'Perlu unggah ulang dokumen SPJ pada jadwal aktif DINAS',
+        desc:'Dokumen yang diunggah sebelum jadwal resmi dibuka tidak dihitung. Unggah kembali 10 dokumen pada masa jadwal aktif.',
+        cta:'Unggah Ulang SPJ →',
+        action:`v225Go('dokumenBulanan')`,
+        tone:'warning',
+        stepIndex:0,
+        stepDoneCount:0,
+        stepMeta:['Perlu unggah ulang','Menunggu','Menunggu','Menunggu','Menunggu']
+      };
+    }
+    if(bId === 'FINAL'){
+      return {
+        kicker:`SELESAI · ${pLabel}`,
+        title:'Seluruh tahapan SPJ periode ini telah selesai dan disahkan',
+        desc:'Laporan hasil penilaian resmi sudah siap diunduh dan dicetak sebagai arsip sekolah.',
+        cta:'Cetak Laporan Resmi PDF →',
+        action:`v225Go('arsipPenilaianV5')`,
+        tone:'success',
+        stepIndex:4,
+        stepDoneCount:5,
+        stepMeta:['10/10 Lengkap','Selesai','Disetujui','Selesai','Disahkan']
+      };
+    }
+    if(bId === 'FASE2_SELESAI'){
+      return {
+        kicker:`TUGAS BERIKUTNYA · ${pLabel}`,
+        title:'Penilaian Fase 1 & Fase 2 selesai — tinjau hasil & persetujuan akhir',
+        desc:'Periksa rincian nilai SPJ sekolah Anda, lalu berikan persetujuan institusional agar DINAS dapat mengesahkan laporan akhir.',
+        cta:'Tinjau Hasil & Persetujuan →',
+        action:`v225Go('hasilPenilaian')`,
+        tone:'primary',
+        stepIndex:4,
+        stepDoneCount:4,
+        stepMeta:['10/10 Lengkap','Selesai','Disetujui','Selesai','Menunggu persetujuan']
+      };
+    }
+    if(bId === 'SIAP_FASE2' || bId === 'FASE1_DISETUJUI'){
+      return {
+        kicker:`PROGRES BERJALAN · ${pLabel}`,
+        title:'Fase 1 telah disetujui DINAS — sedang masuk tahap Penilaian Fase 2',
+        desc:'Tim DINAS sedang memeriksa dokumen bukti SPJ 05–10 sekolah Anda. Pantau perkembangan hasil secara berkala.',
+        cta:'Lihat Progres Nilai →',
+        action:`v225Go('hasilPenilaian')`,
+        tone:'info',
+        stepIndex:3,
+        stepDoneCount:3,
+        stepMeta:['10/10 Lengkap','Selesai','Disetujui','Sedang dinilai','Menunggu']
+      };
+    }
+    if(bId === 'FASE1_MASUK_DINAS'){
+      return {
+        kicker:`PROGRES BERJALAN · ${pLabel}`,
+        title:'Nilai Fase 1 Pengawas sudah dikirim — menunggu persetujuan DINAS',
+        desc:'Dokumen 01–04 telah dinilai oleh Pengawas Pembina dan kini sedang ditinjau oleh admin DINAS.',
+        cta:'Pantau Status Penilaian →',
+        action:`v225Go('hasilPenilaian')`,
+        tone:'info',
+        stepIndex:2,
+        stepDoneCount:2,
+        stepMeta:['10/10 Lengkap','Selesai','Ditinjau DINAS','Menunggu','Menunggu']
+      };
+    }
+    if(bId === 'LENGKAP_SIAP_FASE1' || bId === 'FASE1_PROSES' || (docCount >= 10 && x.bku_ready)){
+      return {
+        kicker:`PROGRES BERJALAN · ${pLabel}`,
+        title:bId === 'FASE1_PROSES' ? '10/10 dokumen lengkap — Pengawas sedang menilai Fase 1' : '10/10 dokumen lengkap — siap dinilai Pengawas Pembina',
+        desc:'Seluruh dokumen SPJ telah lengkap. Bila terdapat catatan perbaikan dari Pengawas, unggah pada menu Perbaikan Dokumen.',
+        cta:'Pantau Posisi Penilaian →',
+        action:`v225Go('hasilPenilaian')`,
+        tone:'info',
+        stepIndex:1,
+        stepDoneCount:1,
+        stepMeta:['10/10 Lengkap',bId==='FASE1_PROSES'?'Sedang dinilai':'Siap dinilai','Menunggu','Menunggu','Menunggu']
+      };
+    }
+    return {
+      kicker:`TUGAS BERIKUTNYA · ${pLabel}`,
+      title:docCount > 0 ? `${missing} dokumen SPJ belum diunggah (${docCount}/10 selesai)` : 'Mulai unggah 10 dokumen SPJ periode aktif',
+      desc:'Lengkapi PDF BKU Scan bertanda tangan (SPJ-01) dan SPJ-02 sampai SPJ-10 agar sekolah langsung siap dinilai Pengawas.',
+      cta:docCount > 0 ? 'Lanjutkan Unggah Dokumen →' : 'Unggah Dokumen Pertama →',
+      action:`v225Go('dokumenBulanan')`,
+      tone:'primary',
+      stepIndex:0,
+      stepDoneCount:0,
+      stepMeta:[`${docCount}/10 diunggah`,'Menunggu','Menunggu','Menunggu','Menunggu']
+    };
+  }
+
+  const cKurang = Number(counts.KURANG_LENGKAP || 0) + Number(counts.PRA_JADWAL_TIDAK_BERLAKU || 0);
+  const cSiapF1 = Number(counts.LENGKAP_SIAP_FASE1 || 0);
+  const cProsesF1 = Number(counts.FASE1_PROSES || 0);
+  const cMasukDinas = Number(counts.FASE1_MASUK_DINAS || 0);
+  const cSetujuF1 = Number(counts.FASE1_DISETUJUI || 0);
+  const cSiapF2 = Number(counts.SIAP_FASE2 || 0);
+  const cF2Selesai = Number(counts.FASE2_SELESAI || 0);
+  const cFinal = Number(counts.FINAL || 0);
+  const totalF1Action = cSiapF1 + cProsesF1;
+
+  if(roleKey === 'PENGAWAS'){
+    const firstF1 = (buckets.FASE1_PROSES || [])[0] || (buckets.LENGKAP_SIAP_FASE1 || [])[0] || null;
+    const stepMeta = [
+      `${fmtNum(cKurang)} belum lengkap`,
+      `${fmtNum(totalF1Action)} siap/proses`,
+      `${fmtNum(cMasukDinas)} di DINAS`,
+      `${fmtNum(cSetujuF1 + cSiapF2 + cF2Selesai)} lanjut Fase 2`,
+      `${fmtNum(cFinal)} selesai`
+    ];
+    if(totalF1Action > 0){
+      const npsnArg = firstF1?.npsn ? `'${esc(firstF1.npsn)}'` : `''`;
+      return {
+        kicker:`TUGAS BERIKUTNYA · ${pLabel}`,
+        title:`${fmtNum(totalF1Action)} sekolah binaan siap atau sedang dinilai Fase 1`,
+        desc:firstF1 ? `Prioritas teratas: ${firstF1.nama_sekolah || firstF1.npsn}. Periksa dokumen SPJ 01–04 dan isi instrumen penilaian.` : 'Buka daftar sekolah binaan yang sudah lengkap 10 dokumen untuk memulai penilaian Fase 1.',
+        cta:'Mulai Nilai Fase 1 →',
+        action:firstF1?.npsn ? `openReadinessActionV2(${npsnArg},'penilaianFase1')` : `v225Go('penilaianFase1')`,
+        tone:'primary',
+        stepIndex:1,
+        stepDoneCount:1,
+        stepMeta
+      };
+    }
+    if(cKurang > 0){
+      return {
+        kicker:`PANTAUAN BINAAN · ${pLabel}`,
+        title:`${fmtNum(cKurang)} sekolah binaan belum melengkapi 10 dokumen SPJ`,
+        desc:'Ingatkan sekolah binaan untuk melengkapi unggahan SPJ 01–10 agar penilaian Fase 1 dapat segera dijalankan.',
+        cta:'Pantau Sekolah Binaan →',
+        action:`v225Go('monitoringGlobal')`,
+        tone:'warning',
+        stepIndex:0,
+        stepDoneCount:0,
+        stepMeta
+      };
+    }
+    if(cMasukDinas > 0){
+      return {
+        kicker:`MENUNGGU DINAS · ${pLabel}`,
+        title:`${fmtNum(cMasukDinas)} hasil Fase 1 sedang menunggu persetujuan DINAS`,
+        desc:'Seluruh penilaian Fase 1 yang siap sudah Anda kirimkan. Pantau status persetujuan dan cetak rekap Fase 1.',
+        cta:'Lihat Laporan Fase 1 →',
+        action:`v225Go('arsipPenilaianV5')`,
+        tone:'info',
+        stepIndex:2,
+        stepDoneCount:2,
+        stepMeta
+      };
+    }
+    return {
+      kicker:`SELESAI · ${pLabel}`,
+      title:'Penilaian Fase 1 sekolah binaan sudah lengkap',
+      desc:'Anda dapat meninjau arsip penilaian atau mencetak rekap resmi hasil Fase 1.',
+      cta:'Buka Laporan Fase 1 →',
+      action:`v225Go('arsipPenilaianV5')`,
+      tone:'success',
+      stepIndex:4,
+      stepDoneCount:5,
+      stepMeta
+    };
+  }
+
+  // DINAS
+  const stepMetaDinas = [
+    `${fmtNum(cKurang)} belum lengkap`,
+    `${fmtNum(totalF1Action)} di Pengawas`,
+    `${fmtNum(cMasukDinas)} tunggu setuju`,
+    `${fmtNum(cSetujuF1 + cSiapF2)} siap Fase 2`,
+    `${fmtNum(cF2Selesai + cFinal)} final/selesai`
+  ];
+  if(cMasukDinas > 0){
+    const firstApprove = (buckets.FASE1_MASUK_DINAS || [])[0];
+    return {
+      kicker:`TUGAS PRIORITAS DINAS · ${pLabel}`,
+      title:`${fmtNum(cMasukDinas)} hasil Fase 1 Pengawas menunggu persetujuan DINAS`,
+      desc:'Menyetujui Fase 1 otomatis mencatat rekonsiliasi sehingga sekolah langsung terbuka untuk Penilaian Fase 2.',
+      cta:'Tinjau & Setujui Fase 1 →',
+      action:firstApprove?.npsn ? `openReadinessActionV2('${esc(firstApprove.npsn)}','penilaianFase1')` : `v225Go('penilaianFase1')`,
+      tone:'primary',
+      stepIndex:2,
+      stepDoneCount:2,
+      stepMeta:stepMetaDinas
+    };
+  }
+  if(cSiapF2 > 0 || cSetujuF1 > 0){
+    const cntF2 = cSiapF2 + cSetujuF1;
+    const firstF2 = (buckets.SIAP_FASE2 || [])[0] || (buckets.FASE1_DISETUJUI || [])[0];
+    return {
+      kicker:`TUGAS PRIORITAS DINAS · ${pLabel}`,
+      title:`${fmtNum(cntF2)} sekolah siap dinilai pada Fase 2 (SPJ 05–10)`,
+      desc:'Lanjutkan pemeriksaan bukti pertanggungjawaban SPJ 05–10 agar sekolah dapat segera masuk tahap pengesahan.',
+      cta:'Mulai Penilaian Fase 2 →',
+      action:firstF2?.npsn ? `openReadinessActionV2('${esc(firstF2.npsn)}','penilaianFase2')` : `v225Go('penilaianFase2')`,
+      tone:'primary',
+      stepIndex:3,
+      stepDoneCount:3,
+      stepMeta:stepMetaDinas
+    };
+  }
+  if(cF2Selesai > 0){
+    return {
+      kicker:`TUGAS PRIORITAS DINAS · ${pLabel}`,
+      title:`${fmtNum(cF2Selesai)} sekolah selesai Fase 2 dan siap disahkan`,
+      desc:'Selesaikan pengesahan akhir agar berita acara dan laporan resmi sekolah dapat dicetak.',
+      cta:'Buka Finalisasi SPJ →',
+      action:`v225Go('finalisasiSpj')`,
+      tone:'primary',
+      stepIndex:4,
+      stepDoneCount:4,
+      stepMeta:stepMetaDinas
+    };
+  }
+  if(cKurang > 0 || totalF1Action > 0){
+    return {
+      kicker:`PANTAUAN PERIODE · ${pLabel}`,
+      title:`${fmtNum(totalF1Action)} sekolah di tahap Pengawas · ${fmtNum(cKurang)} belum melengkapi 10 SPJ`,
+      desc:'Pantau kelengkapan unggahan sekolah atau jalankan pembacaan OCR dokumen baru pada menu Baca Dokumen Massal.',
+      cta:'Buka Pantauan Sekolah →',
+      action:`v225Go('monitoringGlobal')`,
+      tone:'info',
+      stepIndex:totalF1Action > 0 ? 1 : 0,
+      stepDoneCount:totalF1Action > 0 ? 1 : 0,
+      stepMeta:stepMetaDinas
+    };
+  }
+  return {
+    kicker:`RINGKASAN PERIODE · ${pLabel}`,
+    title:cFinal > 0 ? `${fmtNum(cFinal)} sekolah telah selesai & disahkan pada periode ini` : 'Periode aktif siap digunakan',
+    desc:cFinal > 0 ? 'Buka Arsip & Laporan untuk mencetak rekap kabupaten atau berita acara per sekolah.' : 'Atur 3 akses tahap kerja agar sekolah dan pengawas dapat mulai bekerja.',
+    cta:cFinal > 0 ? 'Buka Arsip & Laporan →' : 'Atur Tahap Kerja →',
+    action:cFinal > 0 ? `v225Go('arsipPenilaianV5')` : `v225Go('jadwalTahapan')`,
+    tone:cFinal > 0 ? 'success' : 'info',
+    stepIndex:cFinal > 0 ? 4 : 0,
+    stepDoneCount:cFinal > 0 ? 5 : 0,
+    stepMeta:stepMetaDinas
+  };
+};
+
+window.renderLifecycleStepperHtmlV254_ = function(stepIndex, stepDoneCount, stepMeta){
+  const labels = [
+    { no:1, title:'Unggah 10 SPJ', view:'dokumenBulanan' },
+    { no:2, title:'Penilaian Fase 1', view:'penilaianFase1' },
+    { no:3, title:'Persetujuan DINAS', view:'penilaianFase1' },
+    { no:4, title:'Penilaian Fase 2', view:'penilaianFase2' },
+    { no:5, title:'Selesai & Laporan', view:'arsipPenilaianV5' }
+  ];
+  const rNow = String(role() || 'SEKOLAH').toUpperCase();
+  return `<div class="v254-stepper" aria-label="Alur Tahapan SPJ 1 sampai 5">
+    ${labels.map((s, idx) => {
+      const isDone = idx < Number(stepDoneCount || 0);
+      const isCurrent = !isDone && idx === Number(stepIndex || 0);
+      const cls = isDone ? 'is-done' : isCurrent ? 'is-current' : 'is-upcoming';
+      const metaText = Array.isArray(stepMeta) && stepMeta[idx] ? stepMeta[idx] : (isDone ? 'Selesai' : isCurrent ? 'Tahap aktif' : 'Berikutnya');
+      const targetView = rNow === 'SEKOLAH'
+        ? (idx === 0 ? 'dokumenBulanan' : idx === 4 ? 'arsipPenilaianV5' : 'hasilPenilaian')
+        : rNow === 'PENGAWAS'
+          ? (idx === 0 ? 'monitoringGlobal' : idx <= 2 ? 'penilaianFase1' : 'arsipPenilaianV5')
+          : (idx === 0 ? 'monitoringGlobal' : idx <= 2 ? 'penilaianFase1' : idx === 3 ? 'penilaianFase2' : 'finalisasiSpj');
+      const badge = isDone
+        ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+        : String(s.no);
+      return `<button type="button" class="v254-step-item ${cls}" onclick="v225Go('${targetView}')">
+        <span class="v254-step-dot" aria-hidden="true">${badge}</span>
+        <span class="v254-step-text">
+          <b>${esc(s.title)}</b>
+          <small>${esc(metaText)}</small>
+        </span>
+      </button>`;
+    }).join('')}
+  </div>`;
+};
+
+window.updateHomeNextActionAndStepper_ = function(r, periode, roleNow){
+  const info = window.computeHomeNextActionV254_(r, periode, roleNow);
+  const nextHost = document.getElementById('homeNextActionCard');
+  if(nextHost){
+    nextHost.dataset.tone = info.tone || 'primary';
+    nextHost.innerHTML = `
+      <div>
+        <small>${esc(info.kicker)}</small>
+        <strong>${esc(info.title)}</strong>
+        <div class="muted" style="margin-top:4px">${esc(info.desc)}</div>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="${info.action}">${esc(info.cta)}</button>`;
+  }
+  const stepHost = document.getElementById('homeLifecycleStepper');
+  if(stepHost){
+    stepHost.innerHTML = `
+      <div class="v254-stepper-head">
+        <div>
+          <small>ALUR PENILAIAN SPJ</small>
+          <h3>Posisi Tahap Saat Ini (1–5)</h3>
+        </div>
+        <span class="badge badge-info">Periode ${esc(periode || '-')}</span>
+      </div>
+      ${window.renderLifecycleStepperHtmlV254_(info.stepIndex, info.stepDoneCount, info.stepMeta)}`;
+  }
+};
+
 window.renderRoleReadinessPanel=async function(forceRefresh=false){
   const host=$('#roleReadinessPanel'); if(!host)return;
   const p=await resolveReadinessPeriodV2();
-  if(!p){host.innerHTML=msg('Belum ada periode DINAS yang dapat ditampilkan.','warning');return;}
+  const roleNow=String(role()||'').toUpperCase();
+  if(!p){
+    host.innerHTML=guidedStateHtml_({
+      tone:'warning',
+      title:'Belum ada periode SPJ aktif',
+      desc:roleNow==='DINAS'
+        ? 'Tetapkan atau aktifkan periode SPJ terlebih dahulu agar sekolah dan pengawas dapat mulai bekerja.'
+        : 'DINAS belum mengaktifkan periode penilaian SPJ saat ini. Silakan cek kembali beberapa saat lagi.',
+      actionLabel:roleNow==='DINAS' ? 'Buka Periode & Standar SPJ' : 'Muat Ulang Status',
+      actionOnclick:roleNow==='DINAS' ? `loadView('masterSpj')` : `renderRoleReadinessPanel(true)`
+    });
+    return;
+  }
   host.innerHTML=loading('Memuat ringkasan posisi sekolah...');
   try{
     const r=await api('getAssessmentDashboardBuckets',{idPeriode:p,forceRefresh:!!forceRefresh});
     window._assessmentDashboardBuckets=r;
-    const roleNow=String(role()||'').toUpperCase();
+    if(typeof window.updateHomeNextActionAndStepper_==='function'){
+      window.updateHomeNextActionAndStepper_(r, p, roleNow);
+    }
 
     if(roleNow==='SEKOLAH'){
       const order=r.bucket_order||[], buckets=r.buckets||{};
@@ -14326,7 +15131,15 @@ window.renderRoleReadinessPanel=async function(forceRefresh=false){
     host.innerHTML=`<div class="pipeline-readiness-head"><div><h3>${esc(title)}</h3><p>${esc(sub)} • Periode ${esc(p)} • Tahap aktif: ${esc(r.active_stage||'-')}</p></div><button class="btn btn-light btn-sm" onclick="renderRoleReadinessPanel(true)">Muat Ulang</button></div>
       <div class="bucket-grid-fast">${cards}</div>
       <div id="assessmentBucketListFast" class="bucket-list-fast"><div class="muted">Klik salah satu kelompok di atas untuk melihat daftar sekolah.</div></div>`;
-  }catch(e){host.innerHTML=msg(errorText(e),'error');}
+  }catch(e){
+    host.innerHTML=guidedStateHtml_({
+      tone:'error',
+      title:'Ringkasan posisi sekolah belum berhasil dimuat',
+      desc:errorText(e) || 'Server sedang ramai atau koneksi terputus sementara.',
+      actionLabel:'Coba Muat Ulang',
+      actionOnclick:'renderRoleReadinessPanel(true)'
+    });
+  }
 };
 
 window.showAssessmentBucketFast=function(bucketId){
@@ -14335,7 +15148,16 @@ window.showAssessmentBucketFast=function(bucketId){
   document.querySelectorAll('.bucket-card-fast[data-bucket]').forEach(x=>x.classList.toggle('active',x.dataset.bucket===bucketId));
   const rows=(data.buckets||{})[bucketId]||[];
   const label=(data.bucket_order||[]).find(x=>x.id===bucketId)?.label||bucketId.replaceAll('_',' ');
-  if(!rows.length){host.innerHTML=msg(`Tidak ada sekolah pada kelompok ${label}.`,'warning');return;}
+  if(!rows.length){
+    host.innerHTML=guidedStateHtml_({
+      tone:'empty',
+      title:`Belum ada sekolah pada kelompok "${label}"`,
+      desc:'Pilih kelompok lain di atas atau buka halaman Pantauan Sekolah untuk melihat daftar lengkap.',
+      actionLabel:'Buka Pantauan Sekolah',
+      actionOnclick:`loadView('monitoringGlobal')`
+    });
+    return;
+  }
 
   const roleNow=String(role()||'').toUpperCase();
   host.innerHTML=`<div class="panel" style="margin:0"><div class="section-head"><div><b>${esc(label)}</b><div class="muted">${fmtNum(rows.length)} sekolah</div></div></div>
@@ -14689,13 +15511,23 @@ window.showAssessmentBucketFast=function(bucketId){
           </div>
         </section>
 
-        <section class="v225-home-next">
+        <section id="homeNextActionCard" class="v225-home-next v254-next-card">
           <div>
-            <small>LANGKAH DISARANKAN</small>
+            <small>TUGAS BERIKUTNYA</small>
             <strong>${nextIndex+1}. ${esc(next.title)}</strong>
             <div class="muted" style="margin-top:4px">${esc(next.desc)}</div>
           </div>
           <button class="btn btn-primary" onclick="v225Go('${next.view}')">Buka Langkah ${nextIndex+1} →</button>
+        </section>
+
+        <section id="homeLifecycleStepper" class="panel v254-stepper-panel" style="margin:0">
+          <div class="v254-stepper-head">
+            <div>
+              <small>ALUR PENILAIAN SPJ</small>
+              <h3>Posisi Tahap Saat Ini (1–5)</h3>
+            </div>
+          </div>
+          ${typeof window.renderLifecycleStepperHtmlV254_==='function' ? window.renderLifecycleStepperHtmlV254_(Math.min(nextIndex,4), Math.min(nextIndex,4), []) : ''}
         </section>
 
         ${appealSection}
@@ -18380,12 +19212,170 @@ window.removeTaxAllocationV2523=async function(id){
     }
   };
 
+  /* V25.6 Langkah 3 — Simpan Draf Otomatis (LocalStorage) & Indikator "Tersimpan" */
+  window._rc2DraftStoreV255_ = (function(){
+    const timers = Object.create(null);
+    const fmtClock = (iso) => {
+      try {
+        const d = iso ? new Date(iso) : new Date();
+        return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+      } catch(_) { return ''; }
+    };
+    const keyOf = (phase, wb, compNo) => {
+      const p = String(phase || '').toUpperCase();
+      const per = String(wb?.id_periode || '').trim();
+      const npsn = String(wb?.npsn || '').replace(/\D/g, '');
+      const no = Number(compNo || 0);
+      if(!p || !per || !npsn || !no) return '';
+      return `simpel_spj_draft_v255:${p}:${per}:${npsn}:${no}`;
+    };
+    const getCtx = (phase) => {
+      const isF1 = String(phase || '').toUpperCase() === 'F1';
+      const st = isF1 ? window.__phase1ReviewState : window.__phase2ReviewState;
+      const wb = st?.workbench || {};
+      const no = Number(st?.componentNo || 0);
+      const comp = (wb.components || []).find(x => Number(x.no) === no) || null;
+      return { isF1, phase: isF1 ? 'F1' : 'F2', st, wb, no, comp };
+    };
+    const read = (phase, wb, compNo) => {
+      const k = keyOf(phase, wb, compNo);
+      if(!k) return null;
+      try {
+        const raw = localStorage.getItem(k);
+        if(!raw) return null;
+        const parsed = JSON.parse(raw);
+        if(!parsed || typeof parsed !== 'object') return null;
+        return parsed;
+      } catch(_) { return null; }
+    };
+    const clear = (phase, wb, compNo) => {
+      const k = keyOf(phase, wb, compNo);
+      if(timers[phase]){ clearTimeout(timers[phase]); delete timers[phase]; }
+      if(!k) return;
+      try { localStorage.removeItem(k); } catch(_) {}
+    };
+    const setIndicator = (phase, stateKind, text) => {
+      const isF1 = String(phase || '').toUpperCase() === 'F1';
+      const el = document.getElementById(isF1 ? 'rc2F1DirtyIndicator' : 'rc2F2DirtyIndicator');
+      if(!el) return;
+      el.classList.remove('is-dirty', 'is-saving', 'is-draft-saved', 'is-server-saved');
+      if(stateKind) el.classList.add(stateKind);
+      el.textContent = text;
+    };
+    const saveNow = (phase) => {
+      const ctx = getCtx(phase);
+      if(!ctx.st || !ctx.comp) return null;
+      const readonly = ctx.isF1 ? (!!ctx.wb.read_only || isDinas()) : !!ctx.wb.read_only;
+      if(readonly) return null;
+      const k = keyOf(ctx.phase, ctx.wb, ctx.no);
+      if(!k) return null;
+      const scoreEl = document.getElementById(ctx.isF1 ? 'f1ComponentScore' : 'f2ComponentScore');
+      const noteEl = document.getElementById(ctx.isF1 ? 'f1ComponentNote' : 'f2ComponentNote');
+      const sspDecEl = !ctx.isF1 ? document.getElementById('f2SspReconciliation') : null;
+      const sspResEl = !ctx.isF1 ? document.getElementById('f2SspReason') : null;
+      const payload = {
+        phase: ctx.phase,
+        componentNo: ctx.no,
+        score: scoreEl ? String(scoreEl.value ?? '') : '',
+        note: noteEl ? String(noteEl.value ?? '') : '',
+        instrumentAnswers: ctx.isF1 ? Object.assign({}, ctx.st.instrumentAnswers || {}) : undefined,
+        decisions: Object.assign({}, ctx.st.decisions || {}),
+        sspDecision: sspDecEl ? String(sspDecEl.value || '') : '',
+        sspReason: sspResEl ? String(sspResEl.value || '') : '',
+        inputFingerprint: String(ctx.comp.current_input_fingerprint || ''),
+        savedAt: new Date().toISOString()
+      };
+      try {
+        localStorage.setItem(k, JSON.stringify(payload));
+        ctx.st.lastLocalDraftAt = payload.savedAt;
+        setIndicator(ctx.phase, 'is-draft-saved', `✓ Draf lokal tersimpan ${fmtClock(payload.savedAt)} · Klik Simpan untuk kirim ke server`);
+      } catch(_) {
+        setIndicator(ctx.phase, 'is-dirty', 'Ada perubahan yang belum disimpan');
+      }
+      return payload;
+    };
+    const schedule = (phase) => {
+      const p = String(phase || '').toUpperCase() === 'F1' ? 'F1' : 'F2';
+      setIndicator(p, 'is-saving', 'Menyimpan draf lokal…');
+      if(timers[p]) clearTimeout(timers[p]);
+      timers[p] = setTimeout(() => { delete timers[p]; saveNow(p); }, 450);
+    };
+    const renderRecoveryBanner = (phase, wb, comp) => {
+      if(!wb || !comp) return '';
+      const readonly = phase === 'F1' ? (!!wb.read_only || isDinas()) : !!wb.read_only;
+      if(readonly) return '';
+      const draft = read(phase, wb, comp.no);
+      if(!draft) return '';
+      if(draft.inputFingerprint && comp.current_input_fingerprint && draft.inputFingerprint !== String(comp.current_input_fingerprint)) return '';
+      const clock = fmtClock(draft.savedAt);
+      return `<div id="rc2DraftRecoveryBar_${phase}" class="v255-draft-recovery" role="status">
+        <div class="v255-draft-recovery-copy">
+          <strong>Draf otomatis tersimpan (${esc(clock || 'baru saja')})</strong>
+          <span>Catatan, skor, atau jawaban instrumen terakhir pada perangkat ini belum dikirim ke server.</span>
+        </div>
+        <div class="v255-draft-recovery-actions">
+          <button type="button" class="btn btn-primary btn-sm" onclick="rc2RestoreAssessmentDraftV255_('${phase}')">Pulihkan Draf</button>
+          <button type="button" class="btn btn-light btn-sm" onclick="rc2DiscardAssessmentDraftV255_('${phase}')">Abaikan</button>
+        </div>
+      </div>`;
+    };
+    return { keyOf, read, clear, saveNow, schedule, setIndicator, renderRecoveryBanner, fmtClock };
+  })();
+
+  window.rc2RestoreAssessmentDraftV255_ = function(phase){
+    const isF1 = String(phase || '').toUpperCase() === 'F1';
+    const p = isF1 ? 'F1' : 'F2';
+    const st = isF1 ? window.__phase1ReviewState : window.__phase2ReviewState;
+    const wb = st?.workbench || {};
+    const c = (wb.components || []).find(x => Number(x.no) === Number(st?.componentNo));
+    if(!st || !c) return;
+    const draft = window._rc2DraftStoreV255_.read(p, wb, c.no);
+    if(!draft) return;
+    if(draft.decisions && typeof draft.decisions === 'object') st.decisions = Object.assign({}, draft.decisions);
+    if(isF1 && draft.instrumentAnswers && typeof draft.instrumentAnswers === 'object'){
+      st.instrumentAnswers = Object.assign({}, st.instrumentAnswers || {}, draft.instrumentAnswers);
+      st.instrumentTouched = true;
+    }
+    st.dirty = true;
+    st.lastLocalDraftAt = draft.savedAt;
+    if(isF1) renderPhase1ReviewListRc2_(); else renderPhase2ReviewListRc2_();
+    const scoreEl = document.getElementById(isF1 ? 'f1ComponentScore' : 'f2ComponentScore');
+    const noteEl = document.getElementById(isF1 ? 'f1ComponentNote' : 'f2ComponentNote');
+    if(scoreEl && draft.score !== undefined && draft.score !== ''){
+      scoreEl.value = String(draft.score);
+      if(typeof rc2SyncQuickScoreButtons_ === 'function') rc2SyncQuickScoreButtons_(p, Number(draft.score));
+    }
+    if(noteEl && typeof draft.note === 'string') noteEl.value = draft.note;
+    if(!isF1){
+      const sspDecEl = document.getElementById('f2SspReconciliation');
+      const sspResEl = document.getElementById('f2SspReason');
+      if(sspDecEl && draft.sspDecision) sspDecEl.value = draft.sspDecision;
+      if(sspResEl && draft.sspReason) sspResEl.value = draft.sspReason;
+    }
+    document.getElementById(`rc2DraftRecoveryBar_${p}`)?.remove();
+    window._rc2DraftStoreV255_.setIndicator(p, 'is-draft-saved', `✓ Draf lokal dipulihkan (${window._rc2DraftStoreV255_.fmtClock(draft.savedAt)}) · Klik Simpan untuk kirim ke server`);
+    toast('Draf penilaian berhasil dipulihkan.', 'ok', 3500);
+  };
+
+  window.rc2DiscardAssessmentDraftV255_ = function(phase){
+    const isF1 = String(phase || '').toUpperCase() === 'F1';
+    const p = isF1 ? 'F1' : 'F2';
+    const st = isF1 ? window.__phase1ReviewState : window.__phase2ReviewState;
+    if(st?.workbench && st?.componentNo) window._rc2DraftStoreV255_.clear(p, st.workbench, st.componentNo);
+    document.getElementById(`rc2DraftRecoveryBar_${p}`)?.remove();
+    toast('Draf lokal diabaikan.', 'info', 2500);
+  };
+
   window.rc2MarkAssessmentDirty = function(phase){
     const isF1=String(phase||'').toUpperCase()==='F1';
+    const p=isF1?'F1':'F2';
     const st=isF1?window.__phase1ReviewState:window.__phase2ReviewState;
     if(!st)return;st.dirty=true;
-    const el=document.getElementById(isF1?'rc2F1DirtyIndicator':'rc2F2DirtyIndicator');
-    if(el){el.textContent='Ada perubahan yang belum disimpan';el.classList.add('is-dirty');}
+    if(window._rc2DraftStoreV255_) window._rc2DraftStoreV255_.schedule(p);
+    else {
+      const el=document.getElementById(isF1?'rc2F1DirtyIndicator':'rc2F2DirtyIndicator');
+      if(el){el.textContent='Ada perubahan yang belum disimpan';el.classList.add('is-dirty');}
+    }
   };
 
   window.rc2CloseAssessmentWorkbench = async function(phase){
@@ -18724,7 +19714,7 @@ window.removeTaxAllocationV2523=async function(id){
     const bkuComp=sortedComps.find(x=>Number(x.no)===1&&x.document?.file_id);
     const bkuCompareBtn=(Number(c.no)!==1&&bkuComp)?`<button class="btn btn-light btn-sm rc2-bku-compare-btn" type="button" data-rc2-bku-compare="F1" onclick="toggleBkuCompareDrawerRc2('F1')">📄 Bandingkan BKU</button>`:'';
     const navGroup=`<span class="rc2-comp-nav-group"><button class="btn btn-light btn-sm" type="button" title="Komponen sebelumnya" ${hasPrev?'':'disabled'} onclick="rc2StepComponentRc2('F1',-1)">‹ Komp. Seb.</button><button class="btn btn-light btn-sm" type="button" title="Komponen berikutnya" ${hasNext?'':'disabled'} onclick="rc2StepComponentRc2('F1',1)">Komp. Ber. ›</button></span>`;
-    host.innerHTML=`<div class="rc2-workbench-shell" data-rc2-wb-phase="F1"><div class="rc2-workbench-top"><div><span class="rc2-eyebrow">PEMERIKSAAN FASE 1 · KOMPONEN ${String(c.no).padStart(2,'0')} / ${String(sortedComps.length||4).padStart(2,'0')} · BOBOT ${fmtNum(c.bobot)}</span><h3>${esc(c.nama)}</h3><p>${isVisualOnly?'Periksa dokumen PDF di sisi kiri, lalu jawab 4 pertanyaan instrumen di sisi kanan agar indeks nilai 0–4 terisi otomatis.':'Periksa kesesuaian dokumen PDF dan transaksi BKU di sebelah kiri, jawab 4 pertanyaan instrumen, lalu simpan.'}</p></div><div class="rc2-workbench-top-actions">${navGroup}${bkuCompareBtn}<span class="rc2-readonly-chip">${readonly?'Mode Lihat':'Mode Penilaian Pengawas'}</span><button class="btn btn-light btn-sm rc2-fs-panel-toggle" type="button" data-rc2-fs-panel-toggle="F1" hidden onclick="toggleAssessmentFullscreenPanelRc2('F1',this)">⇄ Sembunyikan Skor</button><button class="btn btn-light btn-sm" type="button" onclick="rc2CloseAssessmentWorkbench('F1')">Tutup</button></div></div>
+    host.innerHTML=`<div class="rc2-workbench-shell" data-rc2-wb-phase="F1"><div class="rc2-workbench-top"><div><span class="rc2-eyebrow">PEMERIKSAAN FASE 1 · KOMPONEN ${String(c.no).padStart(2,'0')} / ${String(sortedComps.length||4).padStart(2,'0')} · BOBOT ${fmtNum(c.bobot)}</span><h3>${esc(c.nama)}</h3><p>${isVisualOnly?'Periksa dokumen PDF di sisi kiri, lalu jawab 4 pertanyaan instrumen di sisi kanan agar indeks nilai 0–4 terisi otomatis.':'Periksa kesesuaian dokumen PDF dan transaksi BKU di sebelah kiri, jawab 4 pertanyaan instrumen, lalu simpan.'}</p></div><div class="rc2-workbench-top-actions">${navGroup}${bkuCompareBtn}<button class="btn btn-light btn-sm v258-kbd-btn" type="button" title="Lihat pintasan keyboard penilaian (?)" aria-label="Pintasan keyboard" onclick="window.toggleAssessmentShortcutsV258_('F1')">⌨ Pintasan</button><span class="rc2-readonly-chip">${readonly?'Mode Lihat':'Mode Penilaian Pengawas'}</span><button class="btn btn-light btn-sm rc2-fs-panel-toggle" type="button" data-rc2-fs-panel-toggle="F1" hidden onclick="toggleAssessmentFullscreenPanelRc2('F1',this)">⇄ Sembunyikan Skor</button><button class="btn btn-light btn-sm" type="button" onclick="rc2CloseAssessmentWorkbench('F1')">Tutup</button></div></div><div id="rc2ShortcutLegend_F1" class="v258-shortcut-legend" hidden></div>
       <div class="f2-workbench"><section class="f2-pdf-pane"><div class="f2-pane-head"><div><b>Dokumen PDF (${esc(c.document?.nama_file||'PDF belum tersedia')})</b></div><div class="rc2-pdf-controls"><button class="btn btn-light btn-sm" type="button" title="Halaman sebelumnya" aria-label="Halaman sebelumnya" onclick="phase1PdfPrevRc2()">‹ Seb.</button><span id="f1PdfPageInfo" class="badge badge-info">1 / ?</span><button class="btn btn-light btn-sm" type="button" title="Halaman berikutnya" aria-label="Halaman berikutnya" onclick="phase1PdfNextRc2()">Ber. ›</button><label class="rc2-pdf-jump-wrap" title="Lompat langsung ke nomor halaman"><span>Hal.</span><input id="f1PdfJumpInput" type="number" min="1" value="1" aria-label="Lompat ke halaman PDF" onchange="phase1PdfJumpRc2(this.value)"></label><button class="btn btn-light btn-sm" type="button" title="Perkecil tampilan PDF" aria-label="Perkecil PDF" onclick="phase1PdfZoomRc2(-.2)">− Kecil</button><span id="f1PdfZoomInfo" class="rc2-zoom-pill">100%</span><button class="btn btn-light btn-sm" type="button" title="Perbesar tampilan PDF" aria-label="Perbesar PDF" onclick="phase1PdfZoomRc2(.2)">+ Besar</button><button class="btn btn-primary btn-sm rc2-pdf-expand-btn" type="button" data-rc2-pdf-expand="F1" title="Buka layar penuh berdampingan dengan panel skor" aria-label="Buka layar penuh" onclick="toggleAssessmentPdfFullscreenRc2('F1',this)">🔍 Layar Penuh</button></div></div>${c.document?.file_id?`<div class="rc2-pdf-searchbar"><input id="f1PdfSearchInput" type="search" placeholder="Cari kata / nominal / no. bukti di halaman PDF..." aria-label="Cari teks di halaman PDF" onkeydown="if(event.key==='Enter'){event.preventDefault();searchAssessmentPdfRc2('F1');}"><button class="btn btn-light btn-sm" type="button" onclick="searchAssessmentPdfRc2('F1')">Cari Halaman</button><div id="f1PdfSearchResults" class="rc2-pdf-search-results"></div></div>`:''}<div id="f1PdfFrame" class="f2-pdf-frame">${c.document?.file_id?loading('Memuat PDF...'):msg('PDF komponen ini belum tersedia.','warning')}</div></section>
       <aside class="f2-review-pane"><div class="f2-pane-head"><div><b>${isVisualOnly?'Instrumen Dokumen &amp; Indeks (0–4)':(readonly?'Hasil Pemeriksaan':'Instrumen &amp; Skor')}</b><div class="muted">${esc(c.subtitle||'')}</div></div>${analysisHeadBtn}</div><div id="f1ReviewContent" class="f2-review-content"></div></aside></div></div>`;
     renderPhase1ReviewListRc2_();
@@ -18750,7 +19740,7 @@ window.removeTaxAllocationV2523=async function(id){
     const bkuComp=sortedComps.find(x=>Number(x.no)===1&&x.document?.file_id);
     const bkuCompareBtn=(Number(c.no)!==1&&bkuComp)?`<button class="btn btn-light btn-sm rc2-bku-compare-btn" type="button" data-rc2-bku-compare="F2" onclick="toggleBkuCompareDrawerRc2('F2')">📄 Bandingkan BKU</button>`:'';
     const navGroup=`<span class="rc2-comp-nav-group"><button class="btn btn-light btn-sm" type="button" title="Komponen sebelumnya" ${hasPrev?'':'disabled'} onclick="rc2StepComponentRc2('F2',-1)">‹ Komp. Seb.</button><button class="btn btn-light btn-sm" type="button" title="Komponen berikutnya" ${hasNext?'':'disabled'} onclick="rc2StepComponentRc2('F2',1)">Komp. Ber. ›</button></span>`;
-    host.innerHTML=`<div class="rc2-workbench-shell" data-rc2-wb-phase="F2"><div class="rc2-workbench-top"><div><span class="rc2-eyebrow">PENILAIAN FASE 2 · KOMPONEN ${String(c.no).padStart(2,'0')} / ${String(sortedComps.length||10).padStart(2,'0')} · BOBOT ${fmtNum(c.bobot)}</span><h3>${esc(c.nama)}</h3><p>${isVisualOnly?'Baca dokumen PDF di sebelah kiri, pilih nilai 0–4 di sebelah kanan, lalu klik Simpan &amp; Lanjut.':'Periksa kesesuaian transaksi BKU dengan PDF bukti di sebelah kiri, lalu tetapkan skor.'}</p></div><div class="rc2-workbench-top-actions">${navGroup}${bkuCompareBtn}<span class="rc2-readonly-chip">${readonly?'Mode Lihat':'Mode Penilaian DINAS'}</span><button class="btn btn-light btn-sm rc2-fs-panel-toggle" type="button" data-rc2-fs-panel-toggle="F2" hidden onclick="toggleAssessmentFullscreenPanelRc2('F2',this)">⇄ Sembunyikan Skor</button><button class="btn btn-light btn-sm" type="button" onclick="rc2CloseAssessmentWorkbench('F2')">Tutup</button></div></div>
+    host.innerHTML=`<div class="rc2-workbench-shell" data-rc2-wb-phase="F2"><div class="rc2-workbench-top"><div><span class="rc2-eyebrow">PENILAIAN FASE 2 · KOMPONEN ${String(c.no).padStart(2,'0')} / ${String(sortedComps.length||10).padStart(2,'0')} · BOBOT ${fmtNum(c.bobot)}</span><h3>${esc(c.nama)}</h3><p>${isVisualOnly?'Baca dokumen PDF di sebelah kiri, pilih nilai 0–4 di sebelah kanan, lalu klik Simpan &amp; Lanjut.':'Periksa kesesuaian transaksi BKU dengan PDF bukti di sebelah kiri, lalu tetapkan skor.'}</p></div><div class="rc2-workbench-top-actions">${navGroup}${bkuCompareBtn}<button class="btn btn-light btn-sm v258-kbd-btn" type="button" title="Lihat pintasan keyboard penilaian (?)" aria-label="Pintasan keyboard" onclick="window.toggleAssessmentShortcutsV258_('F2')">⌨ Pintasan</button><span class="rc2-readonly-chip">${readonly?'Mode Lihat':'Mode Penilaian DINAS'}</span><button class="btn btn-light btn-sm rc2-fs-panel-toggle" type="button" data-rc2-fs-panel-toggle="F2" hidden onclick="toggleAssessmentFullscreenPanelRc2('F2',this)">⇄ Sembunyikan Skor</button><button class="btn btn-light btn-sm" type="button" onclick="rc2CloseAssessmentWorkbench('F2')">Tutup</button></div></div><div id="rc2ShortcutLegend_F2" class="v258-shortcut-legend" hidden></div>
       <div class="f2-workbench"><section class="f2-pdf-pane"><div class="f2-pane-head"><div><b>Dokumen PDF (${esc(c.document?.nama_file||'PDF belum tersedia')})</b></div><div class="rc2-pdf-controls"><button class="btn btn-light btn-sm" type="button" title="Halaman sebelumnya" aria-label="Halaman sebelumnya" onclick="phase2PdfPrevRc2()">‹ Seb.</button><span id="f2PdfPageInfo" class="badge badge-info">1 / ?</span><button class="btn btn-light btn-sm" type="button" title="Halaman berikutnya" aria-label="Halaman berikutnya" onclick="phase2PdfNextRc2()">Ber. ›</button><label class="rc2-pdf-jump-wrap" title="Lompat langsung ke nomor halaman"><span>Hal.</span><input id="f2PdfJumpInput" type="number" min="1" value="1" aria-label="Lompat ke halaman PDF" onchange="phase2PdfJumpRc2(this.value)"></label><button class="btn btn-light btn-sm" type="button" title="Perkecil tampilan PDF" aria-label="Perkecil PDF" onclick="phase2PdfZoomRc2(-.2)">− Kecil</button><span id="f2PdfZoomInfo" class="rc2-zoom-pill">100%</span><button class="btn btn-light btn-sm" type="button" title="Perbesar tampilan PDF" aria-label="Perbesar PDF" onclick="phase2PdfZoomRc2(.2)">+ Besar</button><button class="btn btn-primary btn-sm rc2-pdf-expand-btn" type="button" data-rc2-pdf-expand="F2" title="Buka layar penuh berdampingan dengan panel skor" aria-label="Buka layar penuh" onclick="toggleAssessmentPdfFullscreenRc2('F2',this)">🔍 Layar Penuh</button></div></div>${c.document?.file_id?`<div class="rc2-pdf-searchbar"><input id="f2PdfSearchInput" type="search" placeholder="Cari kata / nominal / no. bukti di halaman PDF..." aria-label="Cari teks di halaman PDF" onkeydown="if(event.key==='Enter'){event.preventDefault();searchAssessmentPdfRc2('F2');}"><button class="btn btn-light btn-sm" type="button" onclick="searchAssessmentPdfRc2('F2')">Cari Halaman</button><div id="f2PdfSearchResults" class="rc2-pdf-search-results"></div></div>`:''}<div id="f2PdfFrame" class="f2-pdf-frame">${c.document?.file_id?loading('Memuat PDF...'):msg('PDF komponen ini belum tersedia.','warning')}</div></section>
       <aside class="f2-review-pane"><div class="f2-pane-head"><div><b>${isVisualOnly?'Penilaian Komponen (0–4)':'Pemeriksaan &amp; Skor DINAS'}</b><div class="muted">${esc(c.subtitle||'')}</div></div>${analysisHeadBtn}</div><div id="f2ReviewContent" class="f2-review-content"></div></aside></div></div>`;
     renderPhase2ReviewListRc2_();
@@ -18860,7 +19850,8 @@ window.removeTaxAllocationV2523=async function(id){
       ? ''
       : `<div class="rc2-review-summary"><div><small>Transaksi acuan</small><strong>${fmtNum(metrics.total_count)}</strong></div><div><small>Sesuai</small><strong>${fmtNum(metrics.sesuai_count)}</strong></div><div><small>Tidak sesuai</small><strong>${fmtNum(metrics.tidak_sesuai_count)}</strong></div><div><small>Belum diputuskan</small><strong>${fmtNum(metrics.pending_count)}</strong></div><div><small>Perlu dicek</small><strong>${fmtNum(metrics.perlu_cek_count)}</strong></div></div><div class="rc2-coverage"><div><span>Cakupan keputusan Pengawas</span><b>${Number(metrics.coverage_percent||0).toFixed(1)}%</b></div><div class="f2-progressbar"><i style="width:${Math.max(0,Math.min(100,metrics.coverage_percent))}%"></i></div></div>${tools}${data.pager}${data.rows||msg(c.transaction_count?'Tidak ada transaksi pada filter ini.':'Tidak ada transaksi acuan untuk komponen ini.','info')}${data.pager}`;
     const mapCard=window.rc2RenderMappingGuideCard_(c.no);
-    host.innerHTML=`${mapCard}${staleNotice}${dirty}${txSummaryHtml}${rc2ScorePanel('F1',c,st,wb,metrics,readonly)}`;
+    const recoveryBar=st.dirty?'':(window._rc2DraftStoreV255_?window._rc2DraftStoreV255_.renderRecoveryBanner('F1',wb,c):'');
+    host.innerHTML=`${recoveryBar}${mapCard}${staleNotice}${dirty}${txSummaryHtml}${rc2ScorePanel('F1',c,st,wb,metrics,readonly)}`;
   };
 
   window.renderPhase2ReviewListRc2_ = function(){
@@ -18876,16 +19867,17 @@ window.removeTaxAllocationV2523=async function(id){
       ? ''
       : `<div class="rc2-review-summary"><div><small>Transaksi acuan</small><strong>${fmtNum(metrics.total_count)}</strong></div><div><small>Sesuai</small><strong>${fmtNum(metrics.sesuai_count)}</strong></div><div><small>Tidak sesuai</small><strong>${fmtNum(metrics.tidak_sesuai_count)}</strong></div><div><small>Belum diputuskan</small><strong>${fmtNum(metrics.pending_count)}</strong></div><div><small>Perlu dicek</small><strong>${fmtNum(metrics.perlu_cek_count)}</strong></div></div><div class="rc2-coverage"><div><span>Cakupan keputusan DINAS</span><b>${Number(metrics.coverage_percent||0).toFixed(1)}%</b></div><div class="f2-progressbar"><i style="width:${Math.max(0,Math.min(100,metrics.coverage_percent))}%"></i></div></div>${tools}${data.pager}${data.rows||msg(c.transaction_count?'Tidak ada transaksi pada filter ini.':'Tidak ada transaksi acuan untuk komponen ini.','info')}${data.pager}`;
     const mapCard=window.rc2RenderMappingGuideCard_(c.no);
-    host.innerHTML=`${mapCard}${staleNotice}${dirty}${txSummaryHtml}${rc2ScorePanel('F2',c,st,wb,metrics,readonly)}`;
+    const recoveryBar=st.dirty?'':(window._rc2DraftStoreV255_?window._rc2DraftStoreV255_.renderRecoveryBanner('F2',wb,c):'');
+    host.innerHTML=`${recoveryBar}${mapCard}${staleNotice}${dirty}${txSummaryHtml}${rc2ScorePanel('F2',c,st,wb,metrics,readonly)}`;
   };
 
   window.setPhase1DecisionRc2 = function(id,status){
     const st=window.__phase1ReviewState||{},wb=st.workbench||{};if(wb.read_only||isDinas())return;
-    const match=f1MatchMapRc2_()[String(id)]||{};st.decisions[String(id)]={status:String(status),page_no:Number(match.page||st.decisions[String(id)]?.page_no||0),confidence:Number(match.confidence||st.decisions[String(id)]?.confidence||0)};st.dirty=true;renderPhase1ReviewListRc2_();
+    const match=f1MatchMapRc2_()[String(id)]||{};st.decisions[String(id)]={status:String(status),page_no:Number(match.page||st.decisions[String(id)]?.page_no||0),confidence:Number(match.confidence||st.decisions[String(id)]?.confidence||0)};st.dirty=true;renderPhase1ReviewListRc2_();if(window._rc2DraftStoreV255_)window._rc2DraftStoreV255_.schedule('F1');
   };
   window.setPhase2DecisionRc2 = function(id,status){
     const st=window.__phase2ReviewState||{},wb=st.workbench||{};if(wb.read_only)return;
-    const match=f2MatchMapRc2_()[String(id)]||{};st.decisions[String(id)]={status:String(status),page_no:Number(match.page||st.decisions[String(id)]?.page_no||0),confidence:Number(match.confidence||st.decisions[String(id)]?.confidence||0)};st.dirty=true;renderPhase2ReviewListRc2_();
+    const match=f2MatchMapRc2_()[String(id)]||{};st.decisions[String(id)]={status:String(status),page_no:Number(match.page||st.decisions[String(id)]?.page_no||0),confidence:Number(match.confidence||st.decisions[String(id)]?.confidence||0)};st.dirty=true;renderPhase2ReviewListRc2_();if(window._rc2DraftStoreV255_)window._rc2DraftStoreV255_.schedule('F2');
   };
 
   window.acceptHighPhase1MatchesRc2 = async function(){
@@ -18948,6 +19940,10 @@ window.removeTaxAllocationV2523=async function(id){
         const wasFullscreen=!!document.getElementById('rc2AssessmentFullscreenOverlay');
         await api('savePhase1ComponentReview',{data:{npsn:wb.npsn,id_periode:wb.id_periode,no_komponen:c.no,status,skor_komponen:status==='N/A'?null:score,catatan:note,instrument_answers:ansEntries,items:collectItems(st),expected_review_snapshot_id:String(c.review_revision||''),expected_input_fingerprint:String(c.current_input_fingerprint||'')}});
         st.dirty=false;
+        if(window._rc2DraftStoreV255_){
+          window._rc2DraftStoreV255_.clear('F1',wb,c.no);
+          window._rc2DraftStoreV255_.setIndicator('F1','is-server-saved',`✓ Tersimpan di server ${window._rc2DraftStoreV255_.fmtClock()}`);
+        }
         if(wasFullscreen&&typeof window.closeAssessmentFullscreenRc2==='function')window.closeAssessmentFullscreenRc2({skipRerender:true});
         await loadPenilaianFase1Rc2();
         const freshWb=window.__phase1ReviewState?.workbench||{};
@@ -19037,6 +20033,10 @@ window.removeTaxAllocationV2523=async function(id){
         const wasFullscreen=!!document.getElementById('rc2AssessmentFullscreenOverlay');
         await api('savePhase2ComponentReview',{data:{npsn:wb.npsn,id_periode:wb.id_periode,no_komponen:c.no,status,skor_komponen:status==='N/A'?null:score,catatan:note,ssp_rekonsiliasi:sspDecision,ssp_alasan:sspReason,items:collectItems(st),expected_review_snapshot_id:String(c.review_revision||''),expected_input_fingerprint:String(c.current_input_fingerprint||'')}});
         st.dirty=false;
+        if(window._rc2DraftStoreV255_){
+          window._rc2DraftStoreV255_.clear('F2',wb,c.no);
+          window._rc2DraftStoreV255_.setIndicator('F2','is-server-saved',`✓ Tersimpan di server ${window._rc2DraftStoreV255_.fmtClock()}`);
+        }
         if(wasFullscreen&&typeof window.closeAssessmentFullscreenRc2==='function')window.closeAssessmentFullscreenRc2({skipRerender:true});
         await loadFase2Rc2();
         const freshWb=window.__phase2ReviewState?.workbench||{};
@@ -19749,6 +20749,154 @@ body.simpel-pdf-modal-open,body.rc2-assessment-pdf-open{overflow:hidden!importan
       const modal=document.querySelector('.instrument-pdf-inline.simpel-pdf-modal-viewer');
       if(modal){window.closeInstrumentPdf(modal.id);e.preventDefault();return;}
       if(document.getElementById('rc2AssessmentFullscreenOverlay')){closeAssessmentPdf_();e.preventDefault();}
+    });
+  }
+
+  /* V25.8 Tahap A — Navigasi & Pintasan Keyboard Cepat Penilaian Fase 1 & 2 */
+  window._rc2KeyboardNavV258_ = (function(){
+    const SHORTCUTS = [
+      ['← / →', 'Halaman PDF seb. / ber.'],
+      ['+ / −', 'Perbesar / perkecil PDF'],
+      ['[ / ]', 'Komponen seb. / ber.'],
+      ['0 – 4', 'Pilih cepat skor 0–4'],
+      ['F', 'Layar penuh'],
+      ['B', 'Bandingkan BKU'],
+      ['Ctrl+Enter', 'Simpan & lanjut'],
+      ['Ctrl+S', 'Simpan draf'],
+      ['Esc', 'Tutup layar penuh / panel']
+    ];
+    const getActivePhase = () => {
+      if(document.getElementById('simpelDialogBackdrop')) return '';
+      const fsShell = document.querySelector('#rc2AssessmentFullscreenOverlay [data-rc2-wb-phase]');
+      if(fsShell) return String(fsShell.getAttribute('data-rc2-wb-phase') || '').toUpperCase();
+      const visible = Array.from(document.querySelectorAll('[data-rc2-wb-phase]')).find(el => el.offsetParent !== null);
+      return visible ? String(visible.getAttribute('data-rc2-wb-phase') || '').toUpperCase() : '';
+    };
+    const isEditableTarget = (el) => {
+      if(!el) return false;
+      const tag = String(el.tagName || '').toUpperCase();
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!el.isContentEditable;
+    };
+    const isReadonlyPhase = (phase) => {
+      const st = phase === 'F1' ? window.__phase1ReviewState : window.__phase2ReviewState;
+      const wb = st?.workbench || {};
+      return phase === 'F1' ? (!!wb.read_only || (typeof isDinas === 'function' && isDinas())) : !!wb.read_only;
+    };
+    const renderLegendHtml = () => `<div class="v258-shortcut-inner">
+      <div class="v258-shortcut-title"><strong>Pintasan Cepat Penilaian</strong><span>Tekan <kbd>?</kbd> untuk buka/tutup</span></div>
+      <div class="v258-shortcut-grid">${SHORTCUTS.map(([k, desc]) => `<span class="v258-shortcut-item"><kbd>${esc(k)}</kbd><small>${esc(desc)}</small></span>`).join('')}</div>
+    </div>`;
+    const toggleLegend = (phaseOpt) => {
+      const phase = String(phaseOpt || getActivePhase() || '').toUpperCase();
+      if(!phase) return false;
+      const el = document.getElementById(`rc2ShortcutLegend_${phase}`);
+      if(!el) return false;
+      const nextHidden = !el.hidden;
+      if(!nextHidden && !el.innerHTML) el.innerHTML = renderLegendHtml();
+      el.hidden = nextHidden;
+      return !nextHidden;
+    };
+    const handleKeydown = (e) => {
+      const phase = getActivePhase();
+      if(!phase) return false;
+      const key = String(e.key || '');
+      const lower = key.toLowerCase();
+      const mod = !!(e.ctrlKey || e.metaKey);
+      const editable = isEditableTarget(e.target);
+
+      // Ctrl/Cmd + Enter -> Simpan & Lanjut (works even from notes textarea)
+      if(mod && key === 'Enter'){
+        if(isReadonlyPhase(phase)) return false;
+        e.preventDefault();
+        const saveBtn = document.querySelector(`[data-rc2-wb-phase="${phase}"] .rc2-primary-save-btn`);
+        if(saveBtn && !saveBtn.disabled){ saveBtn.click(); return true; }
+        return false;
+      }
+      // Ctrl/Cmd + S -> Simpan Draf ke server
+      if(mod && lower === 's'){
+        if(isReadonlyPhase(phase)) return false;
+        e.preventDefault();
+        if(phase === 'F1' && typeof window.savePhase1ComponentRc2 === 'function'){ window.savePhase1ComponentRc2('PROSES', null, false); return true; }
+        if(phase === 'F2' && typeof window.savePhase2ComponentRc2 === 'function'){ window.savePhase2ComponentRc2('PROSES', null, false); return true; }
+        return false;
+      }
+      // Do not intercept bare typing inside inputs/textareas/selects
+      if(editable || mod) return false;
+
+      // Alt+ArrowLeft / Alt+ArrowRight or [ / ] -> Previous / Next Component
+      if((e.altKey && key === 'ArrowLeft') || (!e.altKey && key === '[')){
+        e.preventDefault();
+        window.rc2StepComponentRc2?.(phase, -1);
+        return true;
+      }
+      if((e.altKey && key === 'ArrowRight') || (!e.altKey && key === ']')){
+        e.preventDefault();
+        window.rc2StepComponentRc2?.(phase, 1);
+        return true;
+      }
+      if(e.altKey) return false;
+
+      // ArrowLeft / PageUp -> Prev PDF page; ArrowRight / PageDown -> Next PDF page
+      if(key === 'ArrowLeft' || key === 'PageUp'){
+        e.preventDefault();
+        if(phase === 'F1') window.phase1PdfPrevRc2?.(); else window.phase2PdfPrevRc2?.();
+        return true;
+      }
+      if(key === 'ArrowRight' || key === 'PageDown'){
+        e.preventDefault();
+        if(phase === 'F1') window.phase1PdfNextRc2?.(); else window.phase2PdfNextRc2?.();
+        return true;
+      }
+      // + / = -> Zoom in, - -> Zoom out
+      if(key === '+' || key === '='){
+        e.preventDefault();
+        if(phase === 'F1') window.phase1PdfZoomRc2?.(0.2); else window.phase2PdfZoomRc2?.(0.2);
+        return true;
+      }
+      if(key === '-' || key === '_'){
+        e.preventDefault();
+        if(phase === 'F1') window.phase1PdfZoomRc2?.(-0.2); else window.phase2PdfZoomRc2?.(-0.2);
+        return true;
+      }
+      // 0..4 -> Quick score pick (when editable)
+      if(/^[0-4]$/.test(key)){
+        if(isReadonlyPhase(phase)) return false;
+        e.preventDefault();
+        window.rc2PickQuickScore?.(phase, Number(key));
+        return true;
+      }
+      // F -> Toggle Fullscreen
+      if(lower === 'f'){
+        e.preventDefault();
+        const btn = document.querySelector(`[data-rc2-pdf-expand="${phase}"]`);
+        window.toggleAssessmentPdfFullscreenRc2?.(phase, btn);
+        return true;
+      }
+      // B -> Toggle BKU Compare Drawer
+      if(lower === 'b'){
+        e.preventDefault();
+        window.toggleBkuCompareDrawerRc2?.(phase);
+        return true;
+      }
+      // ? -> Toggle Shortcut Help Bar
+      if(key === '?'){
+        e.preventDefault();
+        toggleLegend(phase);
+        return true;
+      }
+      return false;
+    };
+    return { SHORTCUTS, getActivePhase, isEditableTarget, toggleLegend, handleKeydown, renderLegendHtml };
+  })();
+
+  window.toggleAssessmentShortcutsV258_ = function(phaseOpt){
+    return window._rc2KeyboardNavV258_?.toggleLegend(phaseOpt);
+  };
+
+  if(!window.__simpelAssessmentKbdBoundV258){
+    window.__simpelAssessmentKbdBoundV258 = true;
+    document.addEventListener('keydown', function(e){
+      window._rc2KeyboardNavV258_?.handleKeydown(e);
     });
   }
 })();
@@ -20655,6 +21803,1191 @@ html[data-theme="dark"] .v17-ph-hero p{
 html[data-theme="dark"] .v219-auth-photo small,
 html[data-theme="dark"] .v219-register-photo small{
   color:rgba(243,221,164,.95)!important;
+}
+</style>
+
+<style id="v254Step1GuidedHomeStyle">
+/* ==========================================================================
+   V25.4 LANGKAH 1 — KARTU TUGAS BERIKUTNYA + STEPPER 1–5 + PESAN MEMANDU
+   ========================================================================== */
+.v254-next-card{
+  border-left:4px solid var(--ui-accent,#0b6252)!important;
+  gap:16px!important;
+}
+.v254-next-card[data-tone="warning"]{
+  border-left-color:#d97706!important;
+}
+.v254-next-card[data-tone="success"]{
+  border-left-color:#15803d!important;
+}
+.v254-stepper-panel{
+  padding:18px 20px!important;
+}
+.v254-stepper-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:14px;
+  flex-wrap:wrap;
+}
+.v254-stepper-head small{
+  display:block;
+  font-size:.64rem;
+  font-weight:760;
+  letter-spacing:.1em;
+  color:var(--ui-muted,#64748b);
+  text-transform:uppercase;
+}
+.v254-stepper-head h3{
+  margin:2px 0 0;
+  font-size:.98rem;
+  font-weight:750;
+}
+.v254-stepper{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:10px;
+}
+.v254-step-item{
+  position:relative;
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  text-align:left;
+  padding:12px 12px;
+  border-radius:12px;
+  border:1px solid #dde4ec;
+  background:#f8fafc;
+  color:#1e293b;
+  cursor:pointer;
+  transition:border-color .16s ease,background .16s ease,transform .12s ease;
+}
+.v254-step-item:hover{
+  border-color:color-mix(in srgb,var(--ui-accent,#0b6252) 45%,#cbd5e1);
+  transform:translateY(-1px);
+}
+.v254-step-dot{
+  width:26px;
+  height:26px;
+  flex:0 0 26px;
+  border-radius:8px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:.74rem;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  background:#e2e8f0;
+  color:#475569;
+}
+.v254-step-text{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  min-width:0;
+}
+.v254-step-text b{
+  font-size:.78rem;
+  font-weight:720;
+  line-height:1.25;
+  color:#0f172a;
+}
+.v254-step-text small{
+  font-size:.69rem;
+  line-height:1.3;
+  color:#64748b;
+  font-variant-numeric:tabular-nums;
+}
+.v254-step-item.is-done{
+  background:#f1faf5;
+  border-color:#bfe3cd;
+}
+.v254-step-item.is-done .v254-step-dot{
+  background:#15803d;
+  color:#ffffff;
+}
+.v254-step-item.is-current{
+  background:var(--ui-accent-soft,#e7f4f0);
+  border-color:var(--ui-accent,#0b6252);
+  box-shadow:0 4px 14px color-mix(in srgb,var(--ui-accent,#0b6252) 14%,transparent);
+}
+.v254-step-item.is-current .v254-step-dot{
+  background:var(--ui-accent,#0b6252);
+  color:#ffffff;
+}
+.v254-step-item.is-current .v254-step-text b{
+  color:var(--ui-accent-dark,#07473b);
+}
+
+/* Pesan Kosong & Kendala yang Memandu */
+.v254-guided-state{
+  display:flex;
+  align-items:flex-start;
+  gap:14px;
+  padding:20px 22px;
+  border-radius:16px;
+  border:1px solid #dbe3ec;
+  background:#ffffff;
+  box-shadow:0 4px 14px rgba(15,23,42,.04);
+}
+.v254-guided-state.is-error{
+  border-color:#fecaca;
+  background:#fff8f8;
+}
+.v254-guided-state.is-warning{
+  border-color:#fde68a;
+  background:#fffbeb;
+}
+.v254-guided-icon{
+  width:42px;
+  height:42px;
+  flex:0 0 42px;
+  border-radius:12px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  background:#f1f5f9;
+  color:#334155;
+}
+.v254-guided-state.is-error .v254-guided-icon{
+  background:#fee2e2;
+  color:#b91c1c;
+}
+.v254-guided-state.is-warning .v254-guided-icon{
+  background:#fef3c7;
+  color:#b45309;
+}
+.v254-guided-body{
+  flex:1 1 auto;
+  min-width:0;
+}
+.v254-guided-body strong{
+  display:block;
+  font-size:.94rem;
+  font-weight:750;
+  color:#0f172a;
+}
+.v254-guided-body p{
+  margin:4px 0 0;
+  font-size:.82rem;
+  line-height:1.5;
+  color:#475569;
+}
+.v254-guided-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:12px;
+}
+
+/* Mode Gelap untuk Stepper, Kartu Tugas & Pesan Memandu */
+html[data-theme="dark"] body[data-role] #mainContent .v225-home-next,
+html[data-theme="dark"] body[data-role] #mainContent #homeNextActionCard,
+html[data-theme="dark"] .v254-next-card{
+  background:#111A2B!important;
+  border:1px solid #26364F!important;
+  border-left:4px solid var(--ui-accent,#38BDF8)!important;
+  color:#F1F5F9!important;
+}
+html[data-theme="dark"] body[data-role] #mainContent #homeNextActionCard[data-tone="warning"]{
+  border-left-color:#F59E0B!important;
+}
+html[data-theme="dark"] body[data-role] #mainContent #homeNextActionCard[data-tone="success"]{
+  border-left-color:#10B981!important;
+}
+html[data-theme="dark"] body[data-role] #mainContent .v225-home-next small,
+html[data-theme="dark"] body[data-role] #mainContent #homeNextActionCard small{
+  color:var(--ui-accent-dark,#7DD3FC)!important;
+}
+html[data-theme="dark"] body[data-role] #mainContent .v225-home-next strong,
+html[data-theme="dark"] body[data-role] #mainContent #homeNextActionCard strong{
+  color:#F8FAFC!important;
+}
+html[data-theme="dark"] body[data-role] #mainContent .v225-home-next .muted,
+html[data-theme="dark"] body[data-role] #mainContent #homeNextActionCard .muted{
+  color:#CBD5E1!important;
+}
+html[data-theme="dark"] .v254-step-item{
+  background:#172235!important;
+  border-color:#2A3B54!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .v254-step-dot{
+  background:#243247!important;
+  color:#CBD5E1!important;
+}
+html[data-theme="dark"] .v254-step-text b{
+  color:#F1F5F9!important;
+}
+html[data-theme="dark"] .v254-step-text small{
+  color:#94A3B8!important;
+}
+html[data-theme="dark"] .v254-step-item.is-done{
+  background:rgba(16,185,129,.12)!important;
+  border-color:rgba(16,185,129,.36)!important;
+}
+html[data-theme="dark"] .v254-step-item.is-done .v254-step-dot{
+  background:#059669!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] .v254-step-item.is-current{
+  background:var(--ui-accent-soft,rgba(56,189,248,.16))!important;
+  border-color:var(--ui-accent,#38BDF8)!important;
+}
+html[data-theme="dark"] .v254-step-item.is-current .v254-step-dot{
+  background:var(--ui-accent,#38BDF8)!important;
+  color:#08121E!important;
+}
+html[data-theme="dark"] .v254-step-item.is-current .v254-step-text b{
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] .v254-guided-state{
+  background:#111A2B!important;
+  border-color:#26364F!important;
+  color:#F1F5F9!important;
+}
+html[data-theme="dark"] .v254-guided-state.is-error{
+  background:rgba(185,28,28,.14)!important;
+  border-color:rgba(239,68,68,.42)!important;
+}
+html[data-theme="dark"] .v254-guided-state.is-warning{
+  background:rgba(245,158,11,.13)!important;
+  border-color:rgba(245,158,11,.4)!important;
+}
+html[data-theme="dark"] .v254-guided-icon{
+  background:#1E293B!important;
+  color:#CBD5E1!important;
+}
+html[data-theme="dark"] .v254-guided-state.is-error .v254-guided-icon{
+  background:rgba(239,68,68,.2)!important;
+  color:#FCA5A5!important;
+}
+html[data-theme="dark"] .v254-guided-state.is-warning .v254-guided-icon{
+  background:rgba(245,158,11,.2)!important;
+  color:#FCD34D!important;
+}
+html[data-theme="dark"] .v254-guided-body strong{
+  color:#F8FAFC!important;
+}
+html[data-theme="dark"] .v254-guided-body p{
+  color:#CBD5E1!important;
+}
+html[data-theme="dark"] .bucket-card-fast,
+html[data-theme="dark"] .v225-step,
+html[data-theme="dark"] .v225-workflow,
+html[data-theme="dark"] .v225-support button,
+html[data-theme="dark"] .pipeline-readiness-shell{
+  background:#111A2B!important;
+  border-color:#243247!important;
+  color:#F1F5F9!important;
+}
+html[data-theme="dark"] .bucket-card-fast strong,
+html[data-theme="dark"] .v225-step b{
+  color:#F8FAFC!important;
+}
+html[data-theme="dark"] .bucket-card-fast small,
+html[data-theme="dark"] .v225-step span{
+  color:#94A3B8!important;
+}
+html[data-theme="dark"] .bucket-card-fast.active{
+  background:var(--ui-accent-soft)!important;
+  border-color:var(--ui-accent)!important;
+}
+
+@media(max-width:1020px){
+  .v254-stepper{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .v254-stepper{grid-template-columns:1fr}
+  .v254-guided-state{flex-direction:column;gap:10px}
+}
+</style>
+
+<style id="v255Step2PdfInspectorStyle">
+/* ==========================================================================
+   V25.5 LANGKAH 2 — PRE-UPLOAD PDF INSPECTOR (TERANG & GELAP)
+   ========================================================================== */
+.v254-pdf-inspect{
+  padding:12px 14px;
+  border-radius:12px;
+  border:1px solid #d5dfe9;
+  background:#f8fafc;
+}
+.v254-pdf-inspect.is-ok{
+  border-color:#b7e4c7;
+  background:#f1faf5;
+}
+.v254-pdf-inspect.is-warning{
+  border-color:#fcd34d;
+  background:#fffbeb;
+}
+.v254-pdf-inspect.is-error{
+  border-color:#fca5a5;
+  background:#fef2f2;
+}
+.v254-pdf-inspect-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.v254-pdf-inspect-head strong{
+  font-size:.82rem;
+  font-weight:750;
+  color:#0f172a;
+}
+.v254-pdf-inspect.is-ok .v254-pdf-inspect-head strong{color:#14532d}
+.v254-pdf-inspect.is-warning .v254-pdf-inspect-head strong{color:#92400e}
+.v254-pdf-inspect.is-error .v254-pdf-inspect-head strong{color:#991b1b}
+.v254-pdf-inspect-head small{
+  font-size:.71rem;
+  color:#64748b;
+  word-break:break-all;
+}
+.v254-pdf-chips{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:8px;
+}
+.v254-pdf-chip{
+  display:inline-flex;
+  align-items:center;
+  padding:3px 8px;
+  border-radius:7px;
+  border:1px solid #d5dfe9;
+  background:#ffffff;
+  color:#334155;
+  font-size:.7rem;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+.v254-pdf-chip.is-good{
+  border-color:#a7f3d0;
+  background:#ecfdf5;
+  color:#065f46;
+}
+.v254-pdf-chip.is-warn{
+  border-color:#fde68a;
+  background:#fef3c7;
+  color:#92400e;
+}
+.v254-pdf-chip.is-bad{
+  border-color:#fecaca;
+  background:#fee2e2;
+  color:#991b1b;
+}
+.v254-pdf-notes{
+  margin:8px 0 0 16px;
+  padding:0;
+  font-size:.75rem;
+  line-height:1.45;
+  color:#334155;
+}
+.v254-pdf-notes li{margin-top:3px}
+
+/* Mode Gelap untuk Modal Unggah & Kartu Pemeriksaan PDF */
+html[data-theme="dark"] .v254-upload-modal-card{
+  background:#111A2B!important;
+  border:1px solid #2A3B54!important;
+  color:#F1F5F9!important;
+  box-shadow:0 24px 60px rgba(2,6,23,.72)!important;
+}
+html[data-theme="dark"] .v254-pdf-inspect{
+  background:#172235!important;
+  border-color:#30415B!important;
+}
+html[data-theme="dark"] .v254-pdf-inspect.is-ok{
+  background:rgba(16,185,129,.12)!important;
+  border-color:rgba(16,185,129,.4)!important;
+}
+html[data-theme="dark"] .v254-pdf-inspect.is-warning{
+  background:rgba(245,158,11,.13)!important;
+  border-color:rgba(245,158,11,.42)!important;
+}
+html[data-theme="dark"] .v254-pdf-inspect.is-error{
+  background:rgba(239,68,68,.14)!important;
+  border-color:rgba(239,68,68,.45)!important;
+}
+html[data-theme="dark"] .v254-pdf-inspect.is-ok .v254-pdf-inspect-head strong{color:#A7F3D0!important}
+html[data-theme="dark"] .v254-pdf-inspect.is-warning .v254-pdf-inspect-head strong{color:#FDE68A!important}
+html[data-theme="dark"] .v254-pdf-inspect.is-error .v254-pdf-inspect-head strong{color:#FECACA!important}
+html[data-theme="dark"] .v254-pdf-chip{
+  background:#0F172A!important;
+  border-color:#334155!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .v254-pdf-chip.is-good{
+  background:rgba(16,185,129,.18)!important;
+  border-color:rgba(16,185,129,.42)!important;
+  color:#A7F3D0!important;
+}
+html[data-theme="dark"] .v254-pdf-chip.is-warn{
+  background:rgba(245,158,11,.18)!important;
+  border-color:rgba(245,158,11,.42)!important;
+  color:#FDE68A!important;
+}
+html[data-theme="dark"] .v254-pdf-chip.is-bad{
+  background:rgba(239,68,68,.2)!important;
+  border-color:rgba(239,68,68,.45)!important;
+  color:#FECACA!important;
+}
+html[data-theme="dark"] .v254-pdf-notes{
+  color:#CBD5E1!important;
+}
+html[data-theme="dark"] .v254-upload-modal-card .v254-pdf-inspect-head small{
+  color:#94A3B8!important;
+}
+html[data-theme="dark"] .v254-upload-modal-card input[type="file"],
+html[data-theme="dark"] .v254-upload-modal-card input[type="text"],
+html[data-theme="dark"] .v254-upload-modal-card select{
+  background:#0B1220!important;
+  border:1px solid #334155!important;
+  color:#F1F5F9!important;
+}
+html[data-theme="dark"] .v254-upload-modal-card input[type="file"]::file-selector-button{
+  background:#1E293B!important;
+  color:#E2E8F0!important;
+  border:1px solid #475569!important;
+  border-radius:8px;
+  padding:5px 10px;
+  margin-right:10px;
+  cursor:pointer;
+}
+html[data-theme="dark"] .v254-upload-modal-card .btn-light{
+  background:#1E293B!important;
+  border-color:#334155!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .v254-upload-modal-card .btn-light:hover{
+  background:#283548!important;
+}
+html[data-theme="dark"] .v254-upload-modal-card #paketPreview > div,
+html[data-theme="dark"] .v254-upload-modal-card .paket-preview-row{
+  background:#0F172A!important;
+  border-color:#2A3B54!important;
+  color:#E2E8F0!important;
+}
+</style>
+
+<style id="v256Step3QuickFilterAndAutosaveStyle">
+/* ==========================================================================
+   V25.6 LANGKAH 3 — FILTER CEPAT 1-KLIK & SIMPAN DRAF OTOMATIS PENILAIAN
+   ========================================================================== */
+.v255-qfilter-wrap{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px 10px;
+  padding-bottom:12px;
+  margin-bottom:12px;
+  border-bottom:1px solid var(--border,#e2e8f0);
+}
+.v255-qfilter-label{
+  font-size:.76rem;
+  font-weight:800;
+  color:var(--muted,#64748b);
+  text-transform:uppercase;
+  letter-spacing:.05em;
+  white-space:nowrap;
+}
+.v255-qfilter-bar{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.v255-qfilter-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:6px 11px;
+  border-radius:9px;
+  border:1px solid #d5dfe9;
+  background:#ffffff;
+  color:#334155;
+  font-size:.78rem;
+  font-weight:700;
+  cursor:pointer;
+  transition:background .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease;
+}
+.v255-qfilter-btn:hover{
+  border-color:var(--primary,#0f766e);
+  color:var(--primary,#0f766e);
+  background:#f8fafc;
+}
+.v255-qfilter-btn.is-active{
+  background:var(--primary,#0f766e)!important;
+  border-color:var(--primary,#0f766e)!important;
+  color:#ffffff!important;
+  box-shadow:0 4px 12px rgba(15,23,42,.14)!important;
+}
+.v255-qfilter-count{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:20px;
+  padding:1px 6px;
+  border-radius:6px;
+  background:#f1f5f9;
+  color:#334155;
+  font-size:.7rem;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+}
+.v255-qfilter-btn.is-active .v255-qfilter-count{
+  background:rgba(255,255,255,.24)!important;
+  color:#ffffff!important;
+}
+
+/* Bar Pemulihan Draf Otomatis Penilaian Fase 1 & 2 */
+.v255-draft-recovery{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px 12px;
+  padding:11px 13px;
+  margin-bottom:10px;
+  border-radius:12px;
+  border:1px solid #bfdbfe;
+  background:#eff6ff;
+  color:#1e3a8a;
+}
+.v255-draft-recovery-copy{
+  display:grid;
+  gap:2px;
+  min-width:0;
+  flex:1;
+}
+.v255-draft-recovery-copy strong{
+  font-size:.8rem;
+  font-weight:800;
+}
+.v255-draft-recovery-copy span{
+  font-size:.74rem;
+  color:#1e40af;
+}
+.v255-draft-recovery-actions{
+  display:flex;
+  gap:6px;
+  flex-shrink:0;
+}
+.rc2-dirty-line span.is-saving{
+  color:#0369a1!important;
+  font-weight:700;
+}
+.rc2-dirty-line span.is-draft-saved{
+  color:#047857!important;
+  font-weight:700;
+}
+.rc2-dirty-line span.is-server-saved{
+  color:#065f46!important;
+  font-weight:800;
+}
+
+/* Mode Gelap untuk Filter Cepat & Simpan Draf Otomatis */
+html[data-theme="dark"] .v255-qfilter-wrap{
+  border-bottom-color:#263449!important;
+}
+html[data-theme="dark"] .v255-qfilter-label{
+  color:#94A3B8!important;
+}
+html[data-theme="dark"] .v255-qfilter-btn{
+  background:#0F172A!important;
+  border-color:#334155!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .v255-qfilter-btn:hover{
+  border-color:var(--primary,#34D399)!important;
+  color:#FFFFFF!important;
+  background:#1E293B!important;
+}
+html[data-theme="dark"] .v255-qfilter-btn.is-active{
+  background:var(--primary,#10B981)!important;
+  border-color:var(--primary,#10B981)!important;
+  color:#06131F!important;
+}
+html[data-theme="dark"] .v255-qfilter-count{
+  background:#1E293B!important;
+  color:#CBD5E1!important;
+}
+html[data-theme="dark"] .v255-qfilter-btn.is-active .v255-qfilter-count{
+  background:rgba(6,19,31,.2)!important;
+  color:#06131F!important;
+}
+html[data-theme="dark"] .v255-draft-recovery{
+  background:rgba(59,130,246,.14)!important;
+  border-color:rgba(96,165,250,.42)!important;
+  color:#DBEAFE!important;
+}
+html[data-theme="dark"] .v255-draft-recovery-copy span{
+  color:#BFDBFE!important;
+}
+html[data-theme="dark"] .rc2-dirty-line span.is-saving{
+  color:#7DD3FC!important;
+}
+html[data-theme="dark"] .rc2-dirty-line span.is-draft-saved,
+html[data-theme="dark"] .rc2-dirty-line span.is-server-saved{
+  color:#6EE7B7!important;
+}
+</style>
+
+<style id="v257Step4SidebarAndPrintStyle">
+/* ==========================================================================
+   V25.7 LANGKAH 4 — PENYEDERHANAAN SIDEBAR & TATA LETAK CETAK A4 RESMI
+   ========================================================================== */
+.v257-nav-divider{
+  height:1px;
+  margin:8px 10px 6px;
+  background:var(--border,rgba(15,23,42,.12));
+}
+.v257-nav-group-label{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  min-width:0;
+}
+.v257-nav-group-count{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:19px;
+  height:18px;
+  padding:0 5px;
+  border-radius:6px;
+  background:rgba(15,23,42,.08)!important;
+  color:#334155!important;
+  font-size:.63rem;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+}
+html[data-theme="dark"] .v257-nav-divider{
+  background:rgba(148,163,184,.22)!important;
+}
+html[data-theme="dark"] .v257-nav-group-count{
+  background:rgba(148,163,184,.18)!important;
+  color:#E2E8F0!important;
+}
+.nav-group.is-secondary-group > .nav-group-toggle{
+  opacity:.82;
+}
+.nav-group.is-secondary-group > .nav-group-toggle:hover,
+.nav-group.is-secondary-group.open > .nav-group-toggle{
+  opacity:1;
+}
+
+/* Tata Letak Cetak A4 Resmi (Ctrl+P langsung dari halaman aplikasi) */
+@page{
+  size:A4 portrait;
+  margin:12mm 12mm 14mm 12mm;
+}
+@media print{
+  html,
+  html[data-theme="dark"],
+  body,
+  body[data-role]{
+    background:#ffffff!important;
+    color:#0f172a!important;
+    -webkit-print-color-adjust:exact!important;
+    print-color-adjust:exact!important;
+  }
+  .topbar,
+  .sidebar,
+  .v253-sidebar-backdrop,
+  .v225-flowbar,
+  .toolbar,
+  .btn,
+  .toast,
+  #toast,
+  .v255-qfilter-wrap,
+  .v255-draft-recovery,
+  #homeNextActionCard,
+  #homeLifecycleStepper,
+  .modal,
+  #modalUploadOverlay,
+  #modalImportPaket,
+  #modalSpjPhotoUploadV2454,
+  .submenu-motivation-overlay{
+    display:none!important;
+  }
+  .dashboard,
+  .layout,
+  .content,
+  #mainContent{
+    display:block!important;
+    width:100%!important;
+    max-width:none!important;
+    margin:0!important;
+    padding:0!important;
+    background:#ffffff!important;
+    overflow:visible!important;
+    box-shadow:none!important;
+  }
+  .panel,
+  .card,
+  .report-print-sheet{
+    background:#ffffff!important;
+    color:#0f172a!important;
+    border-color:#cbd5e1!important;
+    box-shadow:none!important;
+    border-radius:0!important;
+  }
+  .report-official-letterhead,
+  .official-letterhead,
+  .report-document-title,
+  .report-meta,
+  .pipeline-kpis,
+  .report-center-grid,
+  .v241-approval-box,
+  .v241-official-signatures,
+  .v227-sig-grid,
+  .v227-sig-card,
+  .v227-qr{
+    break-inside:avoid!important;
+    page-break-inside:avoid!important;
+  }
+  .report-section-title,
+  h1,h2,h3{
+    break-after:avoid!important;
+    page-break-after:avoid!important;
+    color:#0f172a!important;
+  }
+  table,
+  .report-table,
+  .friendly-table{
+    width:100%!important;
+    border-collapse:collapse!important;
+    background:#ffffff!important;
+    color:#0f172a!important;
+  }
+  thead{
+    display:table-header-group!important;
+  }
+  tr{
+    break-inside:avoid!important;
+    page-break-inside:avoid!important;
+  }
+  th,td{
+    border:1px solid #94a3b8!important;
+    color:#0f172a!important;
+    background:#ffffff!important;
+  }
+  th{
+    background:#f1f5f9!important;
+  }
+  .muted{
+    color:#475569!important;
+  }
+}
+</style>
+
+<style id="v258TahapAKeyboardShortcutsStyle">
+/* ==========================================================================
+   V25.8 TAHAP A — PINTASAN KEYBOARD CEPAT PENILAIAN FASE 1 & FASE 2
+   ========================================================================== */
+.v258-shortcut-legend{
+  margin:10px 0 12px;
+  padding:10px 14px;
+  border-radius:12px;
+  border:1px solid #d5dfe9;
+  background:#f8fafc;
+  color:#1e293b;
+}
+.v258-shortcut-legend[hidden]{display:none!important}
+.v258-shortcut-inner{
+  display:grid;
+  gap:8px;
+}
+.v258-shortcut-title{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  font-size:.76rem;
+}
+.v258-shortcut-title span{
+  color:#64748b;
+  font-size:.72rem;
+}
+.v258-shortcut-grid{
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px 12px;
+}
+.v258-shortcut-item{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  font-size:.73rem;
+  color:#334155;
+}
+.v258-shortcut-legend kbd{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:22px;
+  padding:2px 6px;
+  border-radius:6px;
+  border:1px solid #cbd5e1;
+  background:#ffffff;
+  color:#0f172a;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:.69rem;
+  font-weight:700;
+  box-shadow:0 1px 0 rgba(15,23,42,.08);
+}
+html[data-theme="dark"] .v258-shortcut-legend{
+  background:#0F172A!important;
+  border-color:#2A3B54!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .v258-shortcut-title span{
+  color:#94A3B8!important;
+}
+html[data-theme="dark"] .v258-shortcut-item{
+  color:#CBD5E1!important;
+}
+html[data-theme="dark"] .v258-shortcut-legend kbd{
+  background:#1E293B!important;
+  border-color:#475569!important;
+  color:#F8FAFC!important;
+}
+@media print{
+  .v258-shortcut-legend,.v258-kbd-btn{display:none!important}
+}
+</style>
+
+<style id="v259TahapBCNetworkDarkMobileStyle">
+/* ==========================================================================
+   V25.9 TAHAP B — KETAHANAN SINYAL & UNGGAHAN TERTUNDA
+   ========================================================================== */
+.v258-offline-banner{
+  position:sticky;
+  top:0;
+  z-index:1200;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:6px 10px;
+  padding:9px 16px;
+  background:#9a3412;
+  color:#fff7ed;
+  font-size:.8rem;
+  border-bottom:1px solid rgba(255,255,255,.18);
+  text-align:center;
+}
+.v258-pending-upload-card{
+  margin:0 0 12px;
+  padding:13px 15px;
+  border-radius:14px;
+  border:1px solid #fed7aa;
+  background:#fff7ed;
+  color:#7c2d12;
+}
+.v258-pending-upload-head{
+  display:grid;
+  gap:2px;
+  margin-bottom:10px;
+}
+.v258-pending-upload-head strong{
+  font-size:.86rem;
+  font-weight:800;
+  color:#9a3412;
+}
+.v258-pending-upload-head span{
+  font-size:.76rem;
+  color:#9a3412;
+}
+.v258-pending-upload-list{
+  display:grid;
+  gap:8px;
+}
+.v258-pending-upload-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8px 12px;
+  padding:9px 12px;
+  border-radius:10px;
+  background:#ffffff;
+  border:1px solid #fde68a;
+}
+.v258-pending-upload-meta{
+  display:grid;
+  gap:2px;
+  min-width:0;
+  flex:1;
+}
+.v258-pending-upload-meta b{
+  font-size:.8rem;
+  color:#1e293b;
+  word-break:break-word;
+}
+.v258-pending-upload-meta small{
+  font-size:.73rem;
+  color:#64748b;
+  font-variant-numeric:tabular-nums;
+}
+.v258-pending-upload-actions{
+  display:flex;
+  gap:6px;
+  flex-shrink:0;
+}
+.v258-resume-modal-hint{
+  margin:0 0 12px;
+  padding:10px 12px;
+  border-radius:10px;
+  border:1px solid #bfdbfe;
+  background:#eff6ff;
+  color:#1e3a8a;
+  font-size:.78rem;
+  line-height:1.45;
+}
+.v258-resume-modal-hint strong{
+  display:block;
+  margin-bottom:2px;
+}
+
+/* ==========================================================================
+   V25.9 TAHAP C — AUDIT MENYELURUH MODE GELAP & RESPONSIF MOBILE/TABLET
+   ========================================================================== */
+/* 1. Mode Gelap pada Workbench Penilaian Fase 1 & 2, Pengaturan, Rekap & Dialog */
+html[data-theme="dark"] .v258-pending-upload-card{
+  background:rgba(245,158,11,.13)!important;
+  border-color:rgba(245,158,11,.42)!important;
+  color:#FDE68A!important;
+}
+html[data-theme="dark"] .v258-pending-upload-head strong,
+html[data-theme="dark"] .v258-pending-upload-head span{
+  color:#FDE68A!important;
+}
+html[data-theme="dark"] .v258-pending-upload-row{
+  background:#0F172A!important;
+  border-color:#334155!important;
+}
+html[data-theme="dark"] .v258-pending-upload-meta b{color:#F1F5F9!important}
+html[data-theme="dark"] .v258-pending-upload-meta small{color:#94A3B8!important}
+html[data-theme="dark"] .v258-resume-modal-hint{
+  background:rgba(59,130,246,.15)!important;
+  border-color:rgba(96,165,250,.42)!important;
+  color:#DBEAFE!important;
+}
+
+html[data-theme="dark"] .rc2-workbench-shell,
+html[data-theme="dark"] .rc2-workbench-top,
+html[data-theme="dark"] .f2-pdf-pane,
+html[data-theme="dark"] .f2-review-pane,
+html[data-theme="dark"] .rc2-score-panel,
+html[data-theme="dark"] .rc2-submit-panel,
+html[data-theme="dark"] .v225-flowbar,
+html[data-theme="dark"] .v241-recap-stat,
+html[data-theme="dark"] .v241-approval-box,
+html[data-theme="dark"] .v241-official-signatures > div,
+html[data-theme="dark"] .spj-category,
+html[data-theme="dark"] .doc-row,
+html[data-theme="dark"] .school-next-action,
+html[data-theme="dark"] .bucket-school-row,
+html[data-theme="dark"] .bucket-card-fast,
+html[data-theme="dark"] #rc2BkuCompareDrawer,
+html[data-theme="dark"] .instrument-pdf-inline,
+html[data-theme="dark"] .simpel-dialog-card{
+  background:#111A2B!important;
+  border-color:#2A3B54!important;
+  color:#F1F5F9!important;
+}
+html[data-theme="dark"] .f2-pane-head,
+html[data-theme="dark"] .rc2-pdf-searchbar,
+html[data-theme="dark"] .rc2-bku-drawer-head,
+html[data-theme="dark"] .rc2-bku-drawer-bar,
+html[data-theme="dark"] .instrument-pdf-inline-head,
+html[data-theme="dark"] .spj-category-summary{
+  background:#0F172A!important;
+  border-color:#263449!important;
+  color:#F1F5F9!important;
+}
+html[data-theme="dark"] .rc2-inst-box,
+html[data-theme="dark"] .rc2-inst-item,
+html[data-theme="dark"] .rc2-quick-score-btn,
+html[data-theme="dark"] .rc2-score-recommendation,
+html[data-theme="dark"] .rc2-optional-tools,
+html[data-theme="dark"] .rc2-transaction-row,
+html[data-theme="dark"] .rc2-review-summary > div,
+html[data-theme="dark"] .rc2-mapping-guide-card,
+html[data-theme="dark"] .spj-advanced-detail{
+  background:#0F172A!important;
+  border-color:#2A3B54!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .rc2-inst-item.is-answered-yes{
+  background:rgba(16,185,129,.12)!important;
+  border-color:rgba(16,185,129,.42)!important;
+}
+html[data-theme="dark"] .rc2-inst-item.is-answered-no{
+  background:rgba(239,68,68,.12)!important;
+  border-color:rgba(239,68,68,.42)!important;
+}
+html[data-theme="dark"] .rc2-inst-btn{
+  background:#172235!important;
+  border-color:#334155!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .rc2-inst-btn.is-active-yes{
+  background:#059669!important;
+  border-color:#10B981!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] .rc2-inst-btn.is-active-no{
+  background:#DC2626!important;
+  border-color:#EF4444!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] .rc2-quick-score-btn.is-selected{
+  background:rgba(16,185,129,.18)!important;
+  border-color:#10B981!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] .rc2-inst-auto-score,
+html[data-theme="dark"] .rc2-readonly-chip,
+html[data-theme="dark"] .rc2-zoom-pill,
+html[data-theme="dark"] .v225-flow-btn{
+  background:#172235!important;
+  border-color:#334155!important;
+  color:#F1F5F9!important;
+}
+html[data-theme="dark"] .rc2-unsaved-banner{
+  background:rgba(245,158,11,.15)!important;
+  border-color:rgba(245,158,11,.42)!important;
+  color:#FDE68A!important;
+}
+html[data-theme="dark"] .v241-recap-stat strong,
+html[data-theme="dark"] .bucket-card-fast strong,
+html[data-theme="dark"] .school-name{
+  color:#F8FAFC!important;
+}
+html[data-theme="dark"] .bucket-card-fast.active{
+  border-color:var(--ui-accent,#34D399)!important;
+  background:var(--ui-accent-soft,rgba(16,185,129,.18))!important;
+}
+
+/* Pratinjau Lembar Laporan Resmi tetap kertas putih & tinta gelap agar kop surat & stempel otentik */
+html[data-theme="dark"] .report-print-sheet,
+html[data-theme="dark"] body[data-role] .report-print-sheet{
+  background:#ffffff!important;
+  color:#0f172a!important;
+  border:2px solid #334155!important;
+}
+html[data-theme="dark"] body[data-role] .report-print-sheet h1,
+html[data-theme="dark"] body[data-role] .report-print-sheet h2,
+html[data-theme="dark"] body[data-role] .report-print-sheet h3,
+html[data-theme="dark"] body[data-role] .report-print-sheet h4,
+html[data-theme="dark"] body[data-role] .report-print-sheet strong,
+html[data-theme="dark"] body[data-role] .report-print-sheet b,
+html[data-theme="dark"] body[data-role] .report-print-sheet p,
+html[data-theme="dark"] body[data-role] .report-print-sheet div,
+html[data-theme="dark"] body[data-role] .report-print-sheet td,
+html[data-theme="dark"] body[data-role] .report-print-sheet th,
+html[data-theme="dark"] body[data-role] .report-print-sheet span,
+html[data-theme="dark"] body[data-role] .report-print-sheet small,
+html[data-theme="dark"] .report-print-sheet .letterhead-text{
+  color:#0f172a!important;
+}
+html[data-theme="dark"] body[data-role] .report-print-sheet .muted{
+  color:#475569!important;
+}
+html[data-theme="dark"] body[data-role] .report-print-sheet table,
+html[data-theme="dark"] body[data-role] .report-print-sheet tbody,
+html[data-theme="dark"] body[data-role] .report-print-sheet tr{
+  background:#ffffff!important;
+  color:#0f172a!important;
+}
+html[data-theme="dark"] body[data-role] .report-print-sheet thead,
+html[data-theme="dark"] body[data-role] .report-print-sheet th,
+html[data-theme="dark"] body[data-role] .report-print-sheet .report-table th{
+  background:#f1f5f9!important;
+  color:#0f172a!important;
+  border-color:#cbd5e1!important;
+}
+html[data-theme="dark"] body[data-role] .report-print-sheet td,
+html[data-theme="dark"] body[data-role] .report-print-sheet .report-table td{
+  background:#ffffff!important;
+  color:#0f172a!important;
+  border-color:#cbd5e1!important;
+}
+
+/* 2. Responsif Mobile & Tablet (<= 960px & <= 640px) */
+.content{
+  overflow-x:clip;
+}
+.table-wrap{
+  max-width:100%;
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+}
+@media(max-width:960px){
+  .f2-workbench{
+    grid-template-columns:1fr!important;
+  }
+  .rc2-workbench-top{
+    flex-direction:column!important;
+    align-items:flex-start!important;
+    gap:10px!important;
+  }
+  .rc2-workbench-top-actions{
+    width:100%;
+    flex-wrap:wrap;
+    justify-content:flex-start!important;
+  }
+  .rc2-pdf-controls{
+    flex-wrap:wrap!important;
+    gap:6px!important;
+  }
+  #rc2BkuCompareDrawer{
+    width:min(100vw,540px)!important;
+  }
+}
+@media(max-width:640px){
+  .v253-user-summary{
+    display:none!important;
+  }
+  .doc-row{
+    flex-direction:column!important;
+    align-items:stretch!important;
+    gap:10px!important;
+  }
+  .doc-row > div:last-child{
+    justify-content:flex-start!important;
+  }
+  .bucket-school-row{
+    grid-template-columns:1fr!important;
+    gap:8px!important;
+  }
+  .v258-pending-upload-row,
+  .v255-draft-recovery{
+    flex-direction:column!important;
+    align-items:stretch!important;
+  }
+  .v258-pending-upload-actions,
+  .v255-draft-recovery-actions{
+    width:100%;
+    justify-content:flex-end;
+  }
+  .v255-qfilter-btn,
+  .btn{
+    min-height:36px;
+  }
+  .v258-kbd-btn{
+    display:none!important;
+  }
+}
+@media print{
+  .v258-offline-banner,
+  .v258-pending-upload-card{
+    display:none!important;
+  }
 }
 </style>
 
