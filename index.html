@@ -49,6 +49,89 @@ window.simpelLogoFallback_ = function(img, ghName, label){
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#102A43"/><rect x="4" y="4" width="56" height="56" rx="11" fill="none" stroke="#C8A24A" stroke-width="2"/><text x="32" y="39" text-anchor="middle" font-family="system-ui,sans-serif" font-size="22" font-weight="800" fill="#FFFFFF">${shortText}</text></svg>`;
   img.src = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
 };
+
+// V25.3 — Mode Terang/Gelap & Sembunyikan/Tampilkan Sidebar (persisten di localStorage)
+window.getThemeMode_ = function(){
+  try{
+    return localStorage.getItem('simpelspj_theme_mode') === 'dark' ? 'dark' : 'light';
+  }catch(_){
+    return 'light';
+  }
+};
+window.getSidebarCollapsed_ = function(){
+  try{
+    return localStorage.getItem('simpelspj_sidebar_collapsed') === '1';
+  }catch(_){
+    return false;
+  }
+};
+window.renderThemeToggleBtnHtml_ = function(extraClass){
+  const isDark = window.getThemeMode_() === 'dark';
+  const sunSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>';
+  const moonSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>';
+  return `<button type="button" class="v253-theme-btn ${extraClass||''}" data-theme-toggle="1" onclick="window.toggleThemeMode_()" aria-pressed="${isDark?'true':'false'}" title="${isDark?'Beralih ke Mode Terang':'Beralih ke Mode Gelap'}">
+    <span class="v253-theme-icon" aria-hidden="true">${isDark ? sunSvg : moonSvg}</span>
+    <span class="v253-theme-label">${isDark ? 'Terang' : 'Gelap'}</span>
+  </button>`;
+};
+window.applyThemeMode_ = function(mode){
+  const normalized = mode === 'dark' ? 'dark' : 'light';
+  try{ localStorage.setItem('simpelspj_theme_mode', normalized); }catch(_){}
+  if(document.documentElement) document.documentElement.dataset.theme = normalized;
+  if(document.body) document.body.dataset.theme = normalized;
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if(metaTheme) metaTheme.setAttribute('content', normalized === 'dark' ? '#0B1220' : '#102A43');
+  const isDark = normalized === 'dark';
+  const sunSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>';
+  const moonSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>';
+  document.querySelectorAll('[data-theme-toggle="1"]').forEach(btn => {
+    btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+    btn.setAttribute('title', isDark ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap');
+    const ic = btn.querySelector('.v253-theme-icon');
+    const lb = btn.querySelector('.v253-theme-label');
+    if(ic) ic.innerHTML = isDark ? sunSvg : moonSvg;
+    if(lb) lb.textContent = isDark ? 'Terang' : 'Gelap';
+  });
+  return normalized;
+};
+window.toggleThemeMode_ = function(){
+  return window.applyThemeMode_(window.getThemeMode_() === 'dark' ? 'light' : 'dark');
+};
+window.applySidebarCollapsed_ = function(collapsed){
+  const isCollapsed = !!collapsed;
+  try{ localStorage.setItem('simpelspj_sidebar_collapsed', isCollapsed ? '1' : '0'); }catch(_){}
+  if(document.body) document.body.classList.toggle('sidebar-collapsed', isCollapsed);
+  const btn = document.getElementById('sidebarToggleBtn');
+  if(btn){
+    btn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+    btn.setAttribute('title', isCollapsed ? 'Tampilkan Sidebar (Ctrl+\\)' : 'Sembunyikan Sidebar (Ctrl+\\)');
+    btn.setAttribute('aria-label', isCollapsed ? 'Tampilkan Sidebar' : 'Sembunyikan Sidebar');
+    btn.classList.toggle('is-collapsed', isCollapsed);
+  }
+  return isCollapsed;
+};
+window.toggleDesktopSidebar_ = function(){
+  return window.applySidebarCollapsed_(!document.body.classList.contains('sidebar-collapsed'));
+};
+window.applyThemeMode_(window.getThemeMode_());
+document.addEventListener('DOMContentLoaded', () => {
+  window.applyThemeMode_(window.getThemeMode_());
+});
+if(!window.__simpelSidebarShortcutBound){
+  window.__simpelSidebarShortcutBound = true;
+  document.addEventListener('keydown', (e) => {
+    if((e.ctrlKey || e.metaKey) && e.key === '\\' && document.getElementById('sidebar')){
+      e.preventDefault();
+      if(window.innerWidth <= 760){
+        const sb = document.getElementById('sidebar');
+        const open = sb ? sb.classList.toggle('open') : false;
+        document.getElementById('sidebarBackdrop')?.classList.toggle('is-open', open);
+      }else{
+        window.toggleDesktopSidebar_();
+      }
+    }
+  });
+}
 </script>
 <!-- SheetJS untuk membaca file Excel BKU secara lokal -->
 <script>
@@ -2700,6 +2783,7 @@ function authView(notice=''){
               <h2>Masuk SIMPEL SPJ</h2>
               <p>Gunakan akun yang telah terdaftar.</p>
             </div>
+            ${window.renderThemeToggleBtnHtml_('v253-auth-theme-btn')}
           </header>
 
           ${notice}
@@ -3155,6 +3239,7 @@ window.showRegisterView = function(e) {
           <header class="v219-register-head">
             <img src="bidangsd.png" alt="Logo" onerror="window.simpelLogoFallback_?.(this,'bidangsd.png','SP')">
             <div><h2>Pendaftaran Akun Baru</h2><p>Sekolah / Pengawas</p></div>
+            ${window.renderThemeToggleBtnHtml_('v253-auth-theme-btn')}
           </header>
 
           <form id="registerForm">
@@ -3865,8 +3950,11 @@ function renderShell(){
   $('#app').innerHTML=`
     <main class="dashboard">
       <header class="topbar">
-        <div style="display:flex;align-items:center;gap:12px">
-          <button class="btn btn-light mobile-menu" id="menuBtn" aria-label="Menu">☰</button>
+        <div style="display:flex;align-items:center;gap:10px;min-width:0">
+          <button class="btn btn-light mobile-menu" id="menuBtn" aria-label="Buka atau tutup menu">☰</button>
+          <button type="button" class="v253-sidebar-toggle-btn" id="sidebarToggleBtn" onclick="window.toggleDesktopSidebar_()" aria-controls="sidebar" aria-expanded="true" aria-label="Sembunyikan Sidebar" title="Sembunyikan Sidebar (Ctrl+\)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="3"></rect><path d="M9 3v18"></path></svg>
+          </button>
           <div class="brand">
             <img src="bidangsd.png" class="app-logo" alt="Logo SIMPEL SPJ" onerror="window.simpelLogoFallback_?.(this,'bidangsd.png','SP')">
             <div>
@@ -3887,13 +3975,15 @@ function renderShell(){
           <div id="globalSearchResults" class="search-results hidden"></div>
         </div>`}
         <div class="top-actions">
-          <span class="muted" style="font-weight:600; display:inline-flex; align-items:center; gap:8px;">
+          <span class="muted v253-user-summary" style="font-weight:600; display:inline-flex; align-items:center; gap:8px;">
             ${schoolInfoText}
           </span>
+          ${window.renderThemeToggleBtnHtml_('v253-top-theme-btn')}
           <button class="btn btn-light btn-sm" id="logoutBtn">Keluar</button>
         </div>
       </header>
       <div class="layout">
+        <div class="v253-sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
         <aside class="sidebar" id="sidebar">
           <div class="nav-group">
             <div class="nav-section-title">MENU UTAMA</div>
@@ -3934,11 +4024,21 @@ function renderShell(){
     const target=b.dataset.view;
     const changed=String(state.view||'')!==String(target||'');
     $('#sidebar')?.classList.remove('open');
+    $('#sidebarBackdrop')?.classList.remove('is-open');
     const fx=changed?showSubmenuMotivation(sidebarViewLabel_(target)):null;
     try{await loadView(target);}finally{fx?.finish();}
   });
   $('#logoutBtn').onclick = () => logout(); $$('[data-action="logout"]').forEach(x=>x.onclick=()=>logout()); 
-  $('#menuBtn').onclick = () => $('#sidebar')?.classList.toggle('open');
+  $('#menuBtn').onclick = () => {
+    const isOpen = $('#sidebar')?.classList.toggle('open');
+    $('#sidebarBackdrop')?.classList.toggle('is-open', !!isOpen);
+  };
+  $('#sidebarBackdrop')?.addEventListener('click', () => {
+    $('#sidebar')?.classList.remove('open');
+    $('#sidebarBackdrop')?.classList.remove('is-open');
+  });
+  window.applyThemeMode_(window.getThemeMode_());
+  window.applySidebarCollapsed_(window.getSidebarCollapsed_());
   initGlobalSearch();
   checkMaintenanceForCurrentUser_();
 }
@@ -4391,7 +4491,7 @@ window.runQa35BkuPageOcr=async function(jobId,pageNo,fullRebuild){
     );
     assertSensitiveSessionCurrent_(epochAtStart,sessionTokenAtStart);
     const actualCount=Number(pdf&&pdf.numPages)||0;
-    if(!Number.isInteger(actualCount)||actualCount<1||actualCount>100)throw new Error('Jumlah halaman PDF aktual tidak valid (batas sistem 100 halaman).');
+    if(!Number.isInteger(actualCount)||actualCount<1||actualCount>400)throw new Error('Jumlah halaman PDF aktual tidak valid (batas sistem 400 halaman).');
 
     let effectiveCount;
     if(rebuild){
@@ -19653,6 +19753,910 @@ body.simpel-pdf-modal-open,body.rc2-assessment-pdf-open{overflow:hidden!importan
   }
 })();
 </script>
+
+<style id="v253DarkModeAndSidebarToggle">
+/* ==========================================================================
+   V25.3 — MODE TERANG / GELAP KONTRAS TINGGI + SEMBUNYIKAN/TAMPILKAN SIDEBAR
+   Mempertahankan warna khas setiap peran (DINAS / PENGAWAS / SEKOLAH)
+   dan memastikan seluruh teks tetap sangat nyaman & tajam dibaca (WCAG AA+).
+   ========================================================================== */
+
+/* 1. Tombol Toggle Tema & Toggle Sidebar (Mode Terang Default) */
+.v253-theme-btn{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:6px!important;
+  height:36px!important;
+  padding:0 11px!important;
+  border-radius:10px!important;
+  border:1px solid #d0d9e4!important;
+  background:#f8fafc!important;
+  color:#172736!important;
+  font-size:.76rem!important;
+  font-weight:700!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+  cursor:pointer!important;
+  flex-shrink:0!important;
+  transition:background .16s ease,border-color .16s ease,color .16s ease,transform .12s ease!important;
+}
+.v253-theme-btn:hover{
+  background:#eef3f8!important;
+  border-color:#94a3b8!important;
+}
+.v253-theme-btn:focus-visible,
+.v253-sidebar-toggle-btn:focus-visible{
+  outline:none!important;
+  box-shadow:0 0 0 3px var(--ui-accent-ring,rgba(11,98,82,.22))!important;
+}
+.v253-theme-btn .v253-theme-icon{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  color:inherit!important;
+}
+.v253-theme-btn .v253-theme-label{
+  color:inherit!important;
+}
+.v253-auth-theme-btn{
+  margin-left:auto!important;
+  height:34px!important;
+  padding:0 10px!important;
+  font-size:.73rem!important;
+}
+.v253-sidebar-toggle-btn{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:36px!important;
+  height:36px!important;
+  padding:0!important;
+  border-radius:10px!important;
+  border:1px solid #d0d9e4!important;
+  background:#f8fafc!important;
+  color:#172736!important;
+  cursor:pointer!important;
+  flex-shrink:0!important;
+  transition:background .16s ease,border-color .16s ease,color .16s ease,transform .12s ease!important;
+}
+.v253-sidebar-toggle-btn:hover{
+  background:#eef3f8!important;
+  border-color:#94a3b8!important;
+}
+.v253-sidebar-toggle-btn.is-collapsed{
+  background:var(--ui-accent-soft,#e7f4f0)!important;
+  border-color:color-mix(in srgb,var(--ui-accent,#0b6252) 38%,transparent)!important;
+  color:var(--ui-accent-dark,#07473b)!important;
+}
+.v253-sidebar-backdrop{
+  display:none;
+}
+
+/* 2. Sembunyikan / Tampilkan Sidebar (Desktop Smooth Collapse & Mobile Backdrop) */
+@media(min-width:761px){
+  body[data-role] .layout{
+    transition:grid-template-columns .22s cubic-bezier(.22,1,.36,1);
+  }
+  body[data-role].sidebar-collapsed .layout{
+    grid-template-columns:0 minmax(0,1fr)!important;
+  }
+  body[data-role].sidebar-collapsed #sidebar.sidebar,
+  body[data-role].sidebar-collapsed aside#sidebar.sidebar{
+    width:0!important;
+    min-width:0!important;
+    max-width:0!important;
+    padding-left:0!important;
+    padding-right:0!important;
+    border-right-width:0!important;
+    opacity:0!important;
+    pointer-events:none!important;
+    overflow:hidden!important;
+    box-shadow:none!important;
+  }
+}
+@media(max-width:760px){
+  .v253-sidebar-toggle-btn{
+    display:none!important;
+  }
+  .v253-top-theme-btn .v253-theme-label{
+    display:none!important;
+  }
+  .v253-top-theme-btn{
+    width:36px!important;
+    padding:0!important;
+  }
+  .v253-sidebar-backdrop.is-open{
+    display:block;
+    position:fixed;
+    inset:64px 0 0 0;
+    background:rgba(8,15,28,.52);
+    backdrop-filter:blur(2px);
+    z-index:75;
+  }
+}
+
+/* ==========================================================================
+   3. MODE GELAP KONTRAS TINGGI (WCAG AA+) — STRICTLY SCOPED TO [data-theme="dark"]
+   ========================================================================== */
+html[data-theme="dark"],
+html[data-theme="dark"] body,
+html[data-theme="dark"] body[data-role]{
+  color-scheme:dark;
+  --ds-bg:#0B1220;
+  --ds-surface:#111A2B;
+  --ds-text:#F1F5F9;
+  --ds-muted:#94A3B8;
+  --ds-border:#243247;
+  --ds-border-strong:#33445E;
+  --ds-shadow:0 8px 24px rgba(2,6,23,.42);
+  --ds-shadow-hover:0 12px 30px rgba(2,6,23,.55);
+  --bg:#0B1220;
+  --surface:#111A2B;
+  --paper:#111A2B;
+  --card:#111A2B;
+  --text:#F1F5F9;
+  --muted:#94A3B8;
+  --line:#243247;
+  --border:#243247;
+  --ui-bg:#0B1220;
+  --ui-surface:#111A2B;
+  --ui-line:#243247;
+  --ui-line-strong:#33445E;
+  --ui-text:#F1F5F9;
+  --ui-muted:#94A3B8;
+  --ui-shadow:0 6px 20px rgba(2,6,23,.38);
+  --auth-ink:#F8FAFC;
+}
+
+/* Warna Peran Khas di Mode Gelap */
+html[data-theme="dark"] body[data-role="DINAS"],
+body[data-theme="dark"][data-role="DINAS"]{
+  --ui-accent:#10B981;
+  --ui-accent-dark:#34D399;
+  --ui-accent-soft:rgba(16,185,129,.16);
+  --ui-accent-ring:rgba(16,185,129,.28);
+  --ui-bg:#091316;
+  --ui-sidebar-bg:#0D1B1F;
+  --ui-sidebar-border:#1C343A;
+  --role-primary:#10B981;
+  --role-primary-dark:#34D399;
+  --role-soft:rgba(16,185,129,.16);
+  --role-border:#1E4037;
+  --role-ink:#ECFDF5;
+  --role-page:#091316;
+}
+html[data-theme="dark"] body[data-role="PENGAWAS"],
+body[data-theme="dark"][data-role="PENGAWAS"]{
+  --ui-accent:#818CF8;
+  --ui-accent-dark:#A5B4FC;
+  --ui-accent-soft:rgba(129,140,248,.16);
+  --ui-accent-ring:rgba(129,140,248,.28);
+  --ui-bg:#0C0E1B;
+  --ui-sidebar-bg:#12152A;
+  --ui-sidebar-border:#252B4D;
+  --role-primary:#818CF8;
+  --role-primary-dark:#A5B4FC;
+  --role-soft:rgba(129,140,248,.16);
+  --role-border:#313766;
+  --role-ink:#EEF2FF;
+  --role-page:#0C0E1B;
+}
+html[data-theme="dark"] body[data-role="SEKOLAH"],
+body[data-theme="dark"][data-role="SEKOLAH"]{
+  --ui-accent:#38BDF8;
+  --ui-accent-dark:#7DD3FC;
+  --ui-accent-soft:rgba(56,189,248,.16);
+  --ui-accent-ring:rgba(56,189,248,.28);
+  --ui-bg:#0B1220;
+  --ui-sidebar-bg:#101B30;
+  --ui-sidebar-border:#203354;
+  --role-primary:#38BDF8;
+  --role-primary-dark:#7DD3FC;
+  --role-soft:rgba(56,189,248,.16);
+  --role-border:#1E3A5F;
+  --role-ink:#F0F9FF;
+  --role-page:#0B1220;
+}
+
+/* Global Typography & Base Canvas di Mode Gelap */
+html[data-theme="dark"] body{
+  background:var(--ui-bg,#0B1220)!important;
+  color:#F1F5F9!important;
+  letter-spacing:.004em;
+}
+html[data-theme="dark"] h1,
+html[data-theme="dark"] h2,
+html[data-theme="dark"] h3,
+html[data-theme="dark"] h4,
+html[data-theme="dark"] h5,
+html[data-theme="dark"] strong,
+html[data-theme="dark"] b,
+html[data-theme="dark"] .page-title,
+html[data-theme="dark"] .section-title,
+html[data-theme="dark"] .card-title,
+html[data-theme="dark"] body[data-role] .page-head h1,
+html[data-theme="dark"] body[data-role] h2,
+html[data-theme="dark"] body[data-role] h3{
+  color:#F8FAFC!important;
+}
+html[data-theme="dark"] p,
+html[data-theme="dark"] label,
+html[data-theme="dark"] body[data-role] .field label{
+  color:#CBD5E1!important;
+}
+html[data-theme="dark"] small,
+html[data-theme="dark"] .helper,
+html[data-theme="dark"] .hint,
+html[data-theme="dark"] .muted,
+html[data-theme="dark"] .text-muted,
+html[data-theme="dark"] .sub,
+html[data-theme="dark"] body[data-role] .page-head .muted{
+  color:#94A3B8!important;
+}
+html[data-theme="dark"] a{
+  color:var(--ui-accent-dark,#7DD3FC);
+}
+
+/* Topbar, Search Wrap & Shell di Mode Gelap */
+html[data-theme="dark"] body[data-role] .dashboard,
+html[data-theme="dark"] body[data-role] .layout,
+html[data-theme="dark"] body[data-role] .content,
+html[data-theme="dark"] .content{
+  background:var(--ui-bg,#0B1220)!important;
+  color:#F1F5F9!important;
+}
+html[data-theme="dark"] body[data-role] .dashboard>.topbar,
+html[data-theme="dark"] .topbar{
+  background:rgba(15,23,38,.96)!important;
+  border-bottom:1px solid var(--ui-sidebar-border,#243247)!important;
+  border-top:3px solid var(--ui-accent,#38BDF8)!important;
+  color:#F1F5F9!important;
+  box-shadow:0 4px 20px rgba(2,6,23,.45)!important;
+}
+html[data-theme="dark"] body[data-role] .topbar .brand-gold-title,
+html[data-theme="dark"] body[data-role] .topbar .brand-title,
+html[data-theme="dark"] body[data-role] .topbar .brand h2,
+html[data-theme="dark"] body[data-role] .topbar .top-actions,
+html[data-theme="dark"] body[data-role] .topbar .top-actions b,
+html[data-theme="dark"] body[data-role] .topbar .top-actions span{
+  color:#F1F5F9!important;
+  -webkit-text-fill-color:#F1F5F9!important;
+}
+html[data-theme="dark"] body[data-role] .topbar .muted,
+html[data-theme="dark"] body[data-role] .topbar small,
+html[data-theme="dark"] body[data-role] .topbar .top-actions .muted{
+  color:#94A3B8!important;
+  -webkit-text-fill-color:#94A3B8!important;
+}
+html[data-theme="dark"] body[data-role] .topbar .simpel-role-chip{
+  background:var(--ui-accent-soft)!important;
+  color:var(--ui-accent-dark)!important;
+  -webkit-text-fill-color:var(--ui-accent-dark)!important;
+  border-color:color-mix(in srgb,var(--ui-accent) 42%,transparent)!important;
+}
+html[data-theme="dark"] body[data-role] .topbar .app-logo{
+  background:#172235!important;
+  border-color:#33445E!important;
+}
+html[data-theme="dark"] .v253-theme-btn,
+html[data-theme="dark"] body[data-role] .topbar .v253-theme-btn,
+html[data-theme="dark"] .v253-sidebar-toggle-btn,
+html[data-theme="dark"] body[data-role] .topbar .v253-sidebar-toggle-btn,
+html[data-theme="dark"] body[data-role] .topbar .mobile-menu,
+html[data-theme="dark"] body[data-role] .topbar #logoutBtn,
+html[data-theme="dark"] #logoutBtn{
+  background:#172235!important;
+  border:1px solid #30415B!important;
+  color:#F1F5F9!important;
+  -webkit-text-fill-color:#F1F5F9!important;
+}
+html[data-theme="dark"] body[data-role] .topbar #logoutBtn:hover,
+html[data-theme="dark"] #logoutBtn:hover{
+  background:rgba(185,28,28,.24)!important;
+  border-color:rgba(239,68,68,.55)!important;
+  color:#FECACA!important;
+  -webkit-text-fill-color:#FECACA!important;
+}
+html[data-theme="dark"] body[data-role] .topbar .v253-theme-btn span,
+html[data-theme="dark"] body[data-role] .topbar .v253-theme-btn svg,
+html[data-theme="dark"] body[data-role] .topbar .v253-sidebar-toggle-btn svg,
+html[data-theme="dark"] .v253-theme-btn svg,
+html[data-theme="dark"] .v253-sidebar-toggle-btn svg{
+  color:#F1F5F9!important;
+  stroke:#F1F5F9!important;
+  -webkit-text-fill-color:#F1F5F9!important;
+}
+html[data-theme="dark"] .v253-theme-btn:hover,
+html[data-theme="dark"] .v253-sidebar-toggle-btn:hover,
+html[data-theme="dark"] body[data-role] .topbar .mobile-menu:hover{
+  background:#22314A!important;
+  border-color:var(--ui-accent,#38BDF8)!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] body[data-role] .topbar .v253-sidebar-toggle-btn.is-collapsed{
+  background:var(--ui-accent-soft)!important;
+  border-color:var(--ui-accent)!important;
+  color:var(--ui-accent-dark)!important;
+}
+html[data-theme="dark"] body[data-role] .topbar .v253-sidebar-toggle-btn.is-collapsed svg{
+  color:var(--ui-accent-dark)!important;
+  stroke:var(--ui-accent-dark)!important;
+}
+html[data-theme="dark"] body[data-role] .top-search-wrap{
+  background:#172235!important;
+  border:1px solid #30415B!important;
+}
+html[data-theme="dark"] body[data-role] .top-search-wrap:focus-within{
+  background:#1B2840!important;
+  border-color:var(--ui-accent,#38BDF8)!important;
+  box-shadow:0 0 0 3px var(--ui-accent-ring,rgba(56,189,248,.22))!important;
+}
+html[data-theme="dark"] body[data-role] .top-search-wrap input,
+html[data-theme="dark"] #globalSearchInput{
+  background:transparent!important;
+  border:0!important;
+  color:#F1F5F9!important;
+  -webkit-text-fill-color:#F1F5F9!important;
+  box-shadow:none!important;
+}
+html[data-theme="dark"] body[data-role] .top-search-wrap input::placeholder{
+  color:#8DA0B8!important;
+  -webkit-text-fill-color:#8DA0B8!important;
+}
+html[data-theme="dark"] body[data-role] .top-search-icon{
+  color:#8DA0B8!important;
+}
+html[data-theme="dark"] body[data-role] .top-search-kbd,
+html[data-theme="dark"] .top-search-kbd{
+  background:#0F172A!important;
+  color:#94A3B8!important;
+  -webkit-text-fill-color:#94A3B8!important;
+  border-color:#334155!important;
+  box-shadow:none!important;
+}
+html[data-theme="dark"] .search-results{
+  background:#111A2B!important;
+  border:1px solid #30415B!important;
+  box-shadow:0 16px 36px rgba(2,6,23,.65)!important;
+}
+html[data-theme="dark"] .search-item{
+  background:transparent!important;
+  color:#F1F5F9!important;
+  border-bottom-color:#243247!important;
+}
+html[data-theme="dark"] .search-item:hover{
+  background:#1A2840!important;
+}
+
+/* Sidebar di Mode Gelap */
+html[data-theme="dark"] body[data-role] #sidebar.sidebar,
+html[data-theme="dark"] body[data-role] aside#sidebar.sidebar,
+html[data-theme="dark"] .sidebar{
+  background:var(--ui-sidebar-bg,#101A2C)!important;
+  border-right:1px solid var(--ui-sidebar-border,#243247)!important;
+  color:#E2E8F0!important;
+  box-shadow:8px 0 28px rgba(2,6,23,.38)!important;
+}
+html[data-theme="dark"] body[data-role] #sidebar .nav-section-title,
+html[data-theme="dark"] body[data-role] #sidebar .section-title{
+  color:#8DA0B8!important;
+}
+html[data-theme="dark"] body[data-role] #sidebar .nav-btn,
+html[data-theme="dark"] body[data-role] #sidebar .nav-group-toggle,
+html[data-theme="dark"] body[data-role] #sidebar .nav-submenu .nav-btn{
+  color:#CBD5E1!important;
+  background:transparent!important;
+  border-color:transparent!important;
+}
+html[data-theme="dark"] body[data-role] #sidebar .nav-btn:hover,
+html[data-theme="dark"] body[data-role] #sidebar .nav-group-toggle:hover,
+html[data-theme="dark"] body[data-role] #sidebar .nav-submenu .nav-btn:hover{
+  color:#FFFFFF!important;
+  background:rgba(255,255,255,.07)!important;
+}
+html[data-theme="dark"] body[data-role] #sidebar .nav-btn.active,
+html[data-theme="dark"] body[data-role] #sidebar .nav-submenu .nav-btn.active{
+  color:#FFFFFF!important;
+  background:var(--ui-accent-soft,rgba(56,189,248,.18))!important;
+  border:1px solid color-mix(in srgb,var(--ui-accent,#38BDF8) 48%,transparent)!important;
+  box-shadow:inset 3px 0 0 var(--ui-accent,#38BDF8),0 4px 14px rgba(2,6,23,.28)!important;
+}
+html[data-theme="dark"] body[data-role] #sidebar .nav-btn.active *,
+html[data-theme="dark"] body[data-role] #sidebar .nav-submenu .nav-btn.active *{
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] body[data-role] #sidebar .nav-btn.active svg{
+  color:var(--ui-accent-dark,#7DD3FC)!important;
+}
+html[data-theme="dark"] body[data-role] #sidebar .sidebar-footer{
+  border-top-color:#243247!important;
+  color:#94A3B8!important;
+}
+html[data-theme="dark"] body[data-role] #sidebar .sidebar-footer-item:hover{
+  background:rgba(255,255,255,.06)!important;
+}
+html[data-theme="dark"] body[data-role] #sidebar .sidebar-footer-item img{
+  background:#172235!important;
+  border:1px solid #30415B!important;
+}
+html[data-theme="dark"] body[data-role] #sidebar .sidebar-footer-item div span{
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] body[data-role] #sidebar .sidebar-footer-item div small{
+  color:#94A3B8!important;
+}
+
+/* Main Content, Cards, Panels, Stats, Tables di Mode Gelap */
+html[data-theme="dark"] body[data-role] .panel,
+html[data-theme="dark"] body[data-role] .card,
+html[data-theme="dark"] body[data-role] .stat,
+html[data-theme="dark"] body[data-role] .table-wrap,
+html[data-theme="dark"] body[data-role] .workflow-stage-card,
+html[data-theme="dark"] body[data-role] .ur-summary-card,
+html[data-theme="dark"] body[data-role] .v211-dinas-card,
+html[data-theme="dark"] body[data-role] .v20-ledger-card,
+html[data-theme="dark"] body[data-role] .school-directory-card,
+html[data-theme="dark"] body[data-role] .assignment-group,
+html[data-theme="dark"] body[data-role] .v227-lifecycle,
+html[data-theme="dark"] body[data-role] .v227-signing-panel,
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .stat,
+html[data-theme="dark"] .table-wrap,
+html[data-theme="dark"] .v11-focus,
+html[data-theme="dark"] .v11-stat,
+html[data-theme="dark"] .school-summary-card,
+html[data-theme="dark"] .assessment-guide-card,
+html[data-theme="dark"] .ux-workcard,
+html[data-theme="dark"] .ux-todo-card,
+html[data-theme="dark"] .tutorial,
+html[data-theme="dark"] .guide-box,
+html[data-theme="dark"] .info-box,
+html[data-theme="dark"] .spj-category,
+html[data-theme="dark"] .ocr-cov-card,
+html[data-theme="dark"] .v225-card,
+html[data-theme="dark"] .v225-step-card,
+html[data-theme="dark"] .v225-stat-card,
+html[data-theme="dark"] .v241-officials-card,
+html[data-theme="dark"] .ur-card,
+html[data-theme="dark"] .f2-pdf-panel,
+html[data-theme="dark"] .f2-score-panel,
+html[data-theme="dark"] .rc2-card,
+html[data-theme="dark"] .rc2-mapping-card{
+  background:#111A2B!important;
+  color:#F1F5F9!important;
+  border-color:#243247!important;
+  box-shadow:0 4px 18px rgba(2,6,23,.36)!important;
+}
+html[data-theme="dark"] body[data-role] .stat,
+html[data-theme="dark"] .stat{
+  border-top:3px solid var(--ui-accent,#38BDF8)!important;
+}
+html[data-theme="dark"] body[data-role] .stat strong,
+html[data-theme="dark"] .stat .value,
+html[data-theme="dark"] .v11-stat .value,
+html[data-theme="dark"] .ocr-cov-card strong,
+html[data-theme="dark"] .stat-val{
+  color:#F8FAFC!important;
+}
+html[data-theme="dark"] .tutorial *,
+html[data-theme="dark"] .guide-box *,
+html[data-theme="dark"] .info-box *{
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] table,
+html[data-theme="dark"] body[data-role] .friendly-table{
+  background:#111A2B!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] table th,
+html[data-theme="dark"] body[data-role] .friendly-table th{
+  background:#172235!important;
+  color:#F1F5F9!important;
+  border-bottom:1px solid #2D3E57!important;
+}
+html[data-theme="dark"] table td,
+html[data-theme="dark"] body[data-role] .friendly-table td{
+  background:#111A2B!important;
+  color:#E2E8F0!important;
+  border-bottom:1px solid #1E2C42!important;
+}
+html[data-theme="dark"] table tr:hover td,
+html[data-theme="dark"] body[data-role] .friendly-table tbody tr:hover td{
+  background:#172338!important;
+}
+
+/* Inputs, Selects, Textareas & Readonly Fields di Mode Gelap */
+html[data-theme="dark"] body[data-role] .field input,
+html[data-theme="dark"] body[data-role] .field select,
+html[data-theme="dark"] body[data-role] .field textarea,
+html[data-theme="dark"] body[data-role] select:not(.top-search select),
+html[data-theme="dark"] body[data-role] input:not([type="checkbox"]):not([type="radio"]):not(#globalSearchInput),
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(#globalSearchInput),
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea{
+  background:#172235!important;
+  color:#F1F5F9!important;
+  border-color:#30415B!important;
+  caret-color:var(--ui-accent-dark,#7DD3FC);
+}
+html[data-theme="dark"] input:focus,
+html[data-theme="dark"] select:focus,
+html[data-theme="dark"] textarea:focus{
+  border-color:var(--ui-accent,#38BDF8)!important;
+  box-shadow:0 0 0 3px var(--ui-accent-ring,rgba(56,189,248,.22))!important;
+}
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder{
+  color:#7D8FA8!important;
+}
+html[data-theme="dark"] input[readonly],
+html[data-theme="dark"] #regNamaPengawas[readonly],
+html[data-theme="dark"] #regNamaSekolah[readonly]{
+  background:#132033!important;
+  color:#E2E8F0!important;
+  border-color:#2A3B54!important;
+}
+html[data-theme="dark"] option{
+  background:#111A2B;
+  color:#F1F5F9;
+}
+
+/* Buttons di Mode Gelap */
+html[data-theme="dark"] body[data-role] .btn-light,
+html[data-theme="dark"] body[data-role] .btn-secondary,
+html[data-theme="dark"] .btn,
+html[data-theme="dark"] .btn-light,
+html[data-theme="dark"] button.btn-light,
+html[data-theme="dark"] .rc2-pdf-hit-btn{
+  background:#172235!important;
+  color:#F1F5F9!important;
+  border:1px solid #30415B!important;
+}
+html[data-theme="dark"] body[data-role] .btn-light:hover:not(:disabled),
+html[data-theme="dark"] body[data-role] .btn-secondary:hover:not(:disabled),
+html[data-theme="dark"] .btn:hover:not(:disabled),
+html[data-theme="dark"] .btn-light:hover:not(:disabled){
+  background:#22314A!important;
+  border-color:#4B6387!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] body[data-role="DINAS"] .btn-primary,
+html[data-theme="dark"] body[data-role="DINAS"] button.btn-primary{
+  background:#059669!important;
+  border-color:#10B981!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] body[data-role="PENGAWAS"] .btn-primary,
+html[data-theme="dark"] body[data-role="PENGAWAS"] button.btn-primary{
+  background:#4F46E5!important;
+  border-color:#6366F1!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] body[data-role="SEKOLAH"] .btn-primary,
+html[data-theme="dark"] body[data-role="SEKOLAH"] button.btn-primary{
+  background:#0284C7!important;
+  border-color:#0EA5E9!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] body[data-role] .btn-danger,
+html[data-theme="dark"] .btn-danger,
+html[data-theme="dark"] button.btn-danger{
+  background:rgba(185,28,28,.22)!important;
+  border-color:rgba(239,68,68,.5)!important;
+  color:#FECACA!important;
+}
+html[data-theme="dark"] body[data-role] .btn-danger:hover:not(:disabled){
+  background:#B91C1C!important;
+  border-color:#EF4444!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] .btn-success,
+html[data-theme="dark"] button.btn-success{
+  background:#15803D!important;
+  border-color:#16A34A!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] .btn:disabled,
+html[data-theme="dark"] button:disabled{
+  opacity:.55!important;
+}
+
+/* Messages, Alerts & Badges di Mode Gelap */
+html[data-theme="dark"] body[data-role] .message,
+html[data-theme="dark"] body[data-role] .message.info,
+html[data-theme="dark"] .message,
+html[data-theme="dark"] .message.info{
+  background:rgba(56,189,248,.13)!important;
+  border:1px solid rgba(56,189,248,.36)!important;
+  color:#E0F2FE!important;
+}
+html[data-theme="dark"] body[data-role] .message.success,
+html[data-theme="dark"] .message.success{
+  background:rgba(16,185,129,.14)!important;
+  border:1px solid rgba(16,185,129,.38)!important;
+  color:#D1FAE5!important;
+}
+html[data-theme="dark"] body[data-role] .message.warning,
+html[data-theme="dark"] .message.warning{
+  background:rgba(245,158,11,.14)!important;
+  border:1px solid rgba(245,158,11,.42)!important;
+  color:#FEF3C7!important;
+}
+html[data-theme="dark"] body[data-role] .message.error,
+html[data-theme="dark"] .message.error{
+  background:rgba(239,68,68,.15)!important;
+  border:1px solid rgba(239,68,68,.42)!important;
+  color:#FEE2E2!important;
+}
+html[data-theme="dark"] .message *{
+  color:inherit!important;
+}
+html[data-theme="dark"] .badge{
+  background:#1E293B!important;
+  color:#E2E8F0!important;
+  border-color:#334155!important;
+}
+html[data-theme="dark"] .badge-info{
+  background:rgba(56,189,248,.18)!important;
+  color:#BAE6FD!important;
+  border-color:rgba(56,189,248,.38)!important;
+}
+html[data-theme="dark"] .badge-success{
+  background:rgba(16,185,129,.18)!important;
+  color:#A7F3D0!important;
+  border-color:rgba(16,185,129,.38)!important;
+}
+html[data-theme="dark"] .badge-warning{
+  background:rgba(245,158,11,.18)!important;
+  color:#FDE68A!important;
+  border-color:rgba(245,158,11,.4)!important;
+}
+html[data-theme="dark"] .badge-danger{
+  background:rgba(239,68,68,.2)!important;
+  color:#FECACA!important;
+  border-color:rgba(239,68,68,.42)!important;
+}
+
+/* Halaman Login & Pendaftaran di Mode Gelap */
+html[data-theme="dark"] .v219-auth-page,
+html[data-theme="dark"] .v219-auth-form-area,
+html[data-theme="dark"] .v219-register-page,
+html[data-theme="dark"] .v219-register-form-area{
+  background:#0B1220!important;
+}
+html[data-theme="dark"] .v219-auth-form-area:before,
+html[data-theme="dark"] .v219-register-form-area:before{
+  background:radial-gradient(circle at 50% 38%,rgba(16,185,129,.10),rgba(11,18,32,0) 64%)!important;
+}
+html[data-theme="dark"] .v219-auth-card,
+html[data-theme="dark"] .v219-register-card{
+  background:#111A2B!important;
+  border-color:#26364F!important;
+  box-shadow:0 24px 64px rgba(2,6,23,.62)!important;
+}
+html[data-theme="dark"] .v219-auth-card-head,
+html[data-theme="dark"] .v219-register-head,
+html[data-theme="dark"] header.v219-auth-card-head,
+html[data-theme="dark"] header.v219-register-head{
+  background:transparent!important;
+  border-bottom:1px solid #243247!important;
+}
+html[data-theme="dark"] .v219-auth-card-head>div:before{
+  color:#5EEAD4!important;
+}
+html[data-theme="dark"] .v219-auth-card-head h2,
+html[data-theme="dark"] .v219-register-head h2{
+  color:#F8FAFC!important;
+}
+html[data-theme="dark"] .v219-auth-card-head p,
+html[data-theme="dark"] .v219-register-head p,
+html[data-theme="dark"] .v219-auth-field label,
+html[data-theme="dark"] .v219-auth-form label{
+  color:#CBD5E1!important;
+}
+html[data-theme="dark"] .v219-auth-card-head img,
+html[data-theme="dark"] .v219-register-head img{
+  background:#172235!important;
+  border:1px solid #30415B!important;
+}
+html[data-theme="dark"] .v241-officials-head small{
+  color:#5EEAD4!important;
+}
+html[data-theme="dark"] .v241-officials-head strong{
+  color:#F8FAFC!important;
+}
+html[data-theme="dark"] .v241-officials-head>span{
+  background:rgba(16,185,129,.18)!important;
+  color:#A7F3D0!important;
+  border:1px solid rgba(16,185,129,.35)!important;
+}
+html[data-theme="dark"] .v241-officials-card>p{
+  color:#94A3B8!important;
+}
+html[data-theme="dark"] .v241-officials-note{
+  background:#172235!important;
+  border-color:#30415B!important;
+  color:#CBD5E1!important;
+}
+html[data-theme="dark"] .workflow-reg-chip{
+  background:#172235!important;
+  border:1px solid #30415B!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .workflow-reg-chip.upcoming,
+html[data-theme="dark"] .workflow-reg-chip.danger,
+html[data-theme="dark"] .workflow-reg-chip.closed{
+  background:rgba(239,68,68,.15)!important;
+  border-color:rgba(239,68,68,.4)!important;
+  color:#FECACA!important;
+}
+html[data-theme="dark"] .workflow-reg-chip.open,
+html[data-theme="dark"] .workflow-reg-chip.active{
+  background:rgba(16,185,129,.15)!important;
+  border-color:rgba(16,185,129,.4)!important;
+  color:#A7F3D0!important;
+}
+html[data-theme="dark"] .workflow-reg-chip b,
+html[data-theme="dark"] .workflow-reg-chip span{
+  color:inherit!important;
+}
+html[data-theme="dark"] .v219-auth-form .v219-auth-submit,
+html[data-theme="dark"] .v219-register-card .v219-register-submit{
+  background:#0D9488!important;
+  border-color:#14B8A6!important;
+  color:#FFFFFF!important;
+  box-shadow:0 10px 26px rgba(13,148,136,.32)!important;
+}
+html[data-theme="dark"] .v219-auth-form .v219-auth-submit:hover:not(:disabled),
+html[data-theme="dark"] .v219-register-card .v219-register-submit:hover:not(:disabled){
+  background:#0F766E!important;
+}
+html[data-theme="dark"] .v219-register-card #registerForm .v219-register-submit:disabled{
+  background:#1E293B!important;
+  border-color:#334155!important;
+  color:#94A3B8!important;
+}
+html[data-theme="dark"] .v219-register-card .v219-register-back,
+html[data-theme="dark"] .v219-auth-link{
+  background:#172235!important;
+  border-color:#30415B!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .v219-register-card .v219-register-back:hover,
+html[data-theme="dark"] .v219-auth-link:hover{
+  background:#22314A!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] .v219-role-row{
+  background:#172235!important;
+  border-color:#30415B!important;
+}
+html[data-theme="dark"] .v219-role-btn{
+  color:#CBD5E1!important;
+  background:transparent!important;
+}
+html[data-theme="dark"] .v219-role-btn.active{
+  background:#0D9488!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] .v219-auth-form .spj-seal-guard{
+  background:#172235!important;
+  border-color:#30415B!important;
+}
+html[data-theme="dark"] .v219-auth-form .spj-seal-guard:hover{
+  background:#1D2B42!important;
+  border-color:#4B6387!important;
+}
+html[data-theme="dark"] .v219-auth-form .spj-seal-guard.is-arming,
+html[data-theme="dark"] .v219-auth-form .spj-seal-guard.is-verifying{
+  background:#102A2E!important;
+  border-color:#14B8A6!important;
+}
+html[data-theme="dark"] .v219-auth-form .spj-seal-guard.checked{
+  background:#0E2A22!important;
+  border-color:#10B981!important;
+}
+html[data-theme="dark"] .spj-seal-ring-wrap{
+  background:#0F172A!important;
+  border-color:#334155!important;
+}
+html[data-theme="dark"] .spj-seal-kicker{
+  color:#94A3B8!important;
+}
+html[data-theme="dark"] .spj-seal-status{
+  color:#F1F5F9!important;
+}
+html[data-theme="dark"] .v219-auth-form .spj-seal-guard.checked .spj-seal-kicker,
+html[data-theme="dark"] .v219-auth-form .spj-seal-guard.checked .spj-seal-status{
+  color:#A7F3D0!important;
+}
+html[data-theme="dark"] .spj-seal-badge{
+  background:#0F172A!important;
+  border-color:#334155!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .v219-auth-form .spj-seal-guard.checked .spj-seal-badge{
+  background:rgba(16,185,129,.2)!important;
+  border-color:rgba(16,185,129,.45)!important;
+  color:#A7F3D0!important;
+}
+html[data-theme="dark"] .reg-lookup-status.is-info{color:#94A3B8!important}
+html[data-theme="dark"] .reg-lookup-status.is-loading{color:#5EEAD4!important}
+html[data-theme="dark"] .reg-lookup-status.is-ok{
+  background:rgba(16,185,129,.16)!important;
+  border-color:rgba(16,185,129,.4)!important;
+  color:#A7F3D0!important;
+}
+html[data-theme="dark"] .reg-lookup-status.is-error{
+  background:rgba(239,68,68,.16)!important;
+  border-color:rgba(239,68,68,.4)!important;
+  color:#FECACA!important;
+}
+
+/* Workbench Penilaian, PDF Viewer, Dialog & Loading di Mode Gelap */
+html[data-theme="dark"] .f2-pdf-frame,
+html[data-theme="dark"] .rc2-pdf-toolbar,
+html[data-theme="dark"] .rc2-pdf-searchbar,
+html[data-theme="dark"] .rc2-bku-drawer-bar,
+html[data-theme="dark"] #rc2BkuCompareDrawer,
+html[data-theme="dark"] #rc2AssessmentFullscreenOverlay{
+  background:#0E1625!important;
+  border-color:#243247!important;
+  color:#F1F5F9!important;
+}
+html[data-theme="dark"] .rc2-comp-item,
+html[data-theme="dark"] .rc2-instrument-item,
+html[data-theme="dark"] .rc2-quick-btn,
+html[data-theme="dark"] .rc2-inst-btn{
+  background:#172235!important;
+  border-color:#30415B!important;
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .rc2-comp-item.active,
+html[data-theme="dark"] .rc2-quick-btn.active{
+  background:var(--ui-accent-soft)!important;
+  border-color:var(--ui-accent)!important;
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] .simpel-dialog-card,
+html[data-theme="dark"] .submenu-motivation-card{
+  background:#111A2B!important;
+  border:1px solid #30415B!important;
+  color:#F1F5F9!important;
+  box-shadow:0 24px 60px rgba(2,6,23,.72)!important;
+}
+html[data-theme="dark"] .loading,
+html[data-theme="dark"] .loading *,
+html[data-theme="dark"] .empty-state,
+html[data-theme="dark"] .empty-state *{
+  color:#CBD5E1!important;
+}
+html[data-theme="dark"] .loading{
+  background:#111A2B!important;
+  border-color:#243247!important;
+}
+
+/* Pertahankan teks putih tajam pada semua foto hero di Mode Gelap */
+html[data-theme="dark"] .v219-auth-photo h1,
+html[data-theme="dark"] .v219-auth-photo p,
+html[data-theme="dark"] .v219-auth-photo strong,
+html[data-theme="dark"] .v219-register-photo h1,
+html[data-theme="dark"] .v219-register-photo p,
+html[data-theme="dark"] .v219-register-photo strong,
+html[data-theme="dark"] .v225-home-hero h1,
+html[data-theme="dark"] .v225-home-hero p,
+html[data-theme="dark"] .v225-home-hero strong,
+html[data-theme="dark"] .v17-ph-hero h1,
+html[data-theme="dark"] .v17-ph-hero p{
+  color:#FFFFFF!important;
+}
+html[data-theme="dark"] .v219-auth-photo small,
+html[data-theme="dark"] .v219-register-photo small{
+  color:rgba(243,221,164,.95)!important;
+}
+</style>
 
 </body>
 </html>
