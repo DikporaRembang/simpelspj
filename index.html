@@ -9296,13 +9296,20 @@ window.refreshDinasMassOcrStatus = async function(){
           (wk.diagnosis==='QUEUED'?'Dokumen masih menunggu giliran worker.':'Status worker: '+(wk.diagnosis||'WAITING')+'.'));
       workerHealthEl.style.color=stalled?'#b45309':'var(--text-secondary,inherit)';
     }
+    const excludedLabelMap={
+      SUPERSEDED:'Digantikan versi baru/duplikat',
+      UNSUPPORTED_FORMAT:'Format non-OCR',
+      SOURCE_UNAVAILABLE:'File lama/tidak ditemukan',
+      NEEDS_REVIEW:'Verifikasi manual PDF',
+      CANCELLED:'Dibatalkan'
+    };
     const exclusionEl=$('#massOcrExclusionBreakdown');
     if(exclusionEl){
       const ex=target.excluded_by_status||{},unk=target.unknown_by_status||{};
       const parts=[];
-      Object.keys(ex).sort().forEach(k=>parts.push(`${k}: ${Number(ex[k]).toLocaleString('id-ID')}`));
+      Object.keys(ex).sort().forEach(k=>parts.push(`${excludedLabelMap[k]||k}: ${Number(ex[k]).toLocaleString('id-ID')}`));
       Object.keys(unk).sort().forEach(k=>parts.push(`${k}: ${Number(unk[k]).toLocaleString('id-ID')} (status belum dipetakan)`));
-      exclusionEl.textContent=parts.length?'Di luar target OCR: '+parts.join(' · '):'Belum ada dokumen di luar target yang terklasifikasi.';
+      exclusionEl.textContent=parts.length?'Rincian dikecualikan (di luar target OCR): '+parts.join(' · '):'Belum ada dokumen dikecualikan di luar target OCR.';
     }
     const isRunning=!stopped&&!paused&&(inventoryRunning||processing>0||queued>0);
     if(liveState)liveState.textContent=stopped?'Dihentikan oleh DINAS':paused?'Dijeda oleh DINAS':(processing>0?'OCR sedang membaca dokumen':(wk.stalled?'Worker perlu diperiksa':(inventoryRunning?'Inventarisasi file sedang berjalan':(queued>0?'Antrean tersedia; menunggu worker':(inv.status==='COMPLETED'?'Antrean OCR selesai':'Menunggu pekerjaan OCR')))));
@@ -9388,8 +9395,11 @@ window.refreshDinasMassOcrStatus = async function(){
         const queued=Number(s.ocr_queued??s.queued??0),processing=Number(s.ocr_processing??s.processing??0);
         const failed=Number(s.ocr_failed??s.failed??0),attention=Number(s.ocr_attention||0),excluded=Number(s.ocr_excluded||0);
         const pct=total?Math.round(100*done/total):0;
-        return `<div style="padding:8px 0;border-bottom:1px solid var(--border,#e5e7eb)"><div style="display:flex;justify-content:space-between;gap:8px;font-size:.84rem"><div><b>${esc(s.nama_sekolah||'Nama sekolah belum ditemukan')}</b><div class="muted" style="font-size:.75rem">NPSN ${esc(s.npsn)}${s.kecamatan?' · '+esc(s.kecamatan):''}</div></div><span>${done}/${total} selesai · ${queued+processing} aktif${failed?' · '+failed+' gagal':''}${attention?' · '+attention+' perhatian':''}${excluded?' · '+excluded+' dikecualikan':''}</span></div><div style="height:5px;background:#e5e7eb;border-radius:5px;overflow:hidden;margin-top:5px"><div style="height:5px;width:${pct}%;background:#16a34a"></div></div></div>`;
-      }).join('')+'</div>'+(schools.length>limit?'<button type="button" class="btn btn-sm btn-secondary" style="margin-top:8px" onclick="window.showMoreDinasOcrSchools()">Tampilkan 25 sekolah berikutnya</button>':'')+'<div class="muted" style="font-size:.75rem;margin-top:7px">Selesai = OCR tersimpan; antrean = menunggu/sedang diproses; perhatian = verifikasi manual atau status belum dipetakan. Status ini tidak sama dengan validasi administrasi.</div>':'<div class="muted">Belum ada data progres sekolah.</div>';
+        const exDet=s.excluded_detail||{};
+        const exTipParts=Object.keys(exDet).sort().map(k=>`${excludedLabelMap[k]||k}: ${Number(exDet[k]).toLocaleString('id-ID')}`);
+        const exTip=exTipParts.length?('Rincian dikecualikan — '+exTipParts.join(' · ')):'Termasuk unggahan lama yang diganti, duplikat identik, file non-OCR, atau dialihkan ke verifikasi manual PDF.';
+        return `<div style="padding:8px 0;border-bottom:1px solid var(--border,#e5e7eb)"><div style="display:flex;justify-content:space-between;gap:8px;font-size:.84rem"><div><b>${esc(s.nama_sekolah||'Nama sekolah belum ditemukan')}</b><div class="muted" style="font-size:.75rem">NPSN ${esc(s.npsn)}${s.kecamatan?' · '+esc(s.kecamatan):''}</div></div><span>${done}/${total} selesai · ${queued+processing} aktif${failed?' · '+failed+' gagal':''}${attention?' · '+attention+' perhatian':''}${excluded?` · <span title="${esc(exTip)}" style="text-decoration:underline dotted;cursor:help">${excluded} dikecualikan</span>`:''}</span></div><div style="height:5px;background:#e5e7eb;border-radius:5px;overflow:hidden;margin-top:5px"><div style="height:5px;width:${pct}%;background:#16a34a"></div></div></div>`;
+      }).join('')+'</div>'+(schools.length>limit?'<button type="button" class="btn btn-sm btn-secondary" style="margin-top:8px" onclick="window.showMoreDinasOcrSchools()">Tampilkan 25 sekolah berikutnya</button>':'')+'<div class="muted" style="font-size:.75rem;margin-top:7px">Selesai = OCR tersimpan; aktif = menunggu/sedang dibaca; dikecualikan = versi lama yang sudah diganti, file identik/duplikat, format non-OCR, file lama terhapus, atau dialihkan ke PDF Viewer manual (tidak dihitung dalam target agar progres akurat).</div>':'<div class="muted">Belum ada data progres sekolah.</div>';
     }
   }catch(e){summary.textContent='Status belum tersedia';detail.textContent=errorText(e);}
 };
