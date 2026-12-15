@@ -855,18 +855,35 @@ body:before{background:linear-gradient(180deg,rgba(255,253,248,.86),rgba(245,242
 .v11-hero-inner{position:relative;z-index:1;min-height:300px;padding:34px;display:flex;align-items:flex-end}.v11-hero-copy{max-width:700px;color:white}.v11-kicker{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);font-size:.72rem;font-weight:850;letter-spacing:.08em;text-transform:uppercase}.v11-hero h2{font-size:clamp(1.8rem,4vw,3rem);line-height:1.02;letter-spacing:-.045em;margin:12px 0 9px;color:#fff}.v11-hero p{font-size:.95rem;line-height:1.65;color:#e8eee9;margin:0;max-width:650px}.v11-hero-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}.v11-hero-actions .btn-primary{background:#d0aa5c!important;color:#1e3429!important;border-color:#d0aa5c!important}.v11-hero-actions .btn-light{background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.3)!important;color:#fff!important}
 .v11-section-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;font-weight:850;color:#7b776d;margin:4px 2px 8px}.v11-focus-grid{display:grid;grid-template-columns:1.3fr .85fr .85fr;gap:14px}.v11-focus{padding:20px;border-radius:19px;background:var(--v11-paper);border:1px solid var(--v11-line);box-shadow:0 10px 28px rgba(38,48,42,.06);min-height:120px}.v11-focus .icon{font-size:1.4rem}.v11-focus h3{margin:11px 0 5px;font-size:1rem}.v11-focus p{margin:0;color:var(--v11-muted);font-size:.82rem;line-height:1.55}.v11-focus .v11-action{display:inline-block;margin-top:12px;color:var(--v11-green);font-size:.78rem;font-weight:850;text-decoration:none}
 .v11-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.v11-stat{padding:17px 18px;background:rgba(255,253,248,.76);border:1px solid var(--v11-line);border-radius:17px}.v11-stat .label{font-size:.7rem;color:var(--v11-muted);text-transform:uppercase;letter-spacing:.07em;font-weight:800}.v11-stat .value{font-size:1.35rem;font-weight:850;margin-top:7px;color:var(--v11-ink)}.v11-stat .sub{font-size:.73rem;color:#78827c;margin-top:4px}
-.v11-tutorial{border-radius:22px;overflow:hidden;background:#ebe7dd;border:1px solid #ddd7ca;box-shadow:var(--v11-shadow)}.v11-tutorial-head{padding:18px 20px;background:#fffdf8;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--v11-line)}.v11-tutorial-title{display:flex;gap:12px;align-items:center}.v11-tutorial-icon{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:#eee5d2;color:#8c6b2d;font-size:1.25rem}.v11-tutorial h3{margin:0;font-size:1rem}.v11-tutorial-head p{margin:3px 0 0;color:var(--v11-muted);font-size:.78rem}.v11-pdf-shell{padding:14px}.v11-pdf-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#f8f5ee;border:1px solid #ddd7ca;border-radius:13px;padding:8px}.v11-pdf-toolbar .group{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.v11-pdf-canvas{min-height:430px;padding:18px;display:flex;justify-content:center;align-items:flex-start;background:#dcd8cf;border-radius:13px;margin-top:9px;overflow-x:auto}.v11-pdf-canvas.is-full-pages{display:flex;flex-direction:column;align-items:center;gap:16px;padding:18px;max-height:none;overflow-y:visible}.v11-pdf-canvas canvas,.v11-pdf-page{max-width:100%;height:auto;background:#fff;box-shadow:0 14px 32px rgba(0,0,0,.18);border:1px solid #cfc9bd;border-radius:4px}.v11-pdf-page-badge{font-size:.72rem;font-weight:750;color:#4f5a53;background:#efeae0;padding:4px 10px;border-radius:999px;border:1px solid #d9d2c4}.v11-pdf-foot{font-size:.7rem;color:#77766f;padding:7px 3px 0}
-#v11PdfFullscreenModal{position:fixed;inset:0;z-index:10090;background:rgba(15,23,20,.92);display:flex;flex-direction:column;backdrop-filter:blur(4px)}
-#v11PdfFullscreenModal .v11-fs-head{padding:12px 18px;background:#163026;color:#fff!important;border-bottom:1px solid rgba(255,255,255,.14);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.v11-tutorial{border-radius:22px;overflow:hidden;background:#ebe7dd;border:1px solid #ddd7ca;box-shadow:var(--v11-shadow)}.v11-tutorial-head{padding:16px 20px;background:#fffdf8;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--v11-line)}.v11-tutorial-title{display:flex;gap:12px;align-items:center}.v11-tutorial-icon{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:#eee5d2;color:#8c6b2d;font-size:1.25rem}.v11-tutorial h3{margin:0;font-size:1rem}.v11-tutorial-head p{margin:3px 0 0;color:var(--v11-muted);font-size:.78rem}.v11-pdf-shell{padding:14px}.v11-pdf-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#f8f5ee;border:1px solid #ddd7ca;border-radius:13px;padding:8px 10px}.v11-pdf-toolbar .group{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.v11-pdf-page-select{height:34px;padding:0 10px;border-radius:9px;border:1px solid #cfc8ba;background:#fff;color:#1d2621;font-weight:700;font-size:.82rem;cursor:pointer;font-variant-numeric:tabular-nums}.v11-pdf-stage{position:relative;display:flex;align-items:center;justify-content:center;gap:14px;background:#dcd8cf;border-radius:13px;margin-top:10px;padding:18px 14px;min-height:520px}.v11-pdf-canvas{flex:1;min-width:0;display:flex;justify-content:center;align-items:center;overflow:auto;min-height:480px}.v11-pdf-canvas canvas,.v11-pdf-page{max-width:100%;height:auto;background:#fff;box-shadow:0 14px 32px rgba(0,0,0,.18);border:1px solid #cfc9bd;border-radius:4px;display:block}.v11-pdf-side-btn{width:46px;height:46px;border-radius:50%;border:1px solid #cfc8ba;background:#fff;color:#163026;font-size:1.55rem;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.12);flex:none;transition:background .15s ease,color .15s ease,transform .15s ease}.v11-pdf-side-btn:hover:not(:disabled){background:#163026;color:#fff;border-color:#163026;transform:scale(1.04)}.v11-pdf-side-btn:disabled{opacity:.32;cursor:not-allowed;box-shadow:none}.v11-pdf-bottom-nav{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;background:#f8f5ee;border:1px solid #ddd7ca;border-radius:13px}.v11-pdf-bottom-info{font-size:.84rem;font-weight:750;color:#2c3a32;font-variant-numeric:tabular-nums}.v11-pdf-page-badge{font-size:.72rem;font-weight:750;color:#4f5a53;background:#efeae0;padding:4px 10px;border-radius:999px;border:1px solid #d9d2c4}.v11-pdf-foot{font-size:.7rem;color:#77766f;padding:7px 3px 0}
+#v11PdfFullscreenModal{position:fixed;inset:0;z-index:10090;background:rgba(12,20,17,.95);display:flex;flex-direction:column;backdrop-filter:blur(4px)}
+#v11PdfFullscreenModal .v11-fs-head{padding:11px 18px;background:#163026;color:#fff!important;border-bottom:1px solid rgba(255,255,255,.14);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;flex:none}
 #v11PdfFullscreenModal .v11-fs-head strong{color:#ffffff!important}
 #v11PdfFullscreenModal .v11-fs-head small{color:#d8ebe0!important}
-#v11PdfFullscreenModal .v11-fs-body{flex:1;overflow:auto;padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:18px}
-#v11PdfFullscreenModal .v11-fs-body canvas{max-width:min(100%,980px);height:auto;background:#fff;box-shadow:0 20px 48px rgba(0,0,0,.45);border-radius:4px}
+#v11PdfFullscreenModal .v11-fs-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:16px;padding:16px 18px;overflow:hidden}
+#v11PdfFullscreenModal .v11-fs-body{flex:1;min-width:0;height:100%;overflow:auto;display:flex;justify-content:center;align-items:center;padding:6px}
+#v11PdfFullscreenModal .v11-fs-body canvas{background:#fff;box-shadow:0 20px 48px rgba(0,0,0,.5);border-radius:4px;display:block}
+#v11PdfFullscreenModal .v11-fs-side-btn{width:50px;height:50px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);color:#ffffff!important;font-size:1.75rem;line-height:1;display:grid;place-items:center;cursor:pointer;flex:none;transition:background .15s ease,transform .15s ease}
+#v11PdfFullscreenModal .v11-fs-side-btn:hover:not(:disabled){background:#1f6f54;border-color:#2b9470;transform:scale(1.05)}
+#v11PdfFullscreenModal .v11-fs-side-btn:disabled{opacity:.25;cursor:not-allowed}
+#v11PdfFullscreenModal .v11-fs-dock{flex:none;padding:10px 18px;background:#10231c;border-top:1px solid rgba(255,255,255,.14);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#v11PdfFullscreenModal .v11-fs-dock-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#v11PdfFullscreenModal .v11-fs-nav-btn{padding:8px 13px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#fff!important;font-size:.82rem;font-weight:700;cursor:pointer;white-space:nowrap}
+#v11PdfFullscreenModal .v11-fs-nav-btn:hover:not(:disabled){background:#1f6f54;border-color:#2b9470}
+#v11PdfFullscreenModal .v11-fs-nav-btn:disabled{opacity:.3;cursor:not-allowed}
+#v11PdfFullscreenModal .v11-fs-page-select{height:36px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.24);background:#1b362c;color:#fff!important;font-weight:750;font-size:.84rem;cursor:pointer;font-variant-numeric:tabular-nums}
+#v11PdfFullscreenModal .v11-fs-page-label{color:#d8ebe0!important;font-size:.84rem;font-weight:650;font-variant-numeric:tabular-nums}
+html[data-theme="dark"] .v11-tutorial{background:#111a24!important;border-color:#243344!important}
+html[data-theme="dark"] .v11-tutorial-head,html[data-theme="dark"] .v11-pdf-toolbar,html[data-theme="dark"] .v11-pdf-bottom-nav{background:#162230!important;border-color:#29394b!important}
+html[data-theme="dark"] .v11-pdf-stage{background:#0b121a!important}
+html[data-theme="dark"] .v11-pdf-page-select,html[data-theme="dark"] .v11-pdf-side-btn{background:#1c2a3a!important;color:#eef4fa!important;border-color:#32465c!important}
+html[data-theme="dark"] .v11-pdf-bottom-info{color:#d7e3ef!important}
+@media(max-width:720px){.v11-pdf-side-btn,#v11PdfFullscreenModal .v11-fs-side-btn{display:none!important}.v11-pdf-stage{padding:10px 8px;min-height:400px}}
 .v11-guide-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px}
 .v11-guide-card{border:1px solid var(--v11-line);border-radius:14px;padding:14px;background:#fffdf8}
 .v11-guide-card h4{margin:0 0 6px;font-size:.92rem;color:var(--v11-green)}
 .v11-guide-card ol,.v11-guide-card ul{margin:6px 0 0;padding-left:18px;font-size:.82rem;line-height:1.55;color:#3c4741}
-@media print{.topbar,.sidebar,#sidebarBackdrop,#toastHost,#v11PdfFullscreenModal,.v11-pdf-toolbar,.tutorial-feed,.page-head{display:none!important}.layout{display:block!important}.content{padding:0!important;max-width:none!important}.v11-pdf-canvas{background:#fff!important;padding:0!important}.v11-pdf-canvas canvas{box-shadow:none!important;border:0!important;page-break-after:always}}
+@media print{.topbar,.sidebar,#sidebarBackdrop,#toastHost,#v11PdfFullscreenModal,.v11-pdf-toolbar,.v11-pdf-side-btn,.v11-pdf-bottom-nav,.tutorial-feed,.page-head{display:none!important}.layout{display:block!important}.content{padding:0!important;max-width:none!important}.v11-pdf-stage,.v11-pdf-canvas{background:#fff!important;padding:0!important;display:block!important}.v11-pdf-canvas canvas{box-shadow:none!important;border:0!important;page-break-after:always;margin:0 auto}}
 .v11-activity{display:grid;grid-template-columns:1.25fr .75fr;gap:15px}.v11-list{background:var(--v11-paper);border:1px solid var(--v11-line);border-radius:19px;padding:18px}.v11-list h3{margin:0 0 13px;font-size:.95rem}.v11-item{display:flex;gap:11px;padding:11px 0;border-bottom:1px solid #eee9df}.v11-item:last-child{border-bottom:0}.v11-dot{width:9px;height:9px;border-radius:50%;background:var(--v11-green2);margin-top:6px;flex:none}.v11-item strong{display:block;font-size:.8rem}.v11-item span{display:block;color:var(--v11-muted);font-size:.72rem;margin-top:3px}.v11-tip{background:#234d3d;color:#f4f1e7;border-radius:19px;padding:20px;min-height:100%}.v11-tip h3{color:#fff;margin-top:0}.v11-tip p{color:#dce8df;font-size:.8rem;line-height:1.65}.v11-tip .tip-rule{padding:10px 0;border-top:1px solid rgba(255,255,255,.13);font-size:.77rem}
 @media(max-width:980px){.v11-focus-grid,.v11-activity{grid-template-columns:1fr}.v11-stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:650px){.v11-hero-inner{padding:23px}.v11-hero{min-height:390px}.v11-hero-inner{min-height:390px}.v11-stats{grid-template-columns:1fr 1fr}.v11-pdf-canvas{min-height:360px;padding:9px}.v11-hero h2{font-size:1.9rem}}
@@ -4262,6 +4279,12 @@ function clearViewScopedTimers_(nextView){
   }catch(_){}
   if(target !== 'tutorialV5'){
     try{ document.getElementById('v11PdfFullscreenModal')?.remove(); }catch(_){}
+    try{
+      if(window._v11TutorialKeyHandler_){
+        document.removeEventListener('keydown', window._v11TutorialKeyHandler_);
+        window._v11TutorialKeyHandler_ = null;
+      }
+    }catch(_){}
   }
 }
 window.clearViewScopedTimers_ = clearViewScopedTimers_;
@@ -4716,9 +4739,9 @@ async function initV11TutorialFeed(){
   window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   const wrap=$('#v11PdfCanvasWrap'), info=$('#v11PdfPageInfo'), zi=$('#v11PdfZoomInfo');
   if(!wrap)return;
-  wrap.innerHTML=loading('Memuat seluruh halaman Buku Panduan SIMPEL SPJ...');
+  wrap.innerHTML=loading('Memuat Buku Panduan SIMPEL SPJ...');
   const { pdf, activeUrl } = await loadPdfDocumentWithFallback_([localUrl, fallbackUrl]);
-  window._v11TutorialPdfState = { pdf, activeUrl, pageNo:1, zoom:1, mode:'all', renderSeq:0 };
+  window._v11TutorialPdfState = { pdf, activeUrl, pageNo:1, zoom:1, mode:'single', renderSeq:0, fsRenderSeq:0 };
 
   const dlBtn = $('#v11PdfDownloadBtn');
   if(dlBtn){
@@ -4726,56 +4749,90 @@ async function initV11TutorialFeed(){
     dlBtn.setAttribute('download', 'Buku_Panduan_Tutorial_SIMPEL_SPJ.pdf');
   }
 
-  async function renderAllPagesInto(container, targetWidth, zoomScale, seq){
-    container.innerHTML='';
-    for(let p=1; p<=pdf.numPages; p++){
-      if(window._v11TutorialPdfState?.renderSeq !== seq) return;
-      const page = await pdf.getPage(p);
-      const base = page.getViewport({scale:1});
-      const fit = Math.min(Math.max(300, targetWidth)/base.width, 1.55);
-      const vp = page.getViewport({scale:fit*zoomScale});
-      const badgeEl = document.createElement('div');
-      badgeEl.className = 'v11-pdf-page-badge';
-      badgeEl.textContent = `Halaman ${p} dari ${pdf.numPages}`;
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.ceil(vp.width);
-      canvas.height = Math.ceil(vp.height);
-      canvas.className = 'v11-pdf-page';
-      container.appendChild(badgeEl);
-      container.appendChild(canvas);
-      await page.render({canvasContext:canvas.getContext('2d'), viewport:vp}).promise;
-    }
+  const pageOptionsHtml = Array.from({length: pdf.numPages}, (_, idx) => `<option value="${idx+1}">Halaman ${idx+1}</option>`).join('');
+  const inlineSelect = $('#v11PdfPageSelect');
+  if(inlineSelect){
+    inlineSelect.innerHTML = pageOptionsHtml;
+    inlineSelect.value = '1';
+  }
+  const totalLabel = $('#v11PdfTotalPages');
+  if(totalLabel) totalLabel.textContent = `dari ${pdf.numPages}`;
+
+  function syncInlineControls_(){
+    const st = window._v11TutorialPdfState;
+    if(!st) return;
+    const isFirst = st.pageNo <= 1;
+    const isLast = st.pageNo >= pdf.numPages;
+    if(info) info.textContent = `Halaman ${st.pageNo} dari ${pdf.numPages}`;
+    if(zi) zi.textContent = `${Math.round(st.zoom*100)}%`;
+    if($('#v11PdfZoomReset')) $('#v11PdfZoomReset').textContent = `${Math.round(st.zoom*100)}%`;
+    if($('#v11PdfBottomInfo')) $('#v11PdfBottomInfo').textContent = `Halaman ${st.pageNo} dari ${pdf.numPages}`;
+    if($('#v11PdfPageSelect')) $('#v11PdfPageSelect').value = String(st.pageNo);
+    ['#v11PdfFirst','#v11PdfPrev','#v11PdfSidePrev','#v11PdfBottomPrev'].forEach(sel=>{ const b=$(sel); if(b) b.disabled = isFirst; });
+    ['#v11PdfNext','#v11PdfLast','#v11PdfSideNext','#v11PdfBottomNext'].forEach(sel=>{ const b=$(sel); if(b) b.disabled = isLast; });
+  }
+
+  async function renderSinglePageInto_(container, pageNo, zoomScale, fitHeightLimit, maxWidthLimit){
+    const page = await pdf.getPage(pageNo);
+    const base = page.getViewport({scale:1});
+    const fitW = Math.max(280, maxWidthLimit) / base.width;
+    const fitH = fitHeightLimit > 0 ? (fitHeightLimit / base.height) : fitW;
+    const baseFit = Math.min(fitW, fitH, 1.65);
+    const displayScale = Math.max(0.45, baseFit * zoomScale);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const vp = page.getViewport({scale: displayScale * dpr});
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(vp.width);
+    canvas.height = Math.ceil(vp.height);
+    canvas.style.width = `${Math.ceil(base.width * displayScale)}px`;
+    canvas.style.height = `${Math.ceil(base.height * displayScale)}px`;
+    canvas.className = 'v11-pdf-page';
+    await page.render({canvasContext:canvas.getContext('2d'), viewport:vp}).promise;
+    return canvas;
   }
 
   async function render(){
     const st = window._v11TutorialPdfState;
     if(!st || !wrap) return;
+    st.pageNo = Math.min(Math.max(1, Number(st.pageNo)||1), pdf.numPages);
     const seq = ++st.renderSeq;
-    const maxWidth = Math.max(320, Math.min((wrap.clientWidth || 960) - 36, 980));
-    if(zi) zi.textContent = `${Math.round(st.zoom*100)}%`;
-    const modeBtn = $('#v11PdfModeToggle');
-    if(modeBtn) modeBtn.textContent = st.mode === 'all' ? 'Lihat Per Halaman' : 'Tampilkan Semua Halaman';
-    if(st.mode === 'all'){
-      wrap.classList.add('is-full-pages');
-      if(info) info.textContent = `Menampilkan semua ${pdf.numPages} halaman`;
-      if($('#v11PdfPrev')) $('#v11PdfPrev').disabled = true;
-      if($('#v11PdfNext')) $('#v11PdfNext').disabled = true;
-      wrap.innerHTML = loading(`Menampilkan seluruh ${pdf.numPages} halaman panduan...`);
-      await renderAllPagesInto(wrap, maxWidth, st.zoom, seq);
-    }else{
-      wrap.classList.remove('is-full-pages');
-      wrap.innerHTML = loading(`Memuat halaman ${st.pageNo} dari ${pdf.numPages}...`);
-      const page = await pdf.getPage(st.pageNo), base = page.getViewport({scale:1});
-      const fit = Math.min(maxWidth/base.width, 1.55), vp = page.getViewport({scale:fit*st.zoom});
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.ceil(vp.width); canvas.height = Math.ceil(vp.height); canvas.className = 'v11-pdf-page';
-      if(window._v11TutorialPdfState?.renderSeq !== seq) return;
-      wrap.innerHTML = ''; wrap.appendChild(canvas);
-      await page.render({canvasContext:canvas.getContext('2d'), viewport:vp}).promise;
-      if(info) info.textContent = `Halaman ${st.pageNo} dari ${pdf.numPages}`;
-      if($('#v11PdfPrev')) $('#v11PdfPrev').disabled = st.pageNo <= 1;
-      if($('#v11PdfNext')) $('#v11PdfNext').disabled = st.pageNo >= pdf.numPages;
+    syncInlineControls_();
+    const maxWidth = Math.max(300, Math.min((wrap.clientWidth || 920) - 24, 960));
+    const maxHeight = Math.max(460, Math.min(window.innerHeight * 0.78, 860));
+    const canvas = await renderSinglePageInto_(wrap, st.pageNo, st.zoom, maxHeight, maxWidth);
+    if(window._v11TutorialPdfState?.renderSeq !== seq) return;
+    wrap.innerHTML = '';
+    wrap.appendChild(canvas);
+    syncInlineControls_();
+  }
+
+  async function printAllPagesCleanly_(){
+    const st = window._v11TutorialPdfState;
+    if(!st || !wrap) return;
+    const prevHtml = wrap.innerHTML;
+    try{
+      wrap.innerHTML = loading(`Menyiapkan ${pdf.numPages} halaman untuk dicetak...`);
+      const frag = document.createDocumentFragment();
+      for(let p=1; p<=pdf.numPages; p++){
+        const canvas = await renderSinglePageInto_(wrap, p, 1, 0, 780);
+        frag.appendChild(canvas);
+      }
+      wrap.innerHTML = '';
+      wrap.appendChild(frag);
+      window.print();
+    }finally{
+      wrap.innerHTML = prevHtml;
+      await render();
     }
+  }
+
+  function goInlinePage_(nextPage){
+    const st = window._v11TutorialPdfState;
+    if(!st) return;
+    const clamped = Math.min(Math.max(1, Number(nextPage)||1), pdf.numPages);
+    if(clamped === st.pageNo) return;
+    st.pageNo = clamped;
+    render();
   }
 
   window.openV11TutorialPdfFullscreen_ = async function(){
@@ -4786,67 +4843,169 @@ async function initV11TutorialFeed(){
     modal.id = 'v11PdfFullscreenModal';
     modal.setAttribute('role','dialog');
     modal.setAttribute('aria-modal','true');
-    modal.setAttribute('aria-label','Tampilan Penuh Buku Panduan SIMPEL SPJ');
+    modal.setAttribute('aria-label','Tampilan Penuh Satu Halaman Buku Panduan SIMPEL SPJ');
     modal.innerHTML = `
       <div class="v11-fs-head">
         <div>
-          <strong style="display:block;font-size:1rem">Buku Panduan Lengkap Aplikasi SIMPEL SPJ (${pdf.numPages} Halaman)</strong>
-          <small style="color:#cfe0d6">Gulir ke bawah untuk membaca setiap halaman secara penuh atau tekan Esc untuk menutup.</small>
+          <strong style="display:block;font-size:1rem">Buku Panduan Lengkap Aplikasi SIMPEL SPJ</strong>
+          <small id="v11PdfFsSubtitle">Tampilan satu halaman penuh · Gunakan tombol navigasi atau panah ← / → · Esc untuk menutup</small>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button type="button" class="v11-fs-nav-btn" id="v11PdfFsZoomOut" title="Perkecil (-)">−</button>
+          <button type="button" class="v11-fs-nav-btn" id="v11PdfFsZoomReset" title="Pas layar (0)">100%</button>
+          <button type="button" class="v11-fs-nav-btn" id="v11PdfFsZoomIn" title="Perbesar (+)">+</button>
           <a href="${esc(activeUrl)}" download="Buku_Panduan_Tutorial_SIMPEL_SPJ.pdf" class="btn btn-primary btn-sm">⬇ Unduh PDF</a>
           <button type="button" class="btn btn-light btn-sm" id="v11PdfFullscreenPrintBtn">🖨 Cetak</button>
           <button type="button" class="btn btn-light btn-sm" id="v11PdfFullscreenCloseBtn">✕ Tutup</button>
         </div>
       </div>
-      <div class="v11-fs-body" id="v11PdfFullscreenBody">${loading('Menyiapkan tampilan layar penuh...')}</div>`;
+      <div class="v11-fs-stage">
+        <button type="button" class="v11-fs-side-btn" id="v11PdfFsSidePrev" aria-label="Halaman sebelumnya" title="Halaman sebelumnya (←)">‹</button>
+        <div class="v11-fs-body" id="v11PdfFullscreenBody">${loading('Menyiapkan tampilan satu halaman penuh...')}</div>
+        <button type="button" class="v11-fs-side-btn" id="v11PdfFsSideNext" aria-label="Halaman berikutnya" title="Halaman berikutnya (→)">›</button>
+      </div>
+      <div class="v11-fs-dock">
+        <div class="v11-fs-dock-group">
+          <button type="button" class="v11-fs-nav-btn" id="v11PdfFsFirst" title="Halaman pertama (Home)">⇤ Awal</button>
+          <button type="button" class="v11-fs-nav-btn" id="v11PdfFsPrev" title="Halaman sebelumnya (←)">‹ Sebelumnya</button>
+        </div>
+        <div class="v11-fs-dock-group">
+          <select id="v11PdfFsPageSelect" class="v11-fs-page-select" aria-label="Pilih halaman panduan">${pageOptionsHtml}</select>
+          <span class="v11-fs-page-label" id="v11PdfFsPageTotal">dari ${pdf.numPages}</span>
+        </div>
+        <div class="v11-fs-dock-group">
+          <button type="button" class="v11-fs-nav-btn" id="v11PdfFsNext" title="Halaman berikutnya (→)">Berikutnya ›</button>
+          <button type="button" class="v11-fs-nav-btn" id="v11PdfFsLast" title="Halaman terakhir (End)">Akhir ⇥</button>
+        </div>
+      </div>`;
     document.body.appendChild(modal);
-    const closeModal = () => {
-      document.removeEventListener('keydown', onEsc);
-      modal.remove();
+
+    const fsBody = modal.querySelector('#v11PdfFullscreenBody');
+    const fsSelect = modal.querySelector('#v11PdfFsPageSelect');
+    const fsZoomReset = modal.querySelector('#v11PdfFsZoomReset');
+    let fsZoom = 1;
+
+    function syncFsControls_(){
+      const isFirst = st.pageNo <= 1;
+      const isLast = st.pageNo >= pdf.numPages;
+      if(fsSelect) fsSelect.value = String(st.pageNo);
+      if(fsZoomReset) fsZoomReset.textContent = `${Math.round(fsZoom*100)}%`;
+      const sub = modal.querySelector('#v11PdfFsSubtitle');
+      if(sub) sub.textContent = `Halaman ${st.pageNo} dari ${pdf.numPages} · Gunakan tombol navigasi atau panah ← / → · Esc untuk menutup`;
+      ['#v11PdfFsFirst','#v11PdfFsPrev','#v11PdfFsSidePrev'].forEach(sel=>{ const b=modal.querySelector(sel); if(b) b.disabled = isFirst; });
+      ['#v11PdfFsNext','#v11PdfFsLast','#v11PdfFsSideNext'].forEach(sel=>{ const b=modal.querySelector(sel); if(b) b.disabled = isLast; });
+    }
+
+    async function renderFsPage_(){
+      if(!document.body.contains(modal) || !fsBody) return;
+      st.pageNo = Math.min(Math.max(1, Number(st.pageNo)||1), pdf.numPages);
+      const seq = ++st.fsRenderSeq;
+      syncFsControls_();
+      const stageW = Math.max(300, (fsBody.clientWidth || (window.innerWidth - 160)) - 16);
+      const stageH = Math.max(360, (fsBody.clientHeight || (window.innerHeight - 170)) - 16);
+      const canvas = await renderSinglePageInto_(fsBody, st.pageNo, fsZoom, stageH, stageW);
+      if(!document.body.contains(modal) || st.fsRenderSeq !== seq) return;
+      fsBody.innerHTML = '';
+      fsBody.appendChild(canvas);
+      fsBody.scrollTop = 0;
+      syncFsControls_();
+    }
+
+    const goFsPage_ = (nextPage) => {
+      const clamped = Math.min(Math.max(1, Number(nextPage)||1), pdf.numPages);
+      if(clamped === st.pageNo) return;
+      st.pageNo = clamped;
+      renderFsPage_();
     };
-    const onEsc = (e) => { if(e.key === 'Escape') closeModal(); };
-    document.addEventListener('keydown', onEsc);
+
+    const closeModal = () => {
+      modal.remove();
+      render();
+    };
+
     modal.querySelector('#v11PdfFullscreenCloseBtn')?.addEventListener('click', closeModal);
     modal.querySelector('#v11PdfFullscreenPrintBtn')?.addEventListener('click', async () => {
-      const st = window._v11TutorialPdfState;
-      if(st && st.mode !== 'all'){ st.mode = 'all'; await render(); }
-      window.print();
+      closeModal();
+      await printAllPagesCleanly_();
     });
-    const fsBody = modal.querySelector('#v11PdfFullscreenBody');
-    if(fsBody){
-      const fsWidth = Math.max(340, Math.min(window.innerWidth - 64, 960));
-      fsBody.innerHTML = '';
-      for(let p=1; p<=pdf.numPages; p++){
-        if(!document.body.contains(modal)) return;
-        const page = await pdf.getPage(p);
-        const base = page.getViewport({scale:1});
-        const fit = Math.min(fsWidth/base.width, 1.65);
-        const vp = page.getViewport({scale:fit});
-        const badgeEl = document.createElement('div');
-        badgeEl.className = 'v11-pdf-page-badge';
-        badgeEl.textContent = `Halaman ${p} dari ${pdf.numPages}`;
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.ceil(vp.width);
-        canvas.height = Math.ceil(vp.height);
-        fsBody.appendChild(badgeEl);
-        fsBody.appendChild(canvas);
-        await page.render({canvasContext:canvas.getContext('2d'), viewport:vp}).promise;
-      }
-    }
+    modal.querySelector('#v11PdfFsFirst')?.addEventListener('click', () => goFsPage_(1));
+    modal.querySelector('#v11PdfFsPrev')?.addEventListener('click', () => goFsPage_(st.pageNo - 1));
+    modal.querySelector('#v11PdfFsSidePrev')?.addEventListener('click', () => goFsPage_(st.pageNo - 1));
+    modal.querySelector('#v11PdfFsNext')?.addEventListener('click', () => goFsPage_(st.pageNo + 1));
+    modal.querySelector('#v11PdfFsSideNext')?.addEventListener('click', () => goFsPage_(st.pageNo + 1));
+    modal.querySelector('#v11PdfFsLast')?.addEventListener('click', () => goFsPage_(pdf.numPages));
+    fsSelect?.addEventListener('change', (e) => goFsPage_(Number(e.target.value) || 1));
+    modal.querySelector('#v11PdfFsZoomOut')?.addEventListener('click', () => { fsZoom = Math.max(0.7, Math.round((fsZoom - 0.15)*100)/100); renderFsPage_(); });
+    modal.querySelector('#v11PdfFsZoomReset')?.addEventListener('click', () => { fsZoom = 1; renderFsPage_(); });
+    modal.querySelector('#v11PdfFsZoomIn')?.addEventListener('click', () => { fsZoom = Math.min(1.8, Math.round((fsZoom + 0.15)*100)/100); renderFsPage_(); });
+    modal._goFsPage_ = goFsPage_;
+    modal._closeFs_ = closeModal;
+    modal._adjustFsZoom_ = (delta) => {
+      fsZoom = delta === 0 ? 1 : Math.min(1.8, Math.max(0.7, Math.round((fsZoom + delta)*100)/100));
+      renderFsPage_();
+    };
+    await renderFsPage_();
   };
 
-  if($('#v11PdfPrev')) $('#v11PdfPrev').onclick=()=>{ const st=window._v11TutorialPdfState; if(st && st.mode!=='all' && st.pageNo>1){ st.pageNo--; render(); } };
-  if($('#v11PdfNext')) $('#v11PdfNext').onclick=()=>{ const st=window._v11TutorialPdfState; if(st && st.mode!=='all' && st.pageNo<pdf.numPages){ st.pageNo++; render(); } };
-  if($('#v11PdfZoomOut')) $('#v11PdfZoomOut').onclick=()=>{ const st=window._v11TutorialPdfState; if(st){ st.zoom=Math.max(.75,st.zoom-.1); render(); } };
-  if($('#v11PdfZoomIn')) $('#v11PdfZoomIn').onclick=()=>{ const st=window._v11TutorialPdfState; if(st){ st.zoom=Math.min(1.8,st.zoom+.1); render(); } };
-  if($('#v11PdfModeToggle')) $('#v11PdfModeToggle').onclick=()=>{ const st=window._v11TutorialPdfState; if(st){ st.mode = st.mode==='all' ? 'single' : 'all'; render(); } };
-  if($('#v11PdfFullscreenBtn')) $('#v11PdfFullscreenBtn').onclick=()=>{ window.openV11TutorialPdfFullscreen_?.(); };
-  if($('#v11PdfPrintBtn')) $('#v11PdfPrintBtn').onclick=async()=>{
-    const st=window._v11TutorialPdfState;
-    if(st && st.mode!=='all'){ st.mode='all'; await render(); }
-    window.print();
+  if(window._v11TutorialKeyHandler_){
+    document.removeEventListener('keydown', window._v11TutorialKeyHandler_);
+  }
+  window._v11TutorialKeyHandler_ = function(e){
+    const modal = document.getElementById('v11PdfFullscreenModal');
+    const inTutorial = !!document.getElementById('v11PdfCanvasWrap');
+    if(!modal && !inTutorial) return;
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+    const isField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    if(e.key === 'Escape' && modal){
+      e.preventDefault();
+      modal._closeFs_?.();
+      return;
+    }
+    if(isField) return;
+    const st = window._v11TutorialPdfState;
+    if(!st) return;
+    if(e.key === 'ArrowLeft' || e.key === 'PageUp'){
+      e.preventDefault();
+      modal ? modal._goFsPage_?.(st.pageNo - 1) : goInlinePage_(st.pageNo - 1);
+    }else if(e.key === 'ArrowRight' || e.key === 'PageDown'){
+      e.preventDefault();
+      modal ? modal._goFsPage_?.(st.pageNo + 1) : goInlinePage_(st.pageNo + 1);
+    }else if(e.key === 'Home'){
+      e.preventDefault();
+      modal ? modal._goFsPage_?.(1) : goInlinePage_(1);
+    }else if(e.key === 'End'){
+      e.preventDefault();
+      modal ? modal._goFsPage_?.(pdf.numPages) : goInlinePage_(pdf.numPages);
+    }else if(e.key === '+' || e.key === '='){
+      e.preventDefault();
+      if(modal){ modal._adjustFsZoom_?.(0.15); }
+      else{ st.zoom = Math.min(1.8, Math.round((st.zoom + 0.15)*100)/100); render(); }
+    }else if(e.key === '-' || e.key === '_'){
+      e.preventDefault();
+      if(modal){ modal._adjustFsZoom_?.(-0.15); }
+      else{ st.zoom = Math.max(0.7, Math.round((st.zoom - 0.15)*100)/100); render(); }
+    }else if(e.key === '0'){
+      e.preventDefault();
+      if(modal){ modal._adjustFsZoom_?.(0); }
+      else{ st.zoom = 1; render(); }
+    }
   };
+  document.addEventListener('keydown', window._v11TutorialKeyHandler_);
+
+  if($('#v11PdfFirst')) $('#v11PdfFirst').onclick=()=>goInlinePage_(1);
+  if($('#v11PdfPrev')) $('#v11PdfPrev').onclick=()=>goInlinePage_((window._v11TutorialPdfState?.pageNo||1)-1);
+  if($('#v11PdfSidePrev')) $('#v11PdfSidePrev').onclick=()=>goInlinePage_((window._v11TutorialPdfState?.pageNo||1)-1);
+  if($('#v11PdfBottomPrev')) $('#v11PdfBottomPrev').onclick=()=>goInlinePage_((window._v11TutorialPdfState?.pageNo||1)-1);
+  if($('#v11PdfNext')) $('#v11PdfNext').onclick=()=>goInlinePage_((window._v11TutorialPdfState?.pageNo||1)+1);
+  if($('#v11PdfSideNext')) $('#v11PdfSideNext').onclick=()=>goInlinePage_((window._v11TutorialPdfState?.pageNo||1)+1);
+  if($('#v11PdfBottomNext')) $('#v11PdfBottomNext').onclick=()=>goInlinePage_((window._v11TutorialPdfState?.pageNo||1)+1);
+  if($('#v11PdfLast')) $('#v11PdfLast').onclick=()=>goInlinePage_(pdf.numPages);
+  if($('#v11PdfPageSelect')) $('#v11PdfPageSelect').onchange=(e)=>goInlinePage_(Number(e.target.value)||1);
+  if($('#v11PdfZoomOut')) $('#v11PdfZoomOut').onclick=()=>{ const st=window._v11TutorialPdfState; if(st){ st.zoom=Math.max(.7,Math.round((st.zoom-.15)*100)/100); render(); } };
+  if($('#v11PdfZoomReset')) $('#v11PdfZoomReset').onclick=()=>{ const st=window._v11TutorialPdfState; if(st){ st.zoom=1; render(); } };
+  if($('#v11PdfZoomIn')) $('#v11PdfZoomIn').onclick=()=>{ const st=window._v11TutorialPdfState; if(st){ st.zoom=Math.min(1.8,Math.round((st.zoom+.15)*100)/100); render(); } };
+  if($('#v11PdfFullscreenBtn')) $('#v11PdfFullscreenBtn').onclick=()=>{ window.openV11TutorialPdfFullscreen_?.(); };
+  if($('#v11PdfPrintBtn')) $('#v11PdfPrintBtn').onclick=()=>{ printAllPagesCleanly_(); };
   await render();
 }
 
@@ -11278,8 +11437,8 @@ async function tutorialV5View(){
         <div class="v11-tutorial-title">
           <div class="v11-tutorial-icon">📘</div>
           <div>
-            <h3>Buku Panduan Tutorial Lengkap (Tampilan Penuh)</h3>
-            <p>Seluruh halaman buku panduan bergambar ditampilkan utuh di halaman ini. Anda juga dapat memperbesar ke layar penuh, mencetak, atau mengunduh berkas PDF.</p>
+            <h3>Buku Panduan Tutorial Lengkap (1 Halaman Penuh)</h3>
+            <p>Menampilkan satu halaman penuh secara nyaman. Gunakan tombol navigasi, pilihan halaman, atau panah keyboard (← / →) untuk berpindah halaman.</p>
           </div>
         </div>
         <div><span id="v11PdfPageInfo">Memuat panduan...</span> · <span id="v11PdfZoomInfo">100%</span></div>
@@ -11287,19 +11446,32 @@ async function tutorialV5View(){
       <div class="v11-pdf-shell">
         <div class="v11-pdf-toolbar">
           <div class="group">
-            <button id="v11PdfPrev" type="button" class="btn btn-light btn-sm">← Halaman Sebelumnya</button>
-            <button id="v11PdfNext" type="button" class="btn btn-light btn-sm">Halaman Berikutnya →</button>
-            <button id="v11PdfModeToggle" type="button" class="btn btn-light btn-sm">Lihat Per Halaman</button>
+            <button id="v11PdfFirst" type="button" class="btn btn-light btn-sm" title="Halaman pertama (Home)">⇤ Awal</button>
+            <button id="v11PdfPrev" type="button" class="btn btn-light btn-sm" title="Halaman sebelumnya (←)">‹ Sebelumnya</button>
+            <select id="v11PdfPageSelect" class="v11-pdf-page-select" aria-label="Pilih halaman panduan"><option value="1">Halaman 1</option></select>
+            <span id="v11PdfTotalPages" class="muted" style="font-size:.8rem;font-weight:700"></span>
+            <button id="v11PdfNext" type="button" class="btn btn-light btn-sm" title="Halaman berikutnya (→)">Berikutnya ›</button>
+            <button id="v11PdfLast" type="button" class="btn btn-light btn-sm" title="Halaman terakhir (End)">Akhir ⇥</button>
           </div>
           <div class="group">
-            <button id="v11PdfZoomOut" type="button" class="btn btn-light btn-sm">−</button>
-            <button id="v11PdfZoomIn" type="button" class="btn btn-light btn-sm">+</button>
+            <button id="v11PdfZoomOut" type="button" class="btn btn-light btn-sm" title="Perkecil (-)">−</button>
+            <button id="v11PdfZoomReset" type="button" class="btn btn-light btn-sm" title="Atur ulang ukuran pas layar (0)">100%</button>
+            <button id="v11PdfZoomIn" type="button" class="btn btn-light btn-sm" title="Perbesar (+)">+</button>
             <button id="v11PdfFullscreenBtn" type="button" class="btn btn-primary btn-sm">⛶ Layar Penuh</button>
-            <button id="v11PdfPrintBtn" type="button" class="btn btn-light btn-sm">🖨 Cetak Panduan</button>
+            <button id="v11PdfPrintBtn" type="button" class="btn btn-light btn-sm">🖨 Cetak</button>
             <a id="v11PdfDownloadBtn" href="/assets/aistudio/Buku_Panduan_Tutorial_SIMPEL_SPJ.pdf" download="Buku_Panduan_Tutorial_SIMPEL_SPJ.pdf" class="btn btn-light btn-sm">⬇ Unduh PDF</a>
           </div>
         </div>
-        <div id="v11PdfCanvasWrap" class="v11-pdf-canvas is-full-pages">${loading('Memuat seluruh halaman buku panduan PDF...')}</div>
+        <div class="v11-pdf-stage">
+          <button id="v11PdfSidePrev" type="button" class="v11-pdf-side-btn" aria-label="Halaman sebelumnya" title="Halaman sebelumnya (←)">‹</button>
+          <div id="v11PdfCanvasWrap" class="v11-pdf-canvas">${loading('Memuat halaman 1 buku panduan PDF...')}</div>
+          <button id="v11PdfSideNext" type="button" class="v11-pdf-side-btn" aria-label="Halaman berikutnya" title="Halaman berikutnya (→)">›</button>
+        </div>
+        <div class="v11-pdf-bottom-nav">
+          <button id="v11PdfBottomPrev" type="button" class="btn btn-light btn-sm">← Halaman Sebelumnya</button>
+          <span id="v11PdfBottomInfo" class="v11-pdf-bottom-info">Halaman 1</span>
+          <button id="v11PdfBottomNext" type="button" class="btn btn-light btn-sm">Halaman Berikutnya →</button>
+        </div>
       </div>
     </div>`;
   try{await initV11TutorialFeed();}catch(e){const w=$('#v11PdfCanvasWrap');if(w)w.innerHTML=msg('Buku panduan PDF belum dapat ditampilkan secara langsung ('+errorText(e)+'). Silakan gunakan ringkasan panduan di atas atau tombol Unduh PDF.','warning');}
