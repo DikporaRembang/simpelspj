@@ -890,23 +890,22 @@ html[data-theme="dark"] .v11-pdf-bottom-info{color:#d7e3ef!important}
 .v11-activity{display:grid;grid-template-columns:1.25fr .75fr;gap:15px}.v11-list{background:var(--v11-paper);border:1px solid var(--v11-line);border-radius:19px;padding:18px}.v11-list h3{margin:0 0 13px;font-size:.95rem}.v11-item{display:flex;gap:11px;padding:11px 0;border-bottom:1px solid #eee9df}.v11-item:last-child{border-bottom:0}.v11-dot{width:9px;height:9px;border-radius:50%;background:var(--v11-green2);margin-top:6px;flex:none}.v11-item strong{display:block;font-size:.8rem}.v11-item span{display:block;color:var(--v11-muted);font-size:.72rem;margin-top:3px}.v11-tip{background:#234d3d;color:#f4f1e7;border-radius:19px;padding:20px;min-height:100%}.v11-tip h3{color:#fff;margin-top:0}.v11-tip p{color:#dce8df;font-size:.8rem;line-height:1.65}.v11-tip .tip-rule{padding:10px 0;border-top:1px solid rgba(255,255,255,.13);font-size:.77rem}
 @media(max-width:980px){.v11-focus-grid,.v11-activity{grid-template-columns:1fr}.v11-stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:650px){.v11-hero-inner{padding:23px}.v11-hero{min-height:390px}.v11-hero-inner{min-height:390px}.v11-stats{grid-template-columns:1fr 1fr}.v11-pdf-canvas{min-height:360px;padding:9px}.v11-hero h2{font-size:1.9rem}}
-.report-tte-footer{margin-top:20px;border:1.5px solid #1e293b;border-radius:12px;padding:14px 16px;background:#f8fafc;color:#0f172a;break-inside:avoid;page-break-inside:avoid}
-.report-tte-grid{display:grid;grid-template-columns:minmax(0,1fr) 156px;gap:16px;align-items:center}
-.report-tte-kicker{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#0f5132;margin-bottom:2px}
-.report-tte-title{font-size:13.5px;font-weight:800;color:#0f172a;margin:0 0 8px}
-.report-tte-meta{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 10px;font-size:11.5px;line-height:1.45}
-.report-tte-meta b{color:#334155;font-weight:700}
-.report-tte-meta span{color:#0f172a;word-break:break-word}
+.report-tte-footer{margin-top:22px;padding-top:14px;border-top:1.5px solid #cbd5e1;color:#0f172a;break-inside:avoid;page-break-inside:avoid}
+.report-tte-minimal{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.report-tte-date-wrap{display:flex;flex-direction:column;gap:4px}
+.report-tte-date-label{font-size:11.5px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.04em}
+.report-tte-date-value{font-size:14px;font-weight:800;color:#0f172a}
 .report-tte-qr-box{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff}
-.report-tte-qr-box svg,.report-tte-qr-box img{display:block;width:116px;height:116px}
-.report-tte-code{margin-top:6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;font-weight:700;color:#0f172a;word-break:break-all}
-.report-tte-note{margin-top:8px;padding-top:7px;border-top:1px dashed #cbd5e1;font-size:10.5px;color:#334155;line-height:1.45}
-@media(max-width:680px){.report-tte-grid{grid-template-columns:1fr}.report-tte-meta{grid-template-columns:1fr}}
+.report-tte-qr-box svg,.report-tte-qr-box img{display:block;width:112px;height:112px}
+.report-tte-qr-caption{margin-top:5px;font-size:9.5px;font-weight:600;color:#475569;max-width:124px;line-height:1.3}
+.report-tte-qr-pending{min-width:160px;max-width:240px;padding:10px 12px;font-size:11px;color:#475569;text-align:center}
+@media(max-width:680px){.report-tte-minimal{align-items:flex-start}}
 .v2615-public-verify-shell{min-height:100vh;background:#f4f1ea;padding:24px 16px;display:flex;align-items:flex-start;justify-content:center;color:#0f172a}
 html[data-theme="dark"] .v2615-public-verify-shell{background:#0b121a;color:#e5eef7}
 .v2615-public-verify-card{width:100%;max-width:780px;background:#ffffff;border:1px solid #d5cfc1;border-radius:18px;box-shadow:0 18px 45px rgba(15,23,42,.1);overflow:hidden}
 html[data-theme="dark"] .v2615-public-verify-card{background:#131d29;border-color:#263547}
 .v2615-public-verify-head{background:#163026;color:#ffffff;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.v2615-public-verify-head h1{color:#ffffff!important}
 .v2615-public-verify-body{padding:22px 24px}
 .v2615-verify-rows{margin-top:14px;border-top:1px solid #e2e8f0}
 .v2615-verify-row{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid #e2e8f0;font-size:.88rem}
@@ -2317,6 +2316,8 @@ const V10_VERSION = 'SIMPEL-SPJ-RELEASE-1.0-CANDIDATE';
 
 const FRONTEND_BUILD_ID = 'SIMPEL_SPJ_QA38_4_3_DASHBOARD_INTEGRATION';
   const API_URL = 'https://script.google.com/macros/s/AKfycbyWvJXKr1QZ1zwbeJDoULTUihycj1771SsDlGFy8jnuF4i3DsEbHXlcJU48VDAg17fqDA/exec';
+  // Opsional: isi dengan alamat situs publik SIMPEL SPJ (mis. https://dikporarembang.github.io/simpelspj/) jika ingin QR selalu mengarah ke situs frontend publik tersebut.
+  const PUBLIC_VERIFY_URL_BASE = '';
 
 
 // 1. DEKLARASIKAN ROLE_MENUS DI SINI (PALING ATAS)
@@ -3875,10 +3876,10 @@ async function openPublicTteVerifyView_(initialKode=''){
         <button type="button" class="btn btn-light btn-sm" onclick="exitPublicTteVerifyView_()">Halaman Masuk</button>
       </div>
       <div class="v2615-public-verify-body">
-        <p class="muted" style="margin-top:0">Masukkan kode validasi yang tercetak di bawah QR Code laporan (contoh: <b>TTE-SPJ-...</b>) untuk memeriksa keaslian dokumen langsung ke server SIMPEL SPJ.</p>
+        <p class="muted" style="margin-top:0">Halaman verifikasi publik ini memeriksa keabsahan dan keaslian laporan yang diterbitkan oleh aplikasi SIMPEL SPJ tanpa memerlukan login.</p>
         <form onsubmit="submitPublicTteVerifyForm_(event)" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <input id="publicTteVerifyCodeInput" value="${esc(kode)}" placeholder="Masukkan Kode TTE / Kode Pengesahan" style="flex:1;min-width:220px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-family:monospace">
-          <button type="submit" class="btn btn-primary">Periksa Keaslian</button>
+          <button type="submit" class="btn btn-primary">Periksa Keabsahan</button>
         </form>
         <div id="publicTteVerifyResult" style="margin-top:16px"></div>
       </div>
@@ -3913,7 +3914,7 @@ window.submitPublicTteVerifyForm_=async function(e){
 async function runPublicTteVerifyLookup_(kode){
   const box=$('#publicTteVerifyResult');
   if(!box)return;
-  box.innerHTML=loading('Memeriksa keaslian dokumen ke server SIMPEL SPJ...');
+  box.innerHTML=loading('Memeriksa keabsahan dan keaslian dokumen ke server SIMPEL SPJ...');
   try{
     const res=await api('verifikasiPengesahanByKode',{kode});
     if(!res||!res.valid||!res.data){
@@ -3925,8 +3926,9 @@ async function runPublicTteVerifyLookup_(kode){
     if(d.is_report_tte){
       const signerLine=(d.penandatangan_nama||'-')+(d.penandatangan_nip?` (NIP ${d.penandatangan_nip})`:'');
       const bendaharaLine=d.bendahara_nama?`${d.bendahara_nama}${d.bendahara_nip?` (NIP ${d.bendahara_nip})`:''}`:'';
-      box.innerHTML=`<div class="message ok"><b>✓ DOKUMEN ASLI & TERVERIFIKASI SIMPEL SPJ</b><p style="margin:5px 0 0">Identitas penerbit dan isi ringkas dokumen cocok dengan catatan resmi yang tersimpan pada server.</p></div>
+      box.innerHTML=`<div class="message ok"><b>✓ DOKUMEN ASLI &amp; SAH — TERVERIFIKASI SIMPEL SPJ</b><p style="margin:5px 0 0">Dokumen laporan ini asli diterbitkan melalui aplikasi resmi SIMPEL SPJ Kabupaten Rembang dan cocok dengan catatan kriptografis server.</p></div>
       <div class="v2615-verify-rows">
+        ${rowHtml('Status Keabsahan','SAH & ASLI (TERVERIFIKASI)')}
         ${rowHtml('Kode Validasi TTE',d.kode_tte||d.kode_pengesahan,true)}
         ${rowHtml('Judul Laporan',d.judul_laporan)}
         ${rowHtml('Penerbit Dokumen',d.penerbit_label||d.penerbit_role)}
@@ -3938,7 +3940,7 @@ async function runPublicTteVerifyLookup_(kode){
         ${rowHtml('Periode / Tahap',`${d.id_periode||'-'} • ${reportPhaseLabelRc2(d.phase||'FASE1')}`)}
         ${rowHtml('Cakupan Laporan',d.scope_label||d.scope||'-')}
         ${d.ringkasan_nilai?rowHtml('Ringkasan Hasil',d.ringkasan_nilai):''}
-        ${rowHtml('Tanggal Cetak Laporan',d.printed_at_wib||d.ditandatangani_at||reportDateRc2(d.printed_at))}
+        ${rowHtml('Tanggal Pembuatan Laporan',d.printed_at_wib||d.ditandatangani_at||reportDateRc2(d.printed_at))}
         ${d.digest_sha256?rowHtml('Sidik Jari Dokumen',String(d.digest_sha256).slice(0,32).toUpperCase(),true):''}
       </div>`;
       return;
@@ -11894,9 +11896,36 @@ function reportStatusTextRc2(row,phase){
   if(phase==='FASE2')return row.phase2_done?'FASE 2 SELESAI':row.ready_for_phase2?'SIAP FASE 2':'BELUM SIAP FASE 2';
   return row.final_done?'FINAL':row.phase2_done?'FASE 2 SELESAI':row.phase1_approved?'FASE 1 DISETUJUI':'PROSES';
 }
-function resolveTteVerifyUrlRc2(tte){
+function isPublicVerifyOriginRc2_(urlStr){
+  try{
+    const u=new URL(String(urlStr||''));
+    if(u.protocol!=='https:')return false;
+    const h=u.hostname.toLowerCase();
+    if(!h||h==='localhost'||h==='127.0.0.1'||h==='0.0.0.0'||h==='::1'||h.endsWith('.local'))return false;
+    if(/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h))return false;
+    if(/(?:webcontainer|aistudio|usercontent\.goog|\.run\.app|script\.google\.com|script\.googleusercontent\.com)$/i.test(h))return false;
+    return true;
+  }catch(_){
+    return false;
+  }
+}
+function resolveTteVerifyUrlRc2(tte,locationHref){
   const code=String(tte?.kode_tte||tte?.kode_pengesahan||'').trim();
   if(!code)return '';
+  const configured=(typeof PUBLIC_VERIFY_URL_BASE==='string'&&PUBLIC_VERIFY_URL_BASE)?PUBLIC_VERIFY_URL_BASE.trim():'';
+  if(/^https?:\/\//i.test(configured)){
+    const sep=configured.includes('?')?'&':'?';
+    return `${configured.replace(/[?&]+$/,'')}${sep}verify=${encodeURIComponent(code)}`;
+  }
+  const curHref=String(locationHref||(typeof window!=='undefined'&&window.location?window.location.href:'')||'');
+  if(isPublicVerifyOriginRc2_(curHref)){
+    try{
+      const base=new URL(curHref);
+      base.search='';
+      base.hash='';
+      return `${base.toString()}?verify=${encodeURIComponent(code)}`;
+    }catch(_){}
+  }
   const raw=String(tte?.verification_url||'').trim();
   if(/^https?:\/\//i.test(raw))return raw;
   return `${API_URL}?verify=${encodeURIComponent(code)}`;
@@ -11906,45 +11935,30 @@ function renderReportTteFooterHtmlRc2(tte,meta){
   const printedAt=tte?.printed_at_wib||reportDateRc2(tte?.printed_at||m.generated_at||new Date());
   if(!tte||!tte.kode_tte){
     const note=m.official_available===false
-      ?'TTE QR Validasi Mandiri otomatis terbit setelah hasil resmi disetujui atau disahkan.'
-      :'TTE QR Validasi Mandiri belum diterbitkan oleh server. Muat ulang laporan atau perbarui layanan backend untuk mengaktifkan pengesahan QR.';
+      ?'QR TTE terbit otomatis setelah hasil resmi disahkan.'
+      :'QR TTE belum tersedia.';
     return `<div class="report-tte-footer" data-tte-status="pending">
-      <div class="report-tte-kicker">VALIDASI MANDIRI • TANGGAL CETAK &amp; TTE LAPORAN</div>
-      <h3 class="report-tte-title">Informasi Pengesahan &amp; Tanggal Cetak</h3>
-      <div class="report-tte-meta">
-        <b>Tanggal Cetak Laporan</b><span>${esc(printedAt)}</span>
-        <b>Penerbit Laporan</b><span>${esc(m.role_label||reportRoleRc2())}</span>
-        <b>Status TTE QR</b><span>${esc(note)}</span>
+      <div class="report-tte-minimal">
+        <div class="report-tte-date-wrap">
+          <div class="report-tte-date-label">Tanggal Pembuatan Laporan</div>
+          <div class="report-tte-date-value">${esc(printedAt)}</div>
+        </div>
+        <div class="report-tte-qr-box report-tte-qr-pending"><span>${esc(note)}</span></div>
       </div>
     </div>`;
   }
   const verifyUrl=resolveTteVerifyUrlRc2(tte);
   let qrSvg='';
-  try{qrSvg=window.SimpelQrCode_?window.SimpelQrCode_.toSvgHtml(verifyUrl,116):'';}catch(_){qrSvg='';}
-  const signerText=`${tte.penandatangan_nama||'-'}${tte.penandatangan_nip?` (NIP ${tte.penandatangan_nip})`:''}`;
-  const bendaharaText=tte.bendahara_nama?`${tte.bendahara_nama}${tte.bendahara_nip?` (NIP ${tte.bendahara_nip})`:''}`:'';
-  const digestShort=tte.digest_sha256?String(tte.digest_sha256).slice(0,24).toUpperCase():'-';
+  try{qrSvg=window.SimpelQrCode_?window.SimpelQrCode_.toSvgHtml(verifyUrl,112):'';}catch(_){qrSvg='';}
   return `<div class="report-tte-footer" data-tte-code="${esc(tte.kode_tte)}" data-tte-role="${esc(tte.penerbit_role||'')}">
-    <div class="report-tte-grid">
-      <div>
-        <div class="report-tte-kicker">TANDA TANGAN ELEKTRONIK (TTE) • VALIDASI MANDIRI SIMPEL SPJ</div>
-        <h3 class="report-tte-title">Dokumen Asli &amp; Dapat Dipertanggungjawabkan Secara Mandiri</h3>
-        <div class="report-tte-meta">
-          <b>Tanggal Cetak Laporan</b><span>${esc(printedAt)}</span>
-          <b>Penerbit Dokumen</b><span>${esc(tte.penerbit_label||tte.penerbit_role||'-')}</span>
-          <b>Instansi / Satuan</b><span>${esc(tte.instansi||'-')}</span>
-          <b>${esc(tte.penandatangan_jabatan||'Penandatangan')}</b><span>${esc(signerText)}</span>
-          ${bendaharaText?`<b>Bendahara BOS</b><span>${esc(bendaharaText)}</span>`:''}
-          ${tte.npsn?`<b>NPSN / Sekolah</b><span>${esc(tte.npsn)} — ${esc(tte.nama_sekolah||'-')}</span>`:''}
-          <b>Kode Validasi TTE</b><span style="font-family:monospace;font-weight:700">${esc(tte.kode_tte)}</span>
-          <b>Sidik Jari Dokumen</b><span style="font-family:monospace">${esc(digestShort)}</span>
-        </div>
-        <div class="report-tte-note">Pindai QR Code di samping menggunakan kamera ponsel untuk memeriksa keaslian dokumen dan identitas penandatangan langsung pada server resmi SIMPEL SPJ.</div>
+    <div class="report-tte-minimal">
+      <div class="report-tte-date-wrap">
+        <div class="report-tte-date-label">Tanggal Pembuatan Laporan</div>
+        <div class="report-tte-date-value">${esc(printedAt)}</div>
       </div>
-      <div class="report-tte-qr-box">
+      <div class="report-tte-qr-box" title="Pindai QR untuk cek keabsahan dokumen">
         ${qrSvg||'<div class="muted">QR tidak tersedia</div>'}
-        <div class="report-tte-code">${esc(tte.kode_tte)}</div>
-        <div style="font-size:9px;color:#475569;margin-top:2px">${esc(printedAt)}</div>
+        <div class="report-tte-qr-caption">Pindai QR untuk cek keabsahan dokumen</div>
       </div>
     </div>
   </div>`;
@@ -11987,7 +12001,7 @@ function reportOfficialLetterheadHtmlRc2(school){
 function assessmentReportLetterheadRc2(matrix,title,school){
   return `${reportOfficialLetterheadHtmlRc2(school)}
   <div class="report-document-title"><h2>${esc(title)}</h2><p>SIMPEL SPJ • Sistem Informasi Penilaian dan Evaluasi SPJ</p></div>
-  <div class="report-meta"><b>Periode</b><span>${esc(matrix.id_periode||'-')}</span><b>Cakupan</b><span>${esc(matrix.scope_label||reportScopeLabelRc2(matrix.scope))}</span><b>Tahap aktif</b><span>${esc(simpelHumanStageLabel_(matrix.active_stage||'-'))}</span><b>Tanggal Dibuat</b><span>${esc(reportDateRc2(matrix.generated_at))}</span></div>`;
+  <div class="report-meta"><b>Periode</b><span>${esc(matrix.id_periode||'-')}</span><b>Cakupan</b><span>${esc(matrix.scope_label||reportScopeLabelRc2(matrix.scope))}</span><b>Tahap aktif</b><span>${esc(simpelHumanStageLabel_(matrix.active_stage||'-'))}</span></div>`;
 }
 function renderAssessmentAggregateRc2(matrix,tte,officialAvailable=true){
   const phase=matrix.phase||'FASE1',rows=matrix.rows||[];
@@ -12038,7 +12052,7 @@ async function arsipPenilaianV5View(){
   }else{
     controls=`<div class="report-center-grid"><div class="field"><label>Periode DINAS</label><select id="reportPeriodRc2"><option value="">-- Pilih periode --</option>${periodOptions}</select></div><div class="field"><label>Jenis laporan</label><select id="reportPhaseRc2"><option value="FASE1">Penilaian Fase 1</option><option value="FASE2">Penilaian Fase 2</option></select></div><div class="field"><label>Sekolah</label><input value="${esc(ownNpsn())} — ${esc(state.user?.nama_sekolah||state.user?.nama_pengguna||'Sekolah')}" readonly></div></div>`;
   }
-  c.innerHTML=head('Pusat Laporan Penilaian','Laporan Penilaian Fase 1 dan Fase 2 dilengkapi tanggal cetak serta Tanda Tangan Elektronik (TTE) berbasis QR Code Validasi Mandiri.')+`<div class="panel">${controls}<div class="message info" style="margin-top:12px">${isDinas()?'<b>DINAS:</b> rekap semua sekolah atau per kecamatan tanpa lampiran; laporan per sekolah dapat digabung dengan 10 PDF instrumen pindaian. Semua laporan terpasang QR Validasi Mandiri.':isPengawas()?'<b>PENGAWAS:</b> laporan Fase 1 — rekap seluruh sekolah binaan atau per sekolah binaan, lengkap dengan tanggal cetak dan QR Validasi Mandiri.':'<b>SEKOLAH:</b> laporan Fase 1 dan Fase 2 untuk sekolah sendiri, lengkap dengan tanggal cetak serta QR Validasi Mandiri identitas Sekolah.'}</div><div class="toolbar"><button class="btn btn-primary" onclick="loadAssessmentReportRc2()">Muat Laporan</button></div><div id="rc2ArchiveArea" style="margin-top:14px"></div></div>`;
+  c.innerHTML=head('Pusat Laporan Penilaian','Laporan Penilaian Fase 1 dan Fase 2 dilengkapi tanggal pembuatan laporan serta kode QR (TTE) yang dapat dipindai publik untuk memeriksa keabsahan dokumen.')+`<div class="panel">${controls}<div class="message info" style="margin-top:12px">${isDinas()?'<b>DINAS:</b> rekap semua sekolah atau per kecamatan tanpa lampiran; laporan per sekolah dapat digabung dengan 10 PDF instrumen pindaian. Bagian bawah laporan menampilkan tanggal pembuatan dan QR TTE publik.':isPengawas()?'<b>PENGAWAS:</b> laporan Fase 1 — rekap seluruh sekolah binaan atau per sekolah binaan, lengkap dengan tanggal pembuatan laporan dan QR TTE publik.':'<b>SEKOLAH:</b> laporan Fase 1 dan Fase 2 untuk sekolah sendiri, lengkap dengan tanggal pembuatan laporan dan QR TTE publik.'}</div><div class="toolbar"><button class="btn btn-primary" onclick="loadAssessmentReportRc2()">Muat Laporan</button></div><div id="rc2ArchiveArea" style="margin-top:14px"></div></div>`;
 }
 window.updateReportScopeControlsRc2=function(){
   const s=$('#reportScopeRc2')?.value||'',k=$('#reportKecamatanWrapRc2'),sch=$('#reportSchoolWrapRc2');
@@ -12116,16 +12130,15 @@ window.printAssessmentReportRc2=function(){
   .pipeline-kpis,.report-center-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
   .pipeline-kpi{border:1px solid #aaa;padding:8px}
   .pipeline-kpi small{display:block;font-size:9px}.pipeline-kpi strong{font-size:16px}
-  .report-tte-footer{margin-top:16px;border:1.5px solid #111;border-radius:8px;padding:12px 14px;background:#fff;color:#111;break-inside:avoid;page-break-inside:avoid}
-  .report-tte-grid{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:14px;align-items:center}
-  .report-tte-kicker{font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#111;margin-bottom:2px}
-  .report-tte-title{font-size:12px;font-weight:800;margin:0 0 6px}
-  .report-tte-meta{display:grid;grid-template-columns:140px minmax(0,1fr);gap:3px 10px;font-size:10px;line-height:1.38}
-  .report-tte-meta b{color:#222}.report-tte-meta span{color:#111;word-break:break-word}
+  .report-tte-footer{margin-top:18px;padding-top:12px;border-top:1.5px solid #222;color:#111;break-inside:avoid;page-break-inside:avoid}
+  .report-tte-minimal{display:flex;align-items:flex-end;justify-content:space-between;gap:18px}
+  .report-tte-date-wrap{display:flex;flex-direction:column;gap:3px}
+  .report-tte-date-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#333}
+  .report-tte-date-value{font-size:12.5px;font-weight:800;color:#111}
   .report-tte-qr-box{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px;border:1px solid #333;border-radius:6px;background:#fff}
-  .report-tte-qr-box svg,.report-tte-qr-box img{display:block;width:106px;height:106px}
-  .report-tte-code{margin-top:4px;font-family:monospace;font-size:8.5px;font-weight:700;word-break:break-all}
-  .report-tte-note{margin-top:6px;padding-top:5px;border-top:1px dashed #666;font-size:9px;color:#222;line-height:1.35}
+  .report-tte-qr-box svg,.report-tte-qr-box img{display:block;width:104px;height:104px}
+  .report-tte-qr-caption{margin-top:4px;font-size:8.5px;font-weight:600;color:#222;max-width:116px;line-height:1.25}
+  .report-tte-qr-pending{min-width:150px;max-width:220px;padding:8px 10px;font-size:9.5px;color:#333;text-align:center}
   .report-official-letterhead,.report-document-title,.report-meta,.pipeline-kpis,.report-center-grid,.report-tte-footer,.v241-approval-box,.v241-official-signatures,.v227-sig-grid,.v227-sig-card,.v227-qr{break-inside:avoid;page-break-inside:avoid}
   .report-table thead{display:table-header-group}
   .report-table tr{break-inside:avoid;page-break-inside:avoid}
@@ -12250,29 +12263,19 @@ window.buildDinasSchoolReportWithAttachmentsRc2=async function(){
     if(phase==='FASE1'||phase==='GABUNGAN')await drawSection('Ringkasan Fase 1 - 4 Komponen SPJ 01-04',instr1,'catatan_pengawas');
     if(phase==='FASE2'||phase==='GABUNGAN')await drawSection('Ringkasan Fase 2 - 6 Komponen SPJ 05-10',instr2,'catatan_dinas');
 
-    if(y<175){page=pdf.addPage(A4);y=790;}
-    const boxTop=y-10,boxH=118,boxW=505;
-    page.drawRectangle({x:45,y:boxTop-boxH,width:boxW,height:boxH,borderWidth:1,borderColor:rgb(0.12,0.16,0.22),color:rgb(0.97,0.98,0.99)});
+    if(y<160){page=pdf.addPage(A4);y=790;}
+    const boxTop=y-12;
+    page.drawLine({start:{x:45,y:boxTop},end:{x:550,y:boxTop},thickness:1,color:rgb(0.25,0.28,0.34)});
     const printedAtStr=tte?.printed_at_wib||reportDateRc2(new Date());
-    let ty=boxTop-16;
-    page.drawText('TANDA TANGAN ELEKTRONIK (TTE) VALIDASI MANDIRI SIMPEL SPJ',{x:56,y:ty,size:9.2,font:bold});
-    ty-=14;
-    const tteLines=[
-      `Tanggal Cetak Laporan: ${printedAtStr}`,
-      `Penerbit: ${tte?.penerbit_label||'Dinas Pendidikan, Pemuda dan Olahraga Kab. Rembang'}`,
-      `Penandatangan: ${tte?.penandatangan_nama||(state.user?.nama_pengguna||'Admin DINAS')}${tte?.penandatangan_nip?` (NIP ${tte.penandatangan_nip})`:''}`,
-      `Kode Validasi TTE: ${tte?.kode_tte||'-'}`,
-      `Sidik Jari Dokumen: ${tte?.digest_sha256?String(tte.digest_sha256).slice(0,24).toUpperCase():'-'}`
-    ];
-    for(const tl of tteLines){
-      ty=addPdfTextBlockRc2(page,tl,56,ty,regular,8.2,375,11)-3;
-    }
+    page.drawText('TANGGAL PEMBUATAN LAPORAN',{x:45,y:boxTop-24,size:8.5,font:bold,color:rgb(0.28,0.33,0.4)});
+    page.drawText(pdfSafeTextRc2(printedAtStr),{x:45,y:boxTop-40,size:11,font:bold});
     if(tte?.kode_tte&&window.SimpelQrCode_){
       const verifyUrl=resolveTteVerifyUrlRc2(tte);
       const qrPngBytes=window.SimpelQrCode_.toPngBytes(verifyUrl,210);
       const qrImg=await pdf.embedPng(qrPngBytes);
-      page.drawImage(qrImg,{x:452,y:boxTop-102,width:84,height:84});
-      page.drawText(pdfSafeTextRc2(tte.kode_tte),{x:440,y:boxTop-112,size:6.2,font:bold});
+      page.drawRectangle({x:446,y:boxTop-108,width:104,height:102,borderWidth:0.8,borderColor:rgb(0.65,0.7,0.78),color:rgb(1,1,1)});
+      page.drawImage(qrImg,{x:456,y:boxTop-95,width:84,height:84});
+      page.drawText('Pindai QR cek keabsahan',{x:458,y:boxTop-104,size:6.2,font:regular,color:rgb(0.25,0.3,0.38)});
     }
 
     page=pdf.addPage(A4);
