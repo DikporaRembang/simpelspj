@@ -13139,162 +13139,278 @@ window.loadRekonsiliasiRc2=async function(){const {npsn,idPeriode}=rc2Context_('
 window.saveRekonsiliasiRc2=async function(){const {npsn,idPeriode}=rc2Context_('rc2rek'),catatan=$('#rc2RekNote')?.value.trim()||'';if(!catatan){toast('Catatan rekonsiliasi wajib diisi.','warning');return;}try{await api('simpanRekonsiliasiSPJ',{data:{npsn,id_periode:idPeriode,catatan}});toast('Rekonsiliasi selesai dicatat.','ok');await loadRekonsiliasiRc2();}catch(e){toast(errorText(e),'error',5000);}};
 
 
+window.__f2QueueStateRc2=window.__f2QueueStateRc2||{
+  idPeriode:'',rows:[],excludedCount:0,summary:null,pengawasList:[],kecamatanList:[],
+  statusFilter:'ACTIVE',pengawasFilter:'',kecamatanFilter:'',search:''
+};
+
+window.isSchoolEnteredPhase2Rc2_=function(x){
+  if(!x||typeof x!=='object')return false;
+  const b=String(x.bucket||'').toUpperCase();
+  return !!x.ready_for_phase2||!!x.phase2_done||!!x.final_done||b==='SIAP_FASE2'||b==='FASE2_SELESAI'||b==='FINAL';
+};
+
+window.filterPhase2EnteredRowsRc2_=function(rows,opts){
+  const o=opts||{};
+  const statusFilter=String(o.statusFilter||'ACTIVE').toUpperCase();
+  const pengawasFilter=String(o.pengawasFilter||'');
+  const kecamatanFilter=String(o.kecamatanFilter||'');
+  const q=String(o.search||'').trim().toLocaleLowerCase('id');
+  const rank=r=>r.ready_for_phase2&&!r.phase2_done?0:(r.phase2_done&&!r.final_done?1:2);
+  return (Array.isArray(rows)?rows:[]).filter(r=>{
+    if(!window.isSchoolEnteredPhase2Rc2_(r))return false;
+    const isReady=!!r.ready_for_phase2&&!r.phase2_done;
+    const isDone=!!r.phase2_done&&!r.final_done;
+    const isFinal=!!r.final_done;
+    if(statusFilter==='ACTIVE'&&!(isReady||isDone))return false;
+    if(statusFilter==='SIAP_FASE2'&&!isReady)return false;
+    if(statusFilter==='FASE2_SELESAI'&&!isDone)return false;
+    if(statusFilter==='FINAL'&&!isFinal)return false;
+    if(pengawasFilter&&String(r.id_pengawas||'')!==pengawasFilter)return false;
+    if(kecamatanFilter&&String(r.kecamatan||'')!==kecamatanFilter)return false;
+    if(q&&!`${r.nama_sekolah||''} ${r.npsn||''} ${r.kecamatan||''} ${r.nama_pengawas||''}`.toLocaleLowerCase('id').includes(q))return false;
+    return true;
+  }).sort((a,b)=>(rank(a)-rank(b))||String(a.nama_sekolah||a.npsn||'').localeCompare(String(b.nama_sekolah||b.npsn||''),'id'));
+};
+
 async function penilaianFase2View(){
   if(!isDinas()){ $('#mainContent').innerHTML=msg('Penilaian Fase 2 merupakan kewenangan DINAS.','warning'); return; }
 
-  const [schoolRes,periods,assignRes]=await Promise.all([
-    safeApi('getSekolah',{}, {data:[]}),
+  const [periods,assignRes]=await Promise.all([
     ensurePeriodeMaster(),
     safeApi('getPenugasanPengawas',{}, {data:[]})
   ]);
 
-  const schools=schoolRes?.data||[];
   const assignments=(assignRes?.data||[]).filter(x=>!x.status||upper(x.status)==='AKTIF');
   window._rc2Fase2Assignments=assignments;
 
   const npsn=state.selectedNpsn||'';
   const per=state.selectedPeriode||periods?.[0]?.id_periode||'';
-  const schoolOptions=schools.map(x=>`<option value="${esc(x.npsn)}" ${String(x.npsn)===String(npsn)?'selected':''}>${esc(x.npsn)} — ${esc(x.nama_sekolah||'-')}</option>`).join('');
-  const periodOptions=(periods||[]).map(x=>`<option value="${esc(x.id_periode)}" ${String(x.id_periode)===String(per)?'selected':''}>${esc(x.nama_periode||x.id_periode)}${x.tahun?` • ${esc(x.tahun)}`:''}</option>`).join('');
+  const periodOptions=(periods||[]).map(x=>{
+    const y=rc2SafePeriodYear_(x);
+    return `<option value="${esc(x.id_periode)}" ${String(x.id_periode)===String(per)?'selected':''}>${esc(x.nama_periode||x.id_periode)}${y?` • ${esc(y)}`:''}</option>`;
+  }).join('');
 
-  const pengawasMap=new Map();
-  assignments.forEach(x=>{
-    const id=String(x.id_pengawas||'').trim();
-    if(!id)return;
-    if(!pengawasMap.has(id))pengawasMap.set(id,{
-      id_pengawas:id,
-      nama_pengawas:x.nama_pengawas||id,
-      count:0
-    });
-    pengawasMap.get(id).count++;
-  });
-  const pengawasOptions=Array.from(pengawasMap.values())
-    .sort((a,b)=>String(a.nama_pengawas).localeCompare(String(b.nama_pengawas),'id'))
-    .map(x=>`<option value="${esc(x.id_pengawas)}">${esc(x.nama_pengawas)} • ${fmtNum(x.count)} sekolah</option>`)
-    .join('');
-
-  $('#mainContent').innerHTML=head('Penilaian Fase 2','DINAS memeriksa 6 komponen PDF SPJ 05–10 dengan mencocokkan BKU dan bukti pendukung, lalu menetapkan skor 0–4 per komponen.')+`
+  $('#mainContent').innerHTML=head('Penilaian Fase 2','DINAS memeriksa 6 komponen PDF SPJ 05–10 pada sekolah yang telah selesai Fase 1 & Rekonsiliasi, lalu menetapkan skor 0–4 per komponen.')+`
     <div class="panel">
-      <div class="message info"><b>Penilaian Fase 2 berbasis bukti PDF.</b> Sistem membantu mencari halaman PDF yang sesuai transaksi BKU; DINAS tetap memverifikasi dan menetapkan skor resmi.</div>
+      <div class="message info"><b>Hanya menampilkan sekolah yang sudah memasuki Fase 2.</b> Sekolah yang masih di tahap unggah, Penilaian Fase 1, atau belum selesai persetujuan/rekonsiliasi otomatis disaring agar DINAS lebih cepat menilai.</div>
 
       <div class="form-grid">
         <div class="field">
-          <label>Mode Penilaian</label>
-          <select id="rc2F2Mode" onchange="switchFase2ModeRc2()">
-            <option value="SEKOLAH">Per Sekolah</option>
-            <option value="PENGAWAS">Kelompok per Pengawas</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>Periode DINAS</label>
+          <label for="rc2f2Periode">Periode DINAS</label>
           <select id="rc2f2Periode" onchange="onFase2PeriodChangeRc2()">
             <option value="">-- Pilih periode --</option>${periodOptions}
           </select>
         </div>
-      </div>
-
-      <div id="rc2F2SchoolMode">
-        <div class="field">
-          <label>Sekolah</label>
-          <select id="rc2f2Npsn">
-            <option value="">-- Pilih sekolah --</option>${schoolOptions}
-          </select>
-        </div>
-        <div class="toolbar">
-          <button class="btn btn-primary" onclick="loadFase2Rc2()">Muat Fase 2</button>
+        <div class="field" style="display:flex;align-items:flex-end;gap:8px">
+          <button type="button" class="btn btn-primary" onclick="loadFase2EnteredQueueRc2(true)">Muat Ulang Daftar</button>
         </div>
       </div>
 
-      <div id="rc2F2PengawasMode" hidden>
-        <div class="form-grid">
+      <input type="hidden" id="rc2f2Npsn" value="${esc(npsn)}">
+      <div id="rc2F2QueueKpis" style="margin-top:12px"></div>
+      <div id="rc2F2QueueControls" hidden>
+        <div class="rc2-top-search-bar">
+          <div class="rc2-top-search-input-wrap">
+            <label for="rc2F2SearchInput" class="sr-only">Cari sekolah Fase 2</label>
+            <input id="rc2F2SearchInput" type="search" value="${esc(window.__f2QueueStateRc2?.search||'')}" placeholder="Cari nama sekolah, NPSN, kecamatan, atau pengawas..." aria-label="Cari sekolah Fase 2" oninput="setFase2QueueFilterRc2('search',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();applyFase2SearchRc2();}">
+          </div>
+          <div class="rc2-top-search-actions">
+            <button id="rc2F2SearchBtn" type="button" class="btn btn-primary btn-sm" onclick="applyFase2SearchRc2()">🔍 Cari</button>
+            <button id="rc2F2SearchResetBtn" type="button" class="btn btn-light btn-sm" onclick="clearFase2SearchRc2()" hidden>Reset</button>
+          </div>
+        </div>
+        <div class="fin-queue-filters">
           <div class="field">
-            <label>Pengawas</label>
-            <select id="rc2F2Pengawas" onchange="loadFase2GroupRc2()">
-              <option value="">-- Pilih Pengawas --</option>${pengawasOptions}
+            <label for="rc2F2StatusFilter">Status Fase 2</label>
+            <select id="rc2F2StatusFilter" onchange="setFase2QueueFilterRc2('status',this.value)">
+              <option value="ACTIVE">Siap Dinilai &amp; Selesai Fase 2</option>
+              <option value="SIAP_FASE2">Siap Dinilai Fase 2</option>
+              <option value="FASE2_SELESAI">Fase 2 Selesai</option>
+              <option value="FINAL">Sudah Final</option>
+              <option value="ALL_FASE2">Semua Masuk Fase 2</option>
             </select>
           </div>
           <div class="field">
-            <label>Filter Sekolah</label>
-            <select id="rc2F2GroupFilter" onchange="renderFase2GroupRc2()">
-              <option value="ALL">Semua Sekolah Binaan</option>
-              <option value="READY">Siap Dinilai Fase 2</option>
-              <option value="DONE">Fase 2 Selesai</option>
-              <option value="NOT_READY">Belum Siap Fase 2</option>
+            <label for="rc2F2PengawasFilter">Filter Pengawas</label>
+            <select id="rc2F2PengawasFilter" onchange="setFase2QueueFilterRc2('pengawas',this.value)">
+              <option value="">Semua Pengawas</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rc2F2KecamatanFilter">Filter Kecamatan</label>
+            <select id="rc2F2KecamatanFilter" onchange="setFase2QueueFilterRc2('kecamatan',this.value)">
+              <option value="">Semua Kecamatan</option>
             </select>
           </div>
         </div>
-        <div id="rc2F2GroupArea" style="margin-top:12px">
-          <div class="muted">Pilih Pengawas untuk menampilkan sekolah binaannya.</div>
-        </div>
       </div>
 
-      <div id="rc2F2Area" style="margin-top:14px"></div>
+      <div id="rc2F2QueueTable" style="margin-top:12px"></div>
+      <div id="rc2F2Area" style="margin-top:16px"></div>
     </div>`;
 
-  if(state.selectedPeriode&&state.selectedNpsn)setTimeout(()=>loadFase2Rc2(),0);
+  if(per){
+    await loadFase2EnteredQueueRc2(false);
+    if(state.selectedPeriode&&state.selectedNpsn)setTimeout(()=>loadFase2Rc2(),0);
+  }
 }
-
-window.switchFase2ModeRc2=function(){
-  const mode=$('#rc2F2Mode')?.value||'SEKOLAH';
-  const school=$('#rc2F2SchoolMode'),group=$('#rc2F2PengawasMode'),detail=$('#rc2F2Area');
-  if(school)school.hidden=mode!=='SEKOLAH';
-  if(group)group.hidden=mode!=='PENGAWAS';
-  if(detail)detail.innerHTML='';
-  if(mode==='PENGAWAS'&&$('#rc2F2Pengawas')?.value)loadFase2GroupRc2();
-};
 
 window.onFase2PeriodChangeRc2=function(){
   const p=$('#rc2f2Periode')?.value||'';
   if(p)state.selectedPeriode=p;
-  if(($('#rc2F2Mode')?.value||'SEKOLAH')==='PENGAWAS'&&$('#rc2F2Pengawas')?.value){
-    loadFase2GroupRc2();
-  }else{
-    const area=$('#rc2F2Area');if(area)area.innerHTML='';
+  const area=$('#rc2F2Area');if(area)area.innerHTML='';
+  if(p)loadFase2EnteredQueueRc2(false);
+};
+
+window.loadFase2EnteredQueueRc2=async function(forceRefresh){
+  const idPeriode=$('#rc2f2Periode')?.value||state.selectedPeriode||'';
+  const kpiEl=$('#rc2F2QueueKpis'),tableEl=$('#rc2F2QueueTable'),ctrlEl=$('#rc2F2QueueControls');
+  if(!idPeriode){
+    if(kpiEl)kpiEl.innerHTML=msg('Pilih periode DINAS untuk memuat daftar sekolah Fase 2.','warning');
+    if(tableEl)tableEl.innerHTML='';
+    return;
+  }
+  state.selectedPeriode=idPeriode;
+  if(tableEl)tableEl.innerHTML=loading('Memuat sekolah yang sudah memasuki Fase 2...');
+  try{
+    const bucket=await api('getAssessmentDashboardBuckets',{idPeriode,forceRefresh:!!forceRefresh});
+    const assignByNpsn=new Map();
+    (window._rc2Fase2Assignments||[]).forEach(a=>{
+      const n=String(a.npsn||'').trim();
+      if(n&&!assignByNpsn.has(n))assignByNpsn.set(n,{id_pengawas:String(a.id_pengawas||'').trim(),nama_pengawas:String(a.nama_pengawas||a.id_pengawas||'Belum ditugaskan').trim()});
+    });
+    const allRows=[];
+    (bucket?.bucket_order||[]).forEach(b=>{
+      ((bucket?.buckets||{})[b.id]||[]).forEach(r=>{
+        const pg=assignByNpsn.get(String(r.npsn||'').trim())||{id_pengawas:'',nama_pengawas:'Belum ditugaskan'};
+        allRows.push(Object.assign({},r,{bucket:r.bucket||b.id,id_pengawas:pg.id_pengawas,nama_pengawas:pg.nama_pengawas}));
+      });
+    });
+    const enteredRows=allRows.filter(window.isSchoolEnteredPhase2Rc2_);
+    const excludedCount=Math.max(0,allRows.length-enteredRows.length);
+    const siapCount=enteredRows.filter(x=>x.ready_for_phase2&&!x.phase2_done).length;
+    const selesaiCount=enteredRows.filter(x=>x.phase2_done&&!x.final_done).length;
+    const finalCount=enteredRows.filter(x=>x.final_done).length;
+    const pgStats=new Map();
+    const kecSet=new Set();
+    enteredRows.forEach(r=>{
+      if(r.id_pengawas){
+        if(!pgStats.has(r.id_pengawas))pgStats.set(r.id_pengawas,{id_pengawas:r.id_pengawas,nama_pengawas:r.nama_pengawas,siap:0,selesai:0,final:0});
+        const p=pgStats.get(r.id_pengawas);
+        if(r.ready_for_phase2&&!r.phase2_done)p.siap++;
+        else if(r.phase2_done&&!r.final_done)p.selesai++;
+        else if(r.final_done)p.final++;
+      }
+      if(r.kecamatan&&r.kecamatan!=='-')kecSet.add(r.kecamatan);
+    });
+    const fq=window.__f2QueueStateRc2;
+    fq.idPeriode=idPeriode;
+    fq.rows=enteredRows;
+    fq.excludedCount=excludedCount;
+    fq.summary={entered:enteredRows.length,siap:siapCount,selesai:selesaiCount,final:finalCount,active:siapCount+selesaiCount,excluded:excludedCount};
+    fq.pengawasList=Array.from(pgStats.values()).sort((a,b)=>(b.siap-a.siap)||String(a.nama_pengawas).localeCompare(String(b.nama_pengawas),'id'));
+    fq.kecamatanList=Array.from(kecSet).sort((a,b)=>String(a).localeCompare(String(b),'id'));
+    if((siapCount+selesaiCount)===0&&finalCount>0&&['ACTIVE','SIAP_FASE2','FASE2_SELESAI'].includes(fq.statusFilter)){
+      fq.statusFilter='FINAL';
+    }else if(fq.statusFilter==='FINAL'&&finalCount===0&&(siapCount+selesaiCount)>0){
+      fq.statusFilter='ACTIVE';
+    }
+    if(ctrlEl)ctrlEl.hidden=false;
+    const pgSel=$('#rc2F2PengawasFilter');
+    if(pgSel){
+      const prevPg=fq.pengawasFilter||'';
+      pgSel.innerHTML='<option value="">Semua Pengawas</option>'+fq.pengawasList.map(p=>`<option value="${esc(p.id_pengawas)}" ${p.id_pengawas===prevPg?'selected':''}>${esc(p.nama_pengawas)} (${fmtNum(p.siap)} siap · ${fmtNum(p.selesai)} selesai)</option>`).join('');
+    }
+    const kcSel=$('#rc2F2KecamatanFilter');
+    if(kcSel){
+      const prevKc=fq.kecamatanFilter||'';
+      kcSel.innerHTML='<option value="">Semua Kecamatan</option>'+fq.kecamatanList.map(k=>`<option value="${esc(k)}" ${k===prevKc?'selected':''}>${esc(k)}</option>`).join('');
+    }
+    const stSel=$('#rc2F2StatusFilter');
+    if(stSel)stSel.value=fq.statusFilter||'ACTIVE';
+    renderFase2QueueRc2_();
+  }catch(e){
+    if(tableEl)tableEl.innerHTML=msg(errorText(e),'error');
   }
 };
 
-window.loadFase2GroupRc2=async function(){
-  const area=$('#rc2F2GroupArea');
-  const idPengawas=$('#rc2F2Pengawas')?.value||'';
-  const idPeriode=$('#rc2f2Periode')?.value||state.selectedPeriode||'';
-  if(!area)return;
-  if(!idPengawas){area.innerHTML='<div class="muted">Pilih Pengawas.</div>';return;}
-  if(!idPeriode){area.innerHTML=msg('Pilih periode DINAS.','warning');return;}
-
-  state.selectedPeriode=idPeriode;
-  area.innerHTML=loading('Mengelompokkan sekolah binaan untuk Fase 2...');
-  try{
-    const bucket=await api('getAssessmentDashboardBuckets',{idPeriode});
-    const assignmentRows=(window._rc2Fase2Assignments||[]).filter(x=>String(x.id_pengawas||'')===String(idPengawas));
-    const schoolSet=new Set(assignmentRows.map(x=>String(x.npsn||'')));
-    const rowMap=new Map();
-    (bucket.bucket_order||[]).forEach(b=>{
-      ((bucket.buckets||{})[b.id]||[]).forEach(x=>{
-        if(schoolSet.has(String(x.npsn||'')))rowMap.set(String(x.npsn),x);
-      });
-    });
-
-    // Tetap tampilkan sekolah binaan yang belum mempunyai snapshot readiness.
-    assignmentRows.forEach(a=>{
-      const n=String(a.npsn||'');
-      if(!rowMap.has(n))rowMap.set(n,{
-        npsn:n,
-        nama_sekolah:a.nama_sekolah||n,
-        kecamatan:a.kecamatan||'-',
-        phase1_approved:false,
-        reconciliation_done:false,
-        ready_for_phase2:false,
-        phase2_done:false,
-        phase2_score:null,
-        next_label:'Belum siap Fase 2'
-      });
-    });
-
-    window._rc2Fase2GroupRows=Array.from(rowMap.values()).sort((a,b)=>String(a.nama_sekolah||'').localeCompare(String(b.nama_sekolah||''),'id'));
-    renderFase2GroupRc2();
-  }catch(e){area.innerHTML=msg(errorText(e),'error');}
+window.setFase2QueueFilterRc2=function(kind,value){
+  const fq=window.__f2QueueStateRc2;
+  if(kind==='status'){
+    fq.statusFilter=String(value||'ACTIVE');
+    const stSel=$('#rc2F2StatusFilter');if(stSel)stSel.value=fq.statusFilter;
+  }else if(kind==='pengawas'){
+    fq.pengawasFilter=String(value||'');
+  }else if(kind==='kecamatan'){
+    fq.kecamatanFilter=String(value||'');
+  }else if(kind==='search'){
+    fq.search=String(value||'');
+  }
+  renderFase2QueueRc2_();
 };
 
+window.applyFase2SearchRc2=function(){
+  const inp=$('#rc2F2SearchInput');
+  const fq=window.__f2QueueStateRc2;
+  fq.search=String(inp?.value||'');
+  renderFase2QueueRc2_();
+  inp?.focus();
+};
+
+window.clearFase2SearchRc2=function(){
+  const inp=$('#rc2F2SearchInput');
+  if(inp)inp.value='';
+  const fq=window.__f2QueueStateRc2;
+  fq.search='';
+  fq.pengawasFilter='';
+  fq.kecamatanFilter='';
+  const pgSel=$('#rc2F2PengawasFilter');if(pgSel)pgSel.value='';
+  const kcSel=$('#rc2F2KecamatanFilter');if(kcSel)kcSel.value='';
+  renderFase2QueueRc2_();
+  inp?.focus();
+};
+
+function renderFase2QueueRc2_(){
+  const fq=window.__f2QueueStateRc2||{};
+  const s=fq.summary||{entered:0,siap:0,selesai:0,final:0,active:0,excluded:0};
+  const cur=fq.statusFilter||'ACTIVE';
+  const kpiEl=$('#rc2F2QueueKpis'),tableEl=$('#rc2F2QueueTable');
+  if(kpiEl){
+    kpiEl.innerHTML=`<div class="cards fin-queue-kpis">
+      <button type="button" class="stat fin-kpi-btn ${cur==='ACTIVE'?'is-active':''}" onclick="setFase2QueueFilterRc2('status','ACTIVE')"><small>Masuk Fase 2 (Aktif)</small><strong>${fmtNum(s.active)}</strong><span class="muted">Siap &amp; selesai Fase 2</span></button>
+      <button type="button" class="stat fin-kpi-btn ${cur==='SIAP_FASE2'?'is-active':''}" onclick="setFase2QueueFilterRc2('status','SIAP_FASE2')"><small>Siap Dinilai</small><strong>${fmtNum(s.siap)}</strong><span class="muted">Menunggu nilai DINAS</span></button>
+      <button type="button" class="stat fin-kpi-btn ${cur==='FASE2_SELESAI'?'is-active':''}" onclick="setFase2QueueFilterRc2('status','FASE2_SELESAI')"><small>Fase 2 Selesai</small><strong>${fmtNum(s.selesai)}</strong><span class="muted">Siap lanjut finalisasi</span></button>
+      <button type="button" class="stat fin-kpi-btn ${cur==='ALL_FASE2'?'is-active':''}" onclick="setFase2QueueFilterRc2('status','ALL_FASE2')"><small>Semua Masuk Fase 2</small><strong>${fmtNum(s.entered)}</strong><span class="muted">${fmtNum(s.excluded)} belum masuk Fase 2</span></button>
+    </div>`;
+  }
+  const resetBtn=$('#rc2F2SearchResetBtn');
+  if(resetBtn)resetBtn.hidden=!(String(fq.search||'').trim()||fq.pengawasFilter||fq.kecamatanFilter);
+  if(!tableEl)return;
+  const rows=window.filterPhase2EnteredRowsRc2_(fq.rows||[],fq);
+  const body=rows.map(x=>{
+    const isFinal=!!x.final_done,isDone=!!x.phase2_done&&!isFinal,isReady=!!x.ready_for_phase2&&!x.phase2_done;
+    const badge=isFinal?'<span class="badge badge-success">FINAL</span>':(isDone?'<span class="badge badge-info">FASE 2 SELESAI</span>':'<span class="badge badge-warning">SIAP DINILAI</span>');
+    const f1=x.phase1_score==null?'—':Number(x.phase1_score).toFixed(2);
+    const f2=x.phase2_score==null?'—':Number(x.phase2_score).toFixed(2);
+    const btnLabel=isReady?'Mulai Nilai →':(isDone?'Tinjau / Ubah →':'Lihat Hasil →');
+    return `<tr>
+      <td><b>${esc(x.nama_sekolah||x.npsn)}</b><br><small class="muted">${esc(x.npsn)} · ${esc(x.kecamatan||'-')}</small></td>
+      <td><small>${esc(x.nama_pengawas||'Belum ditugaskan')}</small></td>
+      <td><span class="badge badge-success">FASE 1 &amp; REKON SELESAI</span><br><small>Skor F1: <b>${f1}</b></small></td>
+      <td>${badge}</td>
+      <td>${x.phase2_score!=null?`<b>${f2}</b>`:'—'}</td>
+      <td><button type="button" class="btn ${isReady?'btn-primary':'btn-light'} btn-sm" onclick="openFase2SchoolFromGroupRc2('${esc(x.npsn)}')">${btnLabel}</button></td>
+    </tr>`;
+  }).join('');
+  const emptyMsg=s.entered===0
+    ? 'Belum ada sekolah yang memasuki tahap Penilaian Fase 2 pada periode ini.'
+    : 'Tidak ada sekolah yang sesuai dengan pencarian atau filter Fase 2.';
+  tableEl.innerHTML=`<div class="table-wrap"><table class="friendly-table">
+    <thead><tr><th>Sekolah</th><th>Pengawas</th><th>Prasyarat Fase 2</th><th>Status Fase 2</th><th>Skor F2</th><th>Aksi</th></tr></thead>
+    <tbody>${body||emptyRow(6,emptyMsg)}</tbody>
+  </table></div>`;
+}
 
 window.openFase2SchoolFromGroupRc2=async function(npsn){
   const sel=$('#rc2f2Npsn');
@@ -13512,8 +13628,30 @@ window.changePhase2ReviewPageRc2=function(delta){const st=window.__phase2ReviewS
 window.setPhase2ReviewPageSizeRc2=function(v){const st=window.__phase2ReviewState||{},n=Number(v);st.pageSize=[50,100,200].includes(n)?n:100;st.listPage=1;renderPhase2ReviewListRc2_();};
 
 window.__finQueueStateRc2=window.__finQueueStateRc2||{
-  idPeriode:'',rows:[],summary:null,pengawasList:[],kecamatanList:[],
+  idPeriode:'',rows:[],enteredRows:[],summary:null,pengawasList:[],kecamatanList:[],
   statusFilter:'SIAP_FINAL',pengawasFilter:'',kecamatanFilter:'',search:'',selectedNpsns:new Set()
+};
+
+window.isSchoolEnteredFinalisasiRc2_=function(r){
+  if(!r||typeof r!=='object')return false;
+  const st=String(r.queue_status||'').toUpperCase();
+  return st==='SIAP_FINAL'||st==='TERTAHAN_KEBERATAN'||st==='FINAL';
+};
+
+window.filterFinalisasiEnteredRowsRc2_=function(rows,opts){
+  const o=opts||{};
+  const statusFilter=String(o.statusFilter||'SIAP_FINAL').toUpperCase();
+  const pengawasFilter=String(o.pengawasFilter||'');
+  const kecamatanFilter=String(o.kecamatanFilter||'');
+  const q=String(o.search||'').trim().toLocaleLowerCase('id');
+  return (Array.isArray(rows)?rows:[]).filter(r=>{
+    if(!window.isSchoolEnteredFinalisasiRc2_(r))return false;
+    if(statusFilter&&statusFilter!=='ALL_FINALISASI'&&statusFilter!=='ALL'&&r.queue_status!==statusFilter)return false;
+    if(pengawasFilter&&String(r.id_pengawas||'')!==pengawasFilter)return false;
+    if(kecamatanFilter&&String(r.kecamatan||'')!==kecamatanFilter)return false;
+    if(q&&!`${r.nama_sekolah||''} ${r.npsn||''} ${r.kecamatan||''} ${r.nama_pengawas||''}`.toLocaleLowerCase('id').includes(q))return false;
+    return true;
+  });
 };
 
 async function finalisasiSpjView(){
@@ -13527,8 +13665,9 @@ async function finalisasiSpjView(){
 
   $('#mainContent').innerHTML=head(
     'Finalisasi DINAS',
-    'Kelola antrean sekolah yang siap difinalisasi per Pengawas atau per Kecamatan, lakukan finalisasi cepat secara massal maupun per sekolah, dan kunci nilai akhir resmi.'
+    'Menampilkan sekolah yang telah menyelesaikan Penilaian Fase 2 untuk disahkan sebagai nilai akhir resmi.'
   )+`<div class="panel">
+    <div class="message info"><b>Hanya menampilkan sekolah yang sudah memasuki tahap Finalisasi Penilaian.</b> Sekolah yang belum menyelesaikan Fase 1, Rekonsiliasi, maupun Fase 2 otomatis disaring agar antrean pengesahan tetap ringkas.</div>
     <div class="form-grid">
       <div class="field">
         <label for="rc2finPeriode">Periode DINAS</label>
@@ -13542,32 +13681,39 @@ async function finalisasiSpjView(){
     </div>
     <input type="hidden" id="rc2finNpsn" value="${esc(state.selectedNpsn||'')}">
     <div id="rc2FinQueueKpis" style="margin-top:12px"></div>
-    <div id="rc2FinQueueFilters" class="fin-queue-filters" hidden>
-      <div class="field">
-        <label for="rc2FinStatusFilter">Status Antrean</label>
-        <select id="rc2FinStatusFilter" onchange="setFinalisasiQueueFilterRc2('status',this.value)">
-          <option value="SIAP_FINAL">Siap Finalisasi</option>
-          <option value="TERTAHAN_KEBERATAN">Tertahan Keberatan</option>
-          <option value="FINAL">Sudah Final</option>
-          <option value="BELUM_SIAP">Belum Siap (Masih Proses)</option>
-          <option value="ALL">Semua Sekolah</option>
-        </select>
+    <div id="rc2FinQueueFilters" hidden>
+      <div class="rc2-top-search-bar">
+        <div class="rc2-top-search-input-wrap">
+          <label for="rc2FinSearchInput" class="sr-only">Cari sekolah Finalisasi</label>
+          <input id="rc2FinSearchInput" type="search" value="${esc(window.__finQueueStateRc2?.search||'')}" placeholder="Cari nama sekolah, NPSN, kecamatan, atau pengawas..." aria-label="Cari sekolah Finalisasi" oninput="setFinalisasiQueueFilterRc2('search',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();applyFinalisasiSearchRc2();}">
+        </div>
+        <div class="rc2-top-search-actions">
+          <button id="rc2FinSearchBtn" type="button" class="btn btn-primary btn-sm" onclick="applyFinalisasiSearchRc2()">🔍 Cari</button>
+          <button id="rc2FinSearchResetBtn" type="button" class="btn btn-light btn-sm" onclick="clearFinalisasiSearchRc2()" hidden>Reset</button>
+        </div>
       </div>
-      <div class="field">
-        <label for="rc2FinPengawasFilter">Filter Pengawas</label>
-        <select id="rc2FinPengawasFilter" onchange="setFinalisasiQueueFilterRc2('pengawas',this.value)">
-          <option value="">Semua Pengawas</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="rc2FinKecamatanFilter">Filter Kecamatan</label>
-        <select id="rc2FinKecamatanFilter" onchange="setFinalisasiQueueFilterRc2('kecamatan',this.value)">
-          <option value="">Semua Kecamatan</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="rc2FinSearchInput">Cari Sekolah / NPSN</label>
-        <input id="rc2FinSearchInput" type="search" placeholder="Nama sekolah atau NPSN..." oninput="setFinalisasiQueueFilterRc2('search',this.value)">
+      <div class="fin-queue-filters">
+        <div class="field">
+          <label for="rc2FinStatusFilter">Status Finalisasi</label>
+          <select id="rc2FinStatusFilter" onchange="setFinalisasiQueueFilterRc2('status',this.value)">
+            <option value="SIAP_FINAL">Siap Finalisasi</option>
+            <option value="TERTAHAN_KEBERATAN">Tertahan Keberatan</option>
+            <option value="FINAL">Sudah Final</option>
+            <option value="ALL_FINALISASI">Semua Masuk Finalisasi</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="rc2FinPengawasFilter">Filter Pengawas</label>
+          <select id="rc2FinPengawasFilter" onchange="setFinalisasiQueueFilterRc2('pengawas',this.value)">
+            <option value="">Semua Pengawas</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="rc2FinKecamatanFilter">Filter Kecamatan</label>
+          <select id="rc2FinKecamatanFilter" onchange="setFinalisasiQueueFilterRc2('kecamatan',this.value)">
+            <option value="">Semua Kecamatan</option>
+          </select>
+        </div>
       </div>
     </div>
     <div id="rc2FinBulkBar" style="margin-top:12px"></div>
@@ -13593,30 +13739,35 @@ window.loadFinalisasiQueueRc2=async function(forceRefresh){
     return;
   }
   state.selectedPeriode=idPeriode;
-  if(tableEl)tableEl.innerHTML=loading('Memuat antrean finalisasi sekolah...');
+  if(tableEl)tableEl.innerHTML=loading('Memuat sekolah yang sudah memasuki tahap finalisasi...');
   if(bulkEl)bulkEl.innerHTML='';
   try{
     const res=await api('getFinalisasiQueueDinas',{idPeriode,forceRefresh:!!forceRefresh});
     const fq=window.__finQueueStateRc2;
     fq.idPeriode=idPeriode;
-    fq.rows=Array.isArray(res?.rows)?res.rows:[];
+    const rawRows=Array.isArray(res?.rows)?res.rows:[];
+    fq.rows=rawRows;
+    fq.enteredRows=rawRows.filter(window.isSchoolEnteredFinalisasiRc2_);
     fq.summary=res?.summary||{total:0,siap_final:0,sudah_final:0,tertahan_keberatan:0,belum_siap:0};
     fq.pengawasList=Array.isArray(res?.pengawas_list)?res.pengawas_list:[];
     fq.kecamatanList=Array.isArray(res?.kecamatan_list)?res.kecamatan_list:[];
     fq.selectedNpsns=new Set();
+    if(fq.statusFilter==='BELUM_SIAP'||fq.statusFilter==='ALL')fq.statusFilter='SIAP_FINAL';
     if(fq.summary.siap_final===0&&fq.statusFilter==='SIAP_FINAL'){
-      fq.statusFilter=fq.summary.tertahan_keberatan>0?'TERTAHAN_KEBERATAN':(fq.summary.sudah_final>0?'FINAL':'ALL');
+      fq.statusFilter=fq.summary.tertahan_keberatan>0?'TERTAHAN_KEBERATAN':(fq.summary.sudah_final>0?'FINAL':'ALL_FINALISASI');
     }
     if(filtersEl)filtersEl.hidden=false;
+    const pgEntered=fq.pengawasList.filter(p=>(Number(p.siap_final||0)+Number(p.sudah_final||0)+Number(p.tertahan_keberatan||0))>0);
     const pgSel=$('#rc2FinPengawasFilter');
     if(pgSel){
       const prevPg=fq.pengawasFilter||'';
-      pgSel.innerHTML='<option value="">Semua Pengawas</option>'+fq.pengawasList.map(p=>`<option value="${esc(p.id_pengawas)}" ${p.id_pengawas===prevPg?'selected':''}>${esc(p.nama_pengawas)} (${fmtNum(p.siap_final)} siap · ${fmtNum(p.sudah_final)} final)</option>`).join('');
+      pgSel.innerHTML='<option value="">Semua Pengawas</option>'+pgEntered.map(p=>`<option value="${esc(p.id_pengawas)}" ${p.id_pengawas===prevPg?'selected':''}>${esc(p.nama_pengawas)} (${fmtNum(p.siap_final)} siap · ${fmtNum(p.sudah_final)} final)</option>`).join('');
     }
+    const kecEntered=Array.from(new Set(fq.enteredRows.map(r=>String(r.kecamatan||'').trim()).filter(k=>k&&k!=='-'))).sort((a,b)=>a.localeCompare(b,'id'));
     const kcSel=$('#rc2FinKecamatanFilter');
     if(kcSel){
       const prevKc=fq.kecamatanFilter||'';
-      kcSel.innerHTML='<option value="">Semua Kecamatan</option>'+fq.kecamatanList.map(k=>`<option value="${esc(k)}" ${k===prevKc?'selected':''}>${esc(k)}</option>`).join('');
+      kcSel.innerHTML='<option value="">Semua Kecamatan</option>'+kecEntered.map(k=>`<option value="${esc(k)}" ${k===prevKc?'selected':''}>${esc(k)}</option>`).join('');
     }
     const stSel=$('#rc2FinStatusFilter');
     if(stSel)stSel.value=fq.statusFilter||'SIAP_FINAL';
@@ -13641,16 +13792,30 @@ window.setFinalisasiQueueFilterRc2=function(kind,value){
   renderFinalisasiQueueRc2_();
 };
 
+window.applyFinalisasiSearchRc2=function(){
+  const inp=$('#rc2FinSearchInput');
+  const fq=window.__finQueueStateRc2;
+  fq.search=String(inp?.value||'');
+  renderFinalisasiQueueRc2_();
+  inp?.focus();
+};
+
+window.clearFinalisasiSearchRc2=function(){
+  const inp=$('#rc2FinSearchInput');
+  if(inp)inp.value='';
+  const fq=window.__finQueueStateRc2;
+  fq.search='';
+  fq.pengawasFilter='';
+  fq.kecamatanFilter='';
+  const pgSel=$('#rc2FinPengawasFilter');if(pgSel)pgSel.value='';
+  const kcSel=$('#rc2FinKecamatanFilter');if(kcSel)kcSel.value='';
+  renderFinalisasiQueueRc2_();
+  inp?.focus();
+};
+
 function getFilteredFinalisasiRowsRc2_(){
   const fq=window.__finQueueStateRc2||{};
-  const q=String(fq.search||'').trim().toLocaleLowerCase('id');
-  return (fq.rows||[]).filter(r=>{
-    if(fq.statusFilter&&fq.statusFilter!=='ALL'&&r.queue_status!==fq.statusFilter)return false;
-    if(fq.pengawasFilter&&String(r.id_pengawas||'')!==String(fq.pengawasFilter))return false;
-    if(fq.kecamatanFilter&&String(r.kecamatan||'')!==String(fq.kecamatanFilter))return false;
-    if(q&&!`${r.nama_sekolah||''} ${r.npsn||''} ${r.kecamatan||''} ${r.nama_pengawas||''}`.toLocaleLowerCase('id').includes(q))return false;
-    return true;
-  });
+  return window.filterFinalisasiEnteredRowsRc2_(fq.rows||[],fq);
 }
 
 window.toggleFinalisasiSelectOneRc2=function(npsn,checked){
@@ -13703,29 +13868,32 @@ function renderFinalisasiBulkBarRc2_(){
 function renderFinalisasiQueueRc2_(){
   const fq=window.__finQueueStateRc2||{};
   const s=fq.summary||{total:0,siap_final:0,sudah_final:0,tertahan_keberatan:0,belum_siap:0};
+  const enteredTotal=Number(s.siap_final||0)+Number(s.tertahan_keberatan||0)+Number(s.sudah_final||0);
   const kpiEl=$('#rc2FinQueueKpis'),tableEl=$('#rc2FinQueueTable');
   if(kpiEl){
     const cur=fq.statusFilter||'SIAP_FINAL';
     kpiEl.innerHTML=`<div class="cards fin-queue-kpis">
-      <button type="button" class="stat fin-kpi-btn ${cur==='SIAP_FINAL'?'is-active':''}" onclick="setFinalisasiQueueFilterRc2('status','SIAP_FINAL')"><small>Siap Finalisasi</small><strong>${fmtNum(s.siap_final)}</strong><span class="muted">Klik untuk lihat</span></button>
+      <button type="button" class="stat fin-kpi-btn ${cur==='SIAP_FINAL'?'is-active':''}" onclick="setFinalisasiQueueFilterRc2('status','SIAP_FINAL')"><small>Siap Finalisasi</small><strong>${fmtNum(s.siap_final)}</strong><span class="muted">Klik untuk sahkan</span></button>
       <button type="button" class="stat fin-kpi-btn ${cur==='FINAL'?'is-active':''}" onclick="setFinalisasiQueueFilterRc2('status','FINAL')"><small>Sudah Final</small><strong>${fmtNum(s.sudah_final)}</strong><span class="muted">Laporan TTE siap</span></button>
       <button type="button" class="stat fin-kpi-btn ${cur==='TERTAHAN_KEBERATAN'?'is-active':''}" onclick="setFinalisasiQueueFilterRc2('status','TERTAHAN_KEBERATAN')"><small>Tertahan Keberatan</small><strong>${fmtNum(s.tertahan_keberatan)}</strong><span class="muted">Perlu kaji ulang</span></button>
-      <button type="button" class="stat fin-kpi-btn ${cur==='BELUM_SIAP'?'is-active':''}" onclick="setFinalisasiQueueFilterRc2('status','BELUM_SIAP')"><small>Belum Siap</small><strong>${fmtNum(s.belum_siap)}</strong><span class="muted">Dari ${fmtNum(s.total)} sekolah</span></button>
+      <button type="button" class="stat fin-kpi-btn ${cur==='ALL_FINALISASI'?'is-active':''}" onclick="setFinalisasiQueueFilterRc2('status','ALL_FINALISASI')"><small>Semua Masuk Finalisasi</small><strong>${fmtNum(enteredTotal)}</strong><span class="muted">${fmtNum(s.belum_siap)} masih di tahap sebelumnya</span></button>
     </div>`;
   }
+  const resetBtn=$('#rc2FinSearchResetBtn');
+  if(resetBtn)resetBtn.hidden=!(String(fq.search||'').trim()||fq.pengawasFilter||fq.kecamatanFilter);
   renderFinalisasiBulkBarRc2_();
   if(!tableEl)return;
   const rows=getFilteredFinalisasiRowsRc2_();
   const body=rows.map(r=>{
     const isReady=r.queue_status==='SIAP_FINAL',isFinal=r.queue_status==='FINAL',isAppeal=r.queue_status==='TERTAHAN_KEBERATAN';
     const checked=isReady&&fq.selectedNpsns.has(String(r.npsn));
-    const badge=isFinal?'<span class="badge badge-success">FINAL</span>':(isReady?'<span class="badge badge-info">SIAP FINALISASI</span>':(isAppeal?'<span class="badge badge-danger">TERTAHAN KEBERATAN</span>':'<span class="badge badge-warning">BELUM SIAP</span>'));
+    const badge=isFinal?'<span class="badge badge-success">FINAL</span>':(isReady?'<span class="badge badge-info">SIAP FINALISASI</span>':'<span class="badge badge-danger">TERTAHAN KEBERATAN</span>');
     const f1=r.phase1_score==null?'—':Number(r.phase1_score).toFixed(2);
     const f2=r.phase2_score==null?'—':Number(r.phase2_score).toFixed(2);
     const finVal=r.final_score!=null?Number(r.final_score).toFixed(2):(r.provisional_final_score!=null?`${Number(r.provisional_final_score).toFixed(2)} (sementara)`:'—');
     const actionBtn=isReady
       ? `<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-primary btn-sm" onclick="quickFinalisasiOneRc2('${esc(r.npsn)}','${esc(r.nama_sekolah||r.npsn)}')">Finalisasi ✓</button><button type="button" class="btn btn-light btn-sm" onclick="openFinalisasiDetailRc2('${esc(r.npsn)}')">Detail</button></div>`
-      : `<button type="button" class="btn btn-light btn-sm" onclick="openFinalisasiDetailRc2('${esc(r.npsn)}')">${isFinal?'Lihat Status':'Cek Prasyarat'} →</button>`;
+      : `<button type="button" class="btn btn-light btn-sm" onclick="openFinalisasiDetailRc2('${esc(r.npsn)}')">${isFinal?'Lihat Status':'Lihat Keberatan'} →</button>`;
     return `<tr>
       <td style="width:36px;text-align:center">${isReady?`<input type="checkbox" aria-label="Pilih ${esc(r.nama_sekolah||r.npsn)}" ${checked?'checked':''} onchange="toggleFinalisasiSelectOneRc2('${esc(r.npsn)}',this.checked)">`:'—'}</td>
       <td><b>${esc(r.nama_sekolah||r.npsn)}</b><br><small class="muted">${esc(r.npsn)} · ${esc(r.kecamatan||'-')}</small></td>
@@ -13735,9 +13903,12 @@ function renderFinalisasiQueueRc2_(){
       <td>${actionBtn}</td>
     </tr>`;
   }).join('');
+  const emptyMsg=enteredTotal===0
+    ? 'Belum ada sekolah yang memasuki tahap Finalisasi Penilaian pada periode ini.'
+    : 'Tidak ada sekolah pada filter finalisasi atau kata kunci pencarian ini.';
   tableEl.innerHTML=`<div class="table-wrap"><table class="friendly-table">
     <thead><tr><th style="width:36px;text-align:center">✓</th><th>Sekolah</th><th>Pengawas</th><th>Ringkasan Nilai</th><th>Status</th><th>Aksi</th></tr></thead>
-    <tbody>${body||emptyRow(6,'Tidak ada sekolah pada filter antrean ini.')}</tbody>
+    <tbody>${body||emptyRow(6,emptyMsg)}</tbody>
   </table></div>`;
 }
 
@@ -20864,19 +21035,26 @@ window.removeTaxAllocationV2523=async function(id){
 .rc2-na-ssp-card.is-approved p{color:#166534}
 .rc2-na-ssp-reason{padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.82);border:1px solid rgba(37,99,235,.18);font-size:.75rem;color:#1e293b;margin-bottom:10px}
 .rc2-na-ssp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .fin-queue-kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important;gap:10px}
-.fin-kpi-btn{text-align:left;cursor:pointer;border:1.5px solid var(--border,#d2d2d7)!important;border-radius:12px;padding:12px 14px;background:#fff;transition:border-color .16s,box-shadow .16s,transform .12s;display:flex;flex-direction:column;gap:2px}
+.fin-kpi-btn{text-align:left;cursor:pointer;border:1.5px solid var(--border,#d2d2d7)!important;border-radius:12px;padding:10px 13px;background:#fff;transition:border-color .16s,box-shadow .16s,transform .12s;display:flex;flex-direction:column;gap:2px}
 .fin-kpi-btn:hover{border-color:var(--primary,#0f766e)!important;transform:translateY(-1px)}
 .fin-kpi-btn.is-active{border-color:var(--primary,#0f766e)!important;box-shadow:0 0 0 3px rgba(15,118,110,.14);background:#f0fdf9}
-.fin-kpi-btn strong{font-size:1.35rem;line-height:1.2}
+.fin-kpi-btn strong{font-size:1.28rem;line-height:1.15}
 .fin-kpi-btn span{font-size:.7rem}
-.fin-queue-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px;padding:12px;border:1px solid var(--border,#dce3e8);border-radius:12px;background:#f8fafc}
+.rc2-top-search-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;padding:8px 12px;border:1px solid var(--border,#dce3e8);border-radius:12px;background:#fff}
+.rc2-top-search-input-wrap{flex:1 1 260px;min-width:200px}
+.rc2-top-search-input-wrap input{width:100%;height:38px;min-height:38px;padding:7px 12px;border:1px solid var(--border,#cbd5e1);border-radius:10px;font-size:.86rem;background:#f8fafc;margin:0}
+.rc2-top-search-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rc2-top-search-actions .btn{height:38px;min-height:38px}
+.rc2-top-search-actions [hidden]{display:none!important}
+.fin-queue-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:10px;padding:12px;border:1px solid var(--border,#dce3e8);border-radius:12px;background:#f8fafc}
 .fin-queue-bulkbar{padding:12px 14px;border:1px solid #bae6fd;border-radius:12px;background:#f0f9ff;display:flex;flex-direction:column;gap:8px}
 .fin-queue-bulkbar-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .fin-check-all{display:inline-flex;align-items:center;gap:8px;font-size:.82rem;font-weight:700;cursor:pointer}
 .fin-queue-bulk-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .fin-queue-bulk-note input{width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:.8rem;background:#fff}
-@media(max-width:600px){.rc2-group-tools{align-items:stretch;flex-direction:column}.rc2-group-tools input{width:100%;min-width:0}.fin-queue-bulkbar-top{align-items:flex-start;flex-direction:column}}
+@media(max-width:600px){.rc2-group-tools{align-items:stretch;flex-direction:column}.rc2-group-tools input{width:100%;min-width:0}.rc2-top-search-bar{align-items:stretch}.rc2-top-search-actions{width:100%}.rc2-top-search-actions .btn{flex:1 1 auto}.fin-queue-bulkbar-top{align-items:flex-start;flex-direction:column}}
 </style>
 
 <script id="rc2AssessmentUxEnhancements">
@@ -22068,7 +22246,7 @@ window.removeTaxAllocationV2523=async function(id){
     const ok=await rc2ConfirmAction_({title:'Tetapkan nilai Fase 2?',message:'Sistem akan menghitung nilai Fase 2 dari enam komponen yang telah diselesaikan dan memeriksa kembali integritas Fase 1 serta Rekonsiliasi. Tindakan ini menetapkan hasil tahap Fase 2.',confirmLabel:'Tetapkan nilai Fase 2'});
     if(!ok)return;
     return window.rc2RunAssessmentAction_(`f2-finalize-${wb.id_asesmen||wb.npsn}-${wb.id_periode}`,button,'Menetapkan nilai Fase 2...',async()=>{
-      try{const r=await api('finalisasiPenilaianFase2',{data:{npsn:wb.npsn,id_periode:wb.id_periode,catatan:'Nilai dihitung dari 6 komponen Fase 2 berbasis bukti PDF.'}});toast(`Fase 2 selesai. Nilai ${Number(r.nilai_fase_2??r.nilai_akhir).toFixed(2)} / 100. Anda dapat langsung lanjut ke Finalisasi SPJ.`,'ok',6500);await loadFase2Rc2();}
+      try{const r=await api('finalisasiPenilaianFase2',{data:{npsn:wb.npsn,id_periode:wb.id_periode,catatan:'Nilai dihitung dari 6 komponen Fase 2 berbasis bukti PDF.'}});toast(`Fase 2 selesai. Nilai ${Number(r.nilai_fase_2??r.nilai_akhir).toFixed(2)} / 100. Anda dapat langsung lanjut ke Finalisasi SPJ.`,'ok',6500);await Promise.all([loadFase2Rc2(),typeof window.loadFase2EnteredQueueRc2==='function'?window.loadFase2EnteredQueueRc2(true):Promise.resolve()]);}
       catch(e){toast(errorText(e),'error',7000);}
     });
   };
@@ -22135,24 +22313,23 @@ window.removeTaxAllocationV2523=async function(id){
   window.renderFase2GroupRc2=function(){
     const area=document.getElementById('rc2F2GroupArea');if(!area)return;
     const filter=document.getElementById('rc2F2GroupFilter')?.value||'ALL';
-    const all=window._rc2Fase2GroupRows||[];
-    const readyCount=all.filter(x=>x.ready_for_phase2&&!x.phase2_done).length,doneCount=all.filter(x=>x.phase2_done).length,pendingCount=all.length-readyCount-doneCount;
+    const all=(window._rc2Fase2GroupRows||[]).filter(x=>typeof window.isSchoolEnteredPhase2Rc2_==='function'?window.isSchoolEnteredPhase2Rc2_(x):!!(x.ready_for_phase2||x.phase2_done||x.final_done));
+    const readyCount=all.filter(x=>x.ready_for_phase2&&!x.phase2_done).length,doneCount=all.filter(x=>x.phase2_done).length;
     const q=String(window._rc2F2GroupSearch||'').trim().toLocaleLowerCase('id');
     const rows=all.filter(x=>{
       if(filter==='READY'&&!(x.ready_for_phase2&&!x.phase2_done))return false;
       if(filter==='DONE'&&!x.phase2_done)return false;
-      if(filter==='NOT_READY'&&!(!x.ready_for_phase2&&!x.phase2_done))return false;
       if(q&&!`${x.nama_sekolah||''} ${x.npsn||''} ${x.kecamatan||''}`.toLocaleLowerCase('id').includes(q))return false;
       return true;
     });
     const body=rows.map(x=>{
       const ready=!!x.ready_for_phase2&&!x.phase2_done,done=!!x.phase2_done;
-      const status=done?'<span class="badge badge-success">FASE 2 SELESAI</span>':ready?'<span class="badge badge-success">SIAP DINILAI</span>':'<span class="badge badge-warning">BELUM SIAP</span>';
+      const status=done?'<span class="badge badge-success">FASE 2 SELESAI</span>':'<span class="badge badge-success">SIAP DINILAI</span>';
       const f1=x.phase1_score==null?'—':Number(x.phase1_score).toFixed(2),f2=x.phase2_score==null?'—':Number(x.phase2_score).toFixed(2);
-      const label=done?'Lihat hasil':ready?'Mulai penilaian':'Lihat prasyarat';
+      const label=done?'Lihat hasil':'Mulai penilaian';
       return `<tr><td><b>${esc(x.nama_sekolah||x.npsn)}</b><br><small class="muted">${esc(x.npsn)} · ${esc(x.kecamatan||'-')}</small></td><td>${status}</td><td>${x.phase1_approved?'<span class="badge badge-success">DISETUJUI</span>':'<span class="badge badge-warning">BELUM</span>'}<br><small>Nilai ${f1}</small></td><td>${x.reconciliation_done?'<span class="badge badge-success">SELESAI</span>':'<span class="badge badge-warning">BELUM</span>'}</td><td>${done?`<b>${f2}</b>`:'—'}</td><td><button class="btn ${ready?'btn-primary':'btn-light'} btn-sm" type="button" onclick="openFase2SchoolFromGroupRc2('${esc(x.npsn)}')">${label} →</button></td></tr>`;
     }).join('');
-    area.innerHTML=`<div class="cards rc2-group-kpis" style="margin-bottom:12px"><div class="stat"><small>Sekolah binaan</small><strong>${fmtNum(all.length)}</strong></div><div class="stat"><small>Siap Fase 2</small><strong>${fmtNum(readyCount)}</strong></div><div class="stat"><small>Fase 2 selesai</small><strong>${fmtNum(doneCount)}</strong></div><div class="stat"><small>Belum siap</small><strong>${fmtNum(pendingCount)}</strong></div></div><div class="rc2-group-tools"><div><b>Daftar sekolah untuk Fase 2</b><small>${fmtNum(rows.length)} dari ${fmtNum(all.length)} sekolah ditampilkan</small></div><input id="rc2F2GroupSearch" type="search" value="${esc(window._rc2F2GroupSearch||'')}" placeholder="Cari nama sekolah, NPSN, kecamatan..." aria-label="Cari sekolah binaan Fase 2" oninput="setFase2GroupSearchRc2(this.value)"></div><div class="table-wrap"><table class="friendly-table"><thead><tr><th>Sekolah</th><th>Status Fase 2</th><th>Fase 1</th><th>Rekonsiliasi</th><th>Nilai Fase 2</th><th>Aksi</th></tr></thead><tbody>${body||emptyRow(6,'Tidak ada sekolah yang sesuai dengan pencarian atau filter.')}</tbody></table></div>`;
+    area.innerHTML=`<div class="cards rc2-group-kpis" style="margin-bottom:12px"><div class="stat"><small>Masuk Fase 2</small><strong>${fmtNum(all.length)}</strong></div><div class="stat"><small>Siap Fase 2</small><strong>${fmtNum(readyCount)}</strong></div><div class="stat"><small>Fase 2 selesai</small><strong>${fmtNum(doneCount)}</strong></div></div><div class="rc2-group-tools"><div><b>Daftar sekolah untuk Fase 2</b><small>${fmtNum(rows.length)} dari ${fmtNum(all.length)} sekolah masuk Fase 2</small></div><input id="rc2F2GroupSearch" type="search" value="${esc(window._rc2F2GroupSearch||'')}" placeholder="Cari nama sekolah, NPSN, kecamatan..." aria-label="Cari sekolah binaan Fase 2" oninput="setFase2GroupSearchRc2(this.value)"></div><div class="table-wrap"><table class="friendly-table"><thead><tr><th>Sekolah</th><th>Status Fase 2</th><th>Fase 1</th><th>Rekonsiliasi</th><th>Nilai Fase 2</th><th>Aksi</th></tr></thead><tbody>${body||emptyRow(6,'Belum ada sekolah binaan yang memasuki tahap Fase 2.')}</tbody></table></div>`;
   };
 })();
 
@@ -24971,11 +25148,17 @@ html[data-theme="dark"] .rc2-mapping-guide-card,
 html[data-theme="dark"] .spj-advanced-detail,
 html[data-theme="dark"] .fin-kpi-btn,
 html[data-theme="dark"] .fin-queue-filters,
+html[data-theme="dark"] .rc2-top-search-bar,
 html[data-theme="dark"] .fin-queue-bulkbar,
 html[data-theme="dark"] .rc2-na-ssp-card{
   background:#0F172A!important;
   border-color:#2A3B54!important;
   color:#E2E8F0!important;
+}
+html[data-theme="dark"] .rc2-top-search-input-wrap input{
+  background:#172235!important;
+  border-color:#334155!important;
+  color:#F1F5F9!important;
 }
 html[data-theme="dark"] .fin-kpi-btn.is-active{
   background:rgba(16,185,129,.14)!important;
