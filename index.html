@@ -2173,6 +2173,17 @@ aside.sidebar *,
   to{transform:scaleX(1)}
 }
 .report-center-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.report-center-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.report-center-filters.has-kecamatan{grid-template-columns:repeat(4,minmax(0,1fr))}
+.report-center-filters .field{min-width:0}
+.report-center-filters .field select,.report-center-filters .field input{width:100%}
+.report-school-wrap{grid-column:1 / -1;background:#f8fbfa;border:1px solid var(--border,#dce3e8);border-radius:14px;padding:12px 14px;margin-top:2px}
+.report-school-wrap-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.report-school-wrap-head label{margin:0;font-weight:800;font-size:.82rem}
+.report-school-count{font-size:.75rem;color:var(--muted,#526577);font-weight:650}
+.report-school-wrap .rc2-top-search-bar{margin-top:8px}
+.report-school-select-row{margin-top:9px}
+.report-school-select-row select{width:100%}
 .report-print-sheet{background:#fff;border:1px solid var(--border);border-radius:16px;padding:22px;margin-top:14px}
 .report-official-letterhead{background:#fff;margin:0 0 12px}
 .report-official-letterhead .official-letterhead{display:grid;grid-template-columns:96px minmax(0,1fr) 96px;align-items:center;min-height:112px}
@@ -2193,10 +2204,10 @@ aside.sidebar *,
 .report-section-title{margin:18px 0 8px;font-size:.95rem;color:var(--primary);border-bottom:1px solid var(--border);padding-bottom:6px}
 .report-table{width:100%;border-collapse:collapse;font-size:.76rem}
 .report-table th,.report-table td{border:1px solid #d8dee3;padding:7px;vertical-align:top}.report-table th{background:#f4f7f6;text-align:left}
-@media(max-width:850px){.report-center-grid{grid-template-columns:1fr 1fr}.report-meta{grid-template-columns:1fr}.report-print-sheet{padding:14px}.report-official-letterhead .official-letterhead{grid-template-columns:64px minmax(0,1fr) 0;min-height:92px}.report-official-letterhead .letterhead-logo img{width:54px;height:68px}.report-official-letterhead .line-government{font-size:.82rem}.report-official-letterhead .line-agency{font-size:.86rem}.report-official-letterhead .letterhead-school{font-size:.78rem}.report-official-letterhead .letterhead-address{font-size:.68rem}.report-official-letterhead .letterhead-contact{font-size:.64rem}}
+@media(max-width:850px){.report-center-grid,.report-center-filters,.report-center-filters.has-kecamatan{grid-template-columns:1fr 1fr}.report-meta{grid-template-columns:1fr}.report-print-sheet{padding:14px}.report-official-letterhead .official-letterhead{grid-template-columns:64px minmax(0,1fr) 0;min-height:92px}.report-official-letterhead .letterhead-logo img{width:54px;height:68px}.report-official-letterhead .line-government{font-size:.82rem}.report-official-letterhead .line-agency{font-size:.86rem}.report-official-letterhead .letterhead-school{font-size:.78rem}.report-official-letterhead .letterhead-address{font-size:.68rem}.report-official-letterhead .letterhead-contact{font-size:.64rem}}
 @media(max-width:600px){
   .submenu-motivation-overlay{left:12px;bottom:12px;width:calc(100vw - 24px)}
-  .report-center-grid{grid-template-columns:1fr}
+  .report-center-grid,.report-center-filters,.report-center-filters.has-kecamatan{grid-template-columns:1fr}
 }
 
 </style>
@@ -12495,26 +12506,128 @@ function renderAssessmentSchoolRc2(matrix,detail,tte,officialAvailable=true){
     ${renderReportTteFooterHtmlRc2(tte,{generated_at:matrix.generated_at,official_available:officialAvailable,role_label:reportRoleRc2()})}</div>`;
 }
 
+function filterReportSchoolsListRc2_(schools, query){
+  const list=Array.isArray(schools)?schools.filter(Boolean):[];
+  const q=String(query||'').trim().toLowerCase();
+  if(!q)return list.slice();
+  const tokens=q.split(/\s+/).filter(Boolean);
+  return list.filter(x=>{
+    const hay=`${String(x.npsn||'')} ${String(x.nama_sekolah||'')} ${String(x.kecamatan||'')}`.toLowerCase();
+    return tokens.every(tok=>hay.includes(tok));
+  });
+}
+window.filterReportSchoolsListRc2_=filterReportSchoolsListRc2_;
+
+function buildReportSchoolOptionsHtmlRc2_(schools, selectedNpsn){
+  const list=Array.isArray(schools)?schools:[];
+  const sel=String(selectedNpsn||'').trim();
+  if(!list.length)return '<option value="">-- Tidak ada sekolah yang cocok --</option>';
+  return `<option value="">-- Pilih sekolah --</option>`+list.map(x=>{
+    const npsn=String(x.npsn||'').trim();
+    const kec=String(x.kecamatan||'').trim();
+    const label=`${npsn} — ${String(x.nama_sekolah||'-').trim()}${kec?` (${kec})`:''}`;
+    return `<option value="${esc(npsn)}" ${sel&&sel===npsn?'selected':''}>${esc(label)}</option>`;
+  }).join('');
+}
+
+function renderReportSchoolPickerHtmlRc2_(schools, labelText){
+  const list=Array.isArray(schools)?schools:[];
+  return `<div class="report-school-wrap" id="reportSchoolWrapRc2" hidden>
+    <div class="report-school-wrap-head">
+      <label for="reportSchoolSearchRc2">${esc(labelText||'Cari & Pilih Sekolah')}</label>
+      <span class="report-school-count" id="reportSchoolCountRc2">${fmtNum(list.length)} sekolah tersedia</span>
+    </div>
+    <div class="rc2-top-search-bar">
+      <div class="rc2-top-search-input-wrap">
+        <label for="reportSchoolSearchRc2" class="sr-only">Cari sekolah untuk laporan (nama SD, NPSN, atau kecamatan)</label>
+        <input id="reportSchoolSearchRc2" type="search" placeholder="Ketik nama SD, NPSN, atau kecamatan..." aria-label="Cari sekolah untuk laporan" autocomplete="off" oninput="filterReportSchoolsSelectRc2(this.value,{autoSelectSingle:true})" onkeydown="if(event.key==='Enter'){event.preventDefault();filterReportSchoolsSelectRc2(this.value,{autoSelectFirst:true});}">
+      </div>
+      <div class="rc2-top-search-actions">
+        <button id="reportSchoolSearchBtnRc2" type="button" class="btn btn-primary btn-sm" onclick="filterReportSchoolsSelectRc2(document.getElementById('reportSchoolSearchRc2')?.value||'',{autoSelectFirst:true})">🔍 Cari</button>
+        <button id="reportSchoolSearchResetRc2" type="button" class="btn btn-light btn-sm" onclick="clearReportSchoolSearchRc2()" hidden>Reset</button>
+      </div>
+    </div>
+    <div class="field report-school-select-row">
+      <label for="reportSchoolRc2" class="sr-only">Daftar sekolah hasil pencarian</label>
+      <select id="reportSchoolRc2">${buildReportSchoolOptionsHtmlRc2_(list,'')}</select>
+    </div>
+  </div>`;
+}
+
+window.filterReportSchoolsSelectRc2=function(query, opts={}){
+  const all=Array.isArray(window._reportSchoolsRc2)?window._reportSchoolsRc2:[];
+  const selEl=$('#reportSchoolRc2');
+  const countEl=$('#reportSchoolCountRc2');
+  const resetBtn=$('#reportSchoolSearchResetRc2');
+  const q=String(query!=null?query:($('#reportSchoolSearchRc2')?.value||'')).trim();
+  if(resetBtn)resetBtn.hidden=!q;
+  const filtered=filterReportSchoolsListRc2_(all, q);
+  const prevVal=String(selEl?.value||'').trim();
+  const exactNpsn=/^\d{8}$/.test(q)?filtered.find(x=>String(x.npsn||'').trim()===q):null;
+  let nextVal='';
+  let autoPicked=false;
+  if(exactNpsn){
+    nextVal=String(exactNpsn.npsn||'').trim();
+    autoPicked=true;
+  }else if(opts.autoSelectSingle!==false && q && filtered.length===1){
+    nextVal=String(filtered[0].npsn||'').trim();
+    autoPicked=true;
+  }else if(opts.preserveCurrent!==false && prevVal && filtered.some(x=>String(x.npsn||'').trim()===prevVal)){
+    nextVal=prevVal;
+  }else if(opts.autoSelectFirst && filtered.length>0){
+    nextVal=String(filtered[0].npsn||'').trim();
+    autoPicked=true;
+  }
+  if(selEl){
+    selEl.innerHTML=buildReportSchoolOptionsHtmlRc2_(filtered, nextVal);
+    selEl.value=nextVal;
+  }
+  if(countEl){
+    if(!q){
+      countEl.textContent=`${fmtNum(all.length)} sekolah tersedia`;
+    }else if(!filtered.length){
+      countEl.textContent=`Tidak ada sekolah yang cocok dari ${fmtNum(all.length)} sekolah`;
+    }else{
+      countEl.textContent=`Menampilkan ${fmtNum(filtered.length)} dari ${fmtNum(all.length)} sekolah${autoPicked?' • otomatis terpilih':''}`;
+    }
+  }
+  return {total:all.length, matched:filtered.length, selected:nextVal};
+};
+
+window.clearReportSchoolSearchRc2=function(){
+  const inp=$('#reportSchoolSearchRc2');
+  if(inp)inp.value='';
+  window.filterReportSchoolsSelectRc2('',{preserveCurrent:true});
+  inp?.focus();
+};
+
 async function arsipPenilaianV5View(){
   const c=$('#mainContent');if(!c)return;
   const [periods,schoolData]=await Promise.all([ensurePeriodeMaster(),isDinas()?safeApi('getSekolah',{}, {data:[]}):isPengawas()?safeApi('getPenugasanPengawas',{}, {data:[]}):Promise.resolve({data:[]})]);
-  const schools=(schoolData?.data||[]).filter(x=>!x.status||upper(x.status)==='AKTIF');
+  const schools=(schoolData?.data||[]).filter(x=>!x.status||upper(x.status)==='AKTIF').slice().sort((a,b)=>String(a.nama_sekolah||a.npsn||'').localeCompare(String(b.nama_sekolah||b.npsn||''),'id'));
   window._reportSchoolsRc2=schools;
   const periodOptions=(periods||[]).map(x=>`<option value="${esc(x.id_periode)}" ${String(x.id_periode)===String(state.selectedPeriode||'')?'selected':''}>${esc(x.nama_periode||x.id_periode)}${x.tahun?` • ${esc(x.tahun)}`:''}</option>`).join('');
   let controls='';
   if(isDinas()){
     const kecs=Array.from(new Set(schools.map(x=>String(x.kecamatan||'').trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'id'));
-    controls=`<div class="report-center-grid"><div class="field"><label>Periode DINAS</label><select id="reportPeriodRc2"><option value="">-- Pilih periode --</option>${periodOptions}</select></div><div class="field"><label>Jenis laporan</label><select id="reportPhaseRc2"><option value="FASE1">Penilaian Fase 1</option><option value="FASE2">Penilaian Fase 2</option><option value="GABUNGAN">Gabungan Fase 1 & Fase 2</option></select></div><div class="field"><label>Cakupan</label><select id="reportScopeRc2" onchange="updateReportScopeControlsRc2()"><option value="ALL">Rekap Semua Sekolah</option><option value="KECAMATAN">Rekap per Kecamatan</option><option value="SEKOLAH">Per Sekolah + 10 Lampiran PDF</option></select></div><div class="field" id="reportKecamatanWrapRc2" hidden><label>Kecamatan</label><select id="reportKecamatanRc2"><option value="">-- Pilih kecamatan --</option>${kecs.map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('')}</select></div><div class="field" id="reportSchoolWrapRc2" hidden><label>Sekolah</label><select id="reportSchoolRc2"><option value="">-- Pilih sekolah --</option>${schools.map(x=>`<option value="${esc(x.npsn)}">${esc(x.npsn)} — ${esc(x.nama_sekolah||'-')}</option>`).join('')}</select></div></div>`;
+    controls=`<div class="report-center-filters" id="reportFiltersGridRc2"><div class="field"><label>Periode DINAS</label><select id="reportPeriodRc2"><option value="">-- Pilih periode --</option>${periodOptions}</select></div><div class="field"><label>Jenis laporan</label><select id="reportPhaseRc2"><option value="FASE1">Penilaian Fase 1</option><option value="FASE2">Penilaian Fase 2</option><option value="GABUNGAN">Gabungan Fase 1 & Fase 2</option></select></div><div class="field"><label>Cakupan</label><select id="reportScopeRc2" onchange="updateReportScopeControlsRc2()"><option value="ALL">Rekap Semua Sekolah</option><option value="KECAMATAN">Rekap per Kecamatan</option><option value="SEKOLAH">Per Sekolah + 10 Lampiran PDF</option></select></div><div class="field" id="reportKecamatanWrapRc2" hidden><label>Kecamatan</label><select id="reportKecamatanRc2"><option value="">-- Pilih kecamatan --</option>${kecs.map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('')}</select></div>${renderReportSchoolPickerHtmlRc2_(schools,'Cari & Pilih Sekolah (SD + 10 Lampiran PDF)')}</div>`;
   }else if(isPengawas()){
-    controls=`<div class="report-center-grid"><div class="field"><label>Periode DINAS</label><select id="reportPeriodRc2"><option value="">-- Pilih periode --</option>${periodOptions}</select></div><div class="field"><label>Jenis laporan</label><input value="Penilaian Fase 1" readonly></div><div class="field"><label>Cakupan</label><select id="reportScopeRc2" onchange="updateReportScopeControlsRc2()"><option value="BINAAN">Rekap Semua Sekolah Binaan</option><option value="SEKOLAH">Per Sekolah Binaan</option></select></div><div class="field" id="reportSchoolWrapRc2" hidden><label>Sekolah Binaan</label><select id="reportSchoolRc2"><option value="">-- Pilih sekolah --</option>${schools.map(x=>`<option value="${esc(x.npsn)}">${esc(x.npsn)} — ${esc(x.nama_sekolah||'-')}</option>`).join('')}</select></div></div>`;
+    controls=`<div class="report-center-filters" id="reportFiltersGridRc2"><div class="field"><label>Periode DINAS</label><select id="reportPeriodRc2"><option value="">-- Pilih periode --</option>${periodOptions}</select></div><div class="field"><label>Jenis laporan</label><input value="Penilaian Fase 1" readonly></div><div class="field"><label>Cakupan</label><select id="reportScopeRc2" onchange="updateReportScopeControlsRc2()"><option value="BINAAN">Rekap Semua Sekolah Binaan</option><option value="SEKOLAH">Per Sekolah Binaan</option></select></div>${renderReportSchoolPickerHtmlRc2_(schools,'Cari & Pilih Sekolah Binaan')}</div>`;
   }else{
-    controls=`<div class="report-center-grid"><div class="field"><label>Periode DINAS</label><select id="reportPeriodRc2"><option value="">-- Pilih periode --</option>${periodOptions}</select></div><div class="field"><label>Jenis laporan</label><select id="reportPhaseRc2"><option value="FASE1">Penilaian Fase 1</option><option value="FASE2">Penilaian Fase 2</option></select></div><div class="field"><label>Sekolah</label><input value="${esc(ownNpsn())} — ${esc(state.user?.nama_sekolah||state.user?.nama_pengguna||'Sekolah')}" readonly></div></div>`;
+    controls=`<div class="report-center-filters" id="reportFiltersGridRc2"><div class="field"><label>Periode DINAS</label><select id="reportPeriodRc2"><option value="">-- Pilih periode --</option>${periodOptions}</select></div><div class="field"><label>Jenis laporan</label><select id="reportPhaseRc2"><option value="FASE1">Penilaian Fase 1</option><option value="FASE2">Penilaian Fase 2</option></select></div><div class="field"><label>Sekolah</label><input value="${esc(ownNpsn())} — ${esc(state.user?.nama_sekolah||state.user?.nama_pengguna||'Sekolah')}" readonly></div></div>`;
   }
   c.innerHTML=head('Pusat Laporan Penilaian','Laporan Penilaian Fase 1 dan Fase 2 dilengkapi tanggal pembuatan laporan serta kode QR (TTE) yang dapat dipindai publik untuk memeriksa keabsahan dokumen.')+`<div class="panel">${controls}<div class="message info" style="margin-top:12px">${isDinas()?'<b>DINAS:</b> rekap semua sekolah atau per kecamatan tanpa lampiran; laporan per sekolah dapat digabung dengan 10 PDF instrumen pindaian. Bagian bawah laporan menampilkan tanggal pembuatan dan QR TTE publik.':isPengawas()?'<b>PENGAWAS:</b> laporan Fase 1 — rekap seluruh sekolah binaan atau per sekolah binaan, lengkap dengan tanggal pembuatan laporan dan QR TTE publik.':'<b>SEKOLAH:</b> laporan Fase 1 dan Fase 2 untuk sekolah sendiri, lengkap dengan tanggal pembuatan laporan dan QR TTE publik.'}</div><div class="toolbar"><button class="btn btn-primary" onclick="loadAssessmentReportRc2()">Muat Laporan</button></div><div id="rc2ArchiveArea" style="margin-top:14px"></div></div>`;
 }
 window.updateReportScopeControlsRc2=function(){
-  const s=$('#reportScopeRc2')?.value||'',k=$('#reportKecamatanWrapRc2'),sch=$('#reportSchoolWrapRc2');
-  if(k)k.hidden=s!=='KECAMATAN';if(sch)sch.hidden=s!=='SEKOLAH';
+  const s=$('#reportScopeRc2')?.value||'',k=$('#reportKecamatanWrapRc2'),sch=$('#reportSchoolWrapRc2'),grid=$('#reportFiltersGridRc2');
+  if(k)k.hidden=s!=='KECAMATAN';
+  if(grid)grid.classList.toggle('has-kecamatan',s==='KECAMATAN');
+  if(sch){
+    sch.hidden=s!=='SEKOLAH';
+    if(s==='SEKOLAH' && document.activeElement?.id==='reportScopeRc2'){
+      setTimeout(()=>$('#reportSchoolSearchRc2')?.focus(),40);
+    }
+  }
 };
 window.loadAssessmentReportRc2=async function(){
   const area=$('#rc2ArchiveArea');if(!area)return;
@@ -25536,11 +25649,15 @@ html[data-theme="dark"] .spj-advanced-detail,
 html[data-theme="dark"] .fin-kpi-btn,
 html[data-theme="dark"] .fin-queue-filters,
 html[data-theme="dark"] .rc2-top-search-bar,
+html[data-theme="dark"] .report-school-wrap,
 html[data-theme="dark"] .fin-queue-bulkbar,
 html[data-theme="dark"] .rc2-na-ssp-card{
   background:#0F172A!important;
   border-color:#2A3B54!important;
   color:#E2E8F0!important;
+}
+html[data-theme="dark"] .report-school-count{
+  color:#94A3B8!important;
 }
 html[data-theme="dark"] .rc2-top-search-input-wrap input{
   background:#172235!important;
