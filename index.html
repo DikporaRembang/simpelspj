@@ -698,7 +698,7 @@ code{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
   .auth-card{padding:21px 15px 24px}
   .brand{gap:9px}
   .app-logo{width:42px;height:42px}
-  .top-actions .btn-light{display:none}
+  .top-actions>.btn-light{display:none}
 }
 
 /* Accessibility */
@@ -2035,6 +2035,34 @@ aside.sidebar *,
 .msg-body{padding:12px 46px 8px}.msg-body h3{margin:0 0 5px;font-size:.94rem}.msg-body p{margin:0;color:#536675;line-height:1.55;white-space:pre-wrap;word-break:break-word;font-size:.84rem}.msg-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-left:46px}.msg-footer>div:first-child{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.msg-status,.msg-legacy,.msg-recipient-summary{font-size:.66rem;font-weight:760;padding:4px 7px;border-radius:8px}.msg-status.unread{background:#FFF4E5;color:#9A5B00}.msg-status.read{background:#EEF5FF;color:#245E9B}.msg-status.done{background:#EAF7EF;color:#176B42}.msg-status.partial{background:#F5F2FF;color:#6846B3}.msg-legacy{background:#F3F4F6;color:#68747D}.msg-recipient-summary{background:#F5F7F8;color:#607281}.msg-actions{display:flex;gap:6px}
 .msg-empty{min-height:230px;border:1px dashed #D7E0E5;border-radius:16px;background:#FBFCFD;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:28px}.msg-empty-icon{width:44px;height:44px;border-radius:14px;background:#EAF7EF;color:#087F5B;display:flex;align-items:center;justify-content:center;font-size:1.25rem;margin-bottom:10px}.msg-empty strong{font-size:.9rem}.msg-empty span{font-size:.78rem;color:#7A8A96;margin-top:5px}.msg-more{text-align:center;padding:8px}
 .msg-modal-backdrop{position:fixed;inset:0;z-index:999;background:rgba(15,23,32,.42);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:18px}.msg-modal{width:min(100%,560px);max-height:min(88vh,720px);overflow:auto;background:#fff;border:1px solid rgba(255,255,255,.7);border-radius:22px;padding:24px;box-shadow:0 28px 70px rgba(15,23,32,.22)}.msg-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}.msg-modal-head small{font-size:.63rem;letter-spacing:1.1px;color:#087F5B;font-weight:850}.msg-modal-head h3{margin:3px 0 0;font-size:1.16rem}.msg-close{border:0;background:#F3F5F6;width:34px;height:34px;border-radius:10px;font-size:1.2rem;cursor:pointer;color:#52616C}.msg-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.pesan-badge{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#B42318;color:#fff;font-size:.66rem;font-weight:850;margin-left:auto}
+.v2620-msg-bell-wrap{position:relative;display:inline-flex;align-items:center}
+.v2620-msg-bell-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 11px;border-radius:11px;border:1px solid #d4dde5;background:#fff;color:#223446;font-size:.78rem;font-weight:750;cursor:pointer;transition:.16s ease}
+.v2620-msg-bell-btn:hover{background:#f4f8fb;border-color:#9bb0c4}
+.v2620-msg-bell-btn.has-unread{border-color:#efb4ae;background:#fff6f5;color:#912018}
+.v2620-msg-bell-badge{display:inline-flex!important;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 6px;border-radius:999px;background:#B42318;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:.67rem;font-weight:850;line-height:1}
+.v2620-msg-bell-badge[hidden]{display:none!important}
+.v2620-msg-popover{position:absolute;top:calc(100% + 8px);right:0;width:min(380px,calc(100vw - 24px));max-height:min(74vh,480px);overflow:auto;background:#fff;border:1px solid #d6e0e9;border-radius:16px;box-shadow:0 18px 44px rgba(16,42,67,.18);z-index:120;padding:12px}
+.v2620-msg-popover[hidden]{display:none!important}
+.v2620-msg-pop-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:2px 4px 10px;border-bottom:1px solid #e7edf2}
+.v2620-msg-pop-head strong{display:block;font-size:.86rem;color:#102a43}
+.v2620-msg-pop-head small{display:block;font-size:.7rem;color:#627d98;margin-top:2px}
+.v2620-msg-pop-list{display:flex;flex-direction:column;gap:8px;padding:10px 0}
+.v2620-msg-pop-item{border:1px solid #e3ebf2;background:#f8fbfd;border-radius:12px;padding:10px 11px;display:flex;flex-direction:column;gap:6px}
+.v2620-msg-pop-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.72rem;color:#486581}
+.v2620-msg-pop-top b{color:#102a43;font-size:.76rem}
+.v2620-msg-pop-subj{font-size:.8rem;font-weight:750;color:#172b4d;line-height:1.35}
+.v2620-msg-pop-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
+.v2620-msg-pop-link{border:0;background:transparent;color:#0b6b4c;font-size:.73rem;font-weight:800;cursor:pointer;padding:2px 0}
+.v2620-msg-pop-link:hover{text-decoration:underline}
+.v2620-msg-pop-empty{padding:16px 8px;text-align:center;color:#627d98;font-size:.78rem;line-height:1.45}
+.v2620-msg-pop-foot{padding-top:8px;border-top:1px solid #e7edf2;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.v2620-home-msg-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 18px;border-radius:16px;border:1px solid #f0c2bc;background:linear-gradient(135deg,#fff8f7,#ffffff);margin-top:12px;box-shadow:0 6px 20px rgba(180,35,24,.06)}
+.v2620-home-msg-banner[hidden]{display:none!important}
+.v2620-home-msg-copy small{display:block;font-size:.66rem;font-weight:850;letter-spacing:.08em;color:#B42318;text-transform:uppercase}
+.v2620-home-msg-copy strong{display:block;font-size:.94rem;color:#172b4d;margin-top:3px}
+.v2620-home-msg-copy p{margin:4px 0 0;font-size:.78rem;color:#486581}
+.v2620-home-msg-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+@media(max-width:700px){.v2620-msg-bell-btn .v2620-msg-bell-label{display:none}.v2620-msg-bell-btn{padding:7px 9px}.v2620-msg-popover{position:fixed;top:62px;left:12px;right:12px;width:auto}.v2620-msg-popover .btn{display:inline-flex!important;min-width:auto!important;min-height:28px!important;padding:5px 11px!important}.v2620-msg-popover .btn span{display:inline!important}body[data-role] .topbar .brand>div{min-width:0;overflow:hidden}}@media(max-width:480px){body[data-role] .topbar .brand .top-role,body[data-role] .topbar .brand small{display:none!important}}
 @media(max-width:700px){.msg-hero{align-items:flex-start;flex-direction:column;padding:18px}.msg-hero .btn{width:100%}.msg-tabs{width:100%;overflow:auto}.msg-tab{white-space:nowrap;flex:0 0 auto}.msg-card{padding:14px}.msg-body,.msg-footer{padding-left:0}.msg-body{padding-top:10px}.msg-footer{align-items:flex-start;flex-direction:column}.msg-actions{width:100%}.msg-actions .btn{flex:1}.msg-kind{display:none}.msg-modal{border-radius:18px;padding:18px}}
 
 .submenu-motivation-overlay{
@@ -2628,7 +2656,17 @@ const _API_READ_CACHE_TTL_MS_ = {
   getSekolah: 60000,
   getWorkflowOverview: 45000,
   getMaintenanceStatus: 60000,
-  getTutorialSimpelSpj: 180000
+  getTutorialSimpelSpj: 180000,
+  getPenugasanPengawas: 45000,
+  getPenugasanDashboardDinas: 30000,
+  getKeberatanPenilaian: 30000,
+  getUserReadiness: 30000,
+  getKesiapanSekolahBinaan: 30000,
+  getAssessmentDashboardBuckets: 20000,
+  getFinalisasiQueueDinas: 20000,
+  getBkuImportPeriods: 45000,
+  getBkuBookSummaries: 30000,
+  getJumlahPesanBelum: 25000
 };
 const _API_READ_SAFE_RETRY_ = new Set([
   'getSession','refreshSession','getMaintenanceStatus','getWorkflowOverview',
@@ -2636,7 +2674,9 @@ const _API_READ_SAFE_RETRY_ = new Set([
   'getSekolah','getSekolahByUser','getPenugasanPengawas','getPenugasanDashboardDinas',
   'getStatusSPJ','getRingkasanSPJ','getPipelinePenilaianSPJ','getDokumenSPJ',
   'getRekapPaguRKAS','rkasAktif','getTutorialSimpelSpj','getKesiapanSekolahBinaan',
-  'getDaftarArsipPenilaianV5','getPaketPenilaianSPJ','getBkuBookSummaries'
+  'getDaftarArsipPenilaianV5','getPaketPenilaianSPJ','getBkuBookSummaries',
+  'getKeberatanPenilaian','getJumlahPesanBelum','getUserReadiness',
+  'getAssessmentDashboardBuckets','getFinalisasiQueueDinas','getBkuImportPeriods'
 ]);
 const _apiReadCache_ = new Map();
 const _inFlightApiRead_ = new Map();
@@ -2762,20 +2802,30 @@ async function api(action, payload={}){
   const requestToken = String((payload && payload.token) || state.token || '');
   const isReadAction = _API_READ_SAFE_RETRY_.has(action) || !!_API_READ_CACHE_TTL_MS_[action] || /^(get|list|cariGlobal|rkasAktif|rkasHistory|verifikasiPengesahan)/i.test(String(action||''));
   const cacheTtl = _API_READ_CACHE_TTL_MS_[action] || 0;
-  const cacheKey = isReadAction ? `${action}|${requestToken.slice(-12)}|${JSON.stringify(payload||{})}` : '';
+  const forceBypass = !!(payload && (payload.forceRefresh || payload.bypassCache));
+  const normalizedPayload = Object.assign({}, payload || {});
+  delete normalizedPayload.forceRefresh;
+  delete normalizedPayload.bypassCache;
+  const baseCacheKey = isReadAction ? `${action}|${requestToken.slice(-12)}|${JSON.stringify(normalizedPayload)}` : '';
+  const inFlightKey = isReadAction ? `${action}|${requestToken.slice(-12)}|${JSON.stringify(payload||{})}` : '';
 
   if(!isReadAction){
     clearFrontendApiReadCache_();
-  }else if(cacheTtl && _apiReadCache_.has(cacheKey)){
-    const entry = _apiReadCache_.get(cacheKey);
+  }else if(forceBypass){
+    const prefix = `${action}|`;
+    for(const k of Array.from(_apiReadCache_.keys())){
+      if(String(k).startsWith(prefix)) _apiReadCache_.delete(k);
+    }
+  }else if(cacheTtl && _apiReadCache_.has(baseCacheKey)){
+    const entry = _apiReadCache_.get(baseCacheKey);
     if(entry && (Date.now() - entry.at) < cacheTtl){
       return entry.data;
     }
-    _apiReadCache_.delete(cacheKey);
+    _apiReadCache_.delete(baseCacheKey);
   }
 
-  if(isReadAction && _inFlightApiRead_.has(cacheKey)){
-    return _inFlightApiRead_.get(cacheKey);
+  if(isReadAction && _inFlightApiRead_.has(inFlightKey)){
+    return _inFlightApiRead_.get(inFlightKey);
   }
 
   const runPromise = (async()=>{
@@ -2789,7 +2839,7 @@ async function api(action, payload={}){
           const res = await _executeApiFetchOnce_(action, payload, requestToken);
           if(typeof window._hideSimpelQueueNotice_ === 'function') window._hideSimpelQueueNotice_();
           if(cacheTtl && res && res.success){
-            _apiReadCache_.set(cacheKey, { at: Date.now(), data: res });
+            _apiReadCache_.set(baseCacheKey, { at: Date.now(), data: res });
           }
           return res;
         }catch(err){
@@ -2813,11 +2863,11 @@ async function api(action, payload={}){
   })();
 
   if(isReadAction){
-    _inFlightApiRead_.set(cacheKey, runPromise);
+    _inFlightApiRead_.set(inFlightKey, runPromise);
     try{
       return await runPromise;
     }finally{
-      _inFlightApiRead_.delete(cacheKey);
+      _inFlightApiRead_.delete(inFlightKey);
     }
   }
   return await runPromise;
@@ -3275,6 +3325,7 @@ async function doLogin(e){
     });
     clearSensitiveFrontendCaches_('login-transition');
     state.token=r.token; state.user=r.user || {};
+    window.__initialMsgNotifSummary = (r && r.unread_summary && r.unread_summary.success) ? r.unread_summary : null;
     if(isSchool() && !state.user.npsn && /^\d{8}$/.test(String(state.user.username||''))){
       state.user.npsn = String(state.user.username);
     }
@@ -3827,7 +3878,17 @@ function noteUserActivity(){
 ['click','keydown','pointerdown','mousemove','touchstart'].forEach(ev=>document.addEventListener(ev,noteUserActivity,{passive:true}));
 
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible') noteUserActivity();
+  if(document.visibilityState==='visible'){
+    noteUserActivity();
+    try{
+      if(state.token && typeof updateUnreadMessageBadge==='function'){
+        const lastCheck = Number(window.__msgNotifState?.fetchedAt || 0);
+        if(!lastCheck || (Date.now() - lastCheck) >= 90000){
+          updateUnreadMessageBadge({ force: true, showToastOnNew: true }).catch(()=>{});
+        }
+      }
+    }catch(_){}
+  }
 });
 
 function stopSessionHeartbeat(){
@@ -4065,6 +4126,9 @@ async function logout(options={}){
   invalidateRkasFrontendCaches();
   clearFrontendApiReadCache_();
   clearSensitiveFrontendCaches_('logout');
+  window.__initialMsgNotifSummary = null;
+  window.__msgNotifState = { count: 0, notifications: [], ttl_days: 7, fetchedAt: 0 };
+  window.__lastNotifiedMsgKeyV2620 = '';
   state.token=''; state.user=null;
   try{sessionStorage.removeItem('simpel_token');}catch(_){}
   resetViewNavigationState();
@@ -4080,16 +4144,23 @@ async function startApp(){
   // Setiap login/re-login harus memulai router dari state bersih.
   // Ini mencegah lock navigasi dari sesi/role sebelumnya.
   resetViewNavigationState();
+  const initialNotif = window.__initialMsgNotifSummary || null;
+  window.__initialMsgNotifSummary = null;
+  if(initialNotif && typeof window.applyUnreadMessageSummaryV2620_ === 'function'){
+    window.applyUnreadMessageSummaryV2620_(initialNotif, { showToastOnNew: false });
+  }
   renderShell();
 
   // Beranda tampil lebih dahulu, proses tambahan berjalan di belakang.
   await loadView('home');
 
-  // Konfigurasi pemeriksaan dimuat secara lazy saat modul yang membutuhkannya dibuka.
-  // Jangan menambah request backend bersamaan dengan dashboard awal.
-  setTimeout(()=>{
-    updateUnreadMessageBadge().catch(e=>console.warn('Gagal memuat badge pesan:',e));
-  },1200);
+  if(initialNotif && typeof window.applyUnreadMessageSummaryV2620_ === 'function'){
+    window.applyUnreadMessageSummaryV2620_(initialNotif, { showToastOnNew: true });
+  }else{
+    setTimeout(()=>{
+      updateUnreadMessageBadge({ showToastOnNew: true }).catch(e=>console.warn('Gagal memuat badge pesan:',e));
+    },600);
+  }
 }
 
 
@@ -4117,14 +4188,14 @@ function showSubmenuMotivation(viewLabel){
   const finish=()=>{
     if(closed)return;
     closed=true;
-    const wait=Math.max(0,520-(Date.now()-started));
+    const wait=Math.max(0,260-(Date.now()-started));
     setTimeout(()=>{
       overlay.classList.add('fade');
       overlay.classList.remove('is-shown');
-      setTimeout(()=>overlay.remove(),320);
+      setTimeout(()=>overlay.remove(),240);
     },wait);
   };
-  setTimeout(finish,2100);
+  setTimeout(finish,1400);
   return {finish};
 }
 function sidebarViewLabel_(view){
@@ -4198,6 +4269,14 @@ function renderShell(){
           <span class="muted v253-user-summary" style="font-weight:600; display:inline-flex; align-items:center; gap:8px;">
             ${schoolInfoText}
           </span>
+          <div class="v2620-msg-bell-wrap" id="topMsgNotifWrap">
+            <button type="button" class="v2620-msg-bell-btn" id="topMsgNotifBtn" onclick="window.toggleTopMsgNotifPopoverV2620_(event)" aria-haspopup="true" aria-expanded="false" aria-label="Notifikasi pesan masuk" title="Notifikasi pesan masuk">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+              <span class="v2620-msg-bell-label">Pesan</span>
+              <span class="v2620-msg-bell-badge" id="topMsgNotifBadge" hidden>0</span>
+            </button>
+            <div class="v2620-msg-popover" id="topMsgNotifPopover" role="region" aria-label="Daftar notifikasi pesan masuk" hidden></div>
+          </div>
           ${window.renderThemeToggleBtnHtml_('v253-top-theme-btn')}
           <button class="btn btn-light btn-sm" id="logoutBtn">Keluar</button>
         </div>
@@ -4262,6 +4341,10 @@ function renderShell(){
   });
   window.applyThemeMode_(window.getThemeMode_());
   window.applySidebarCollapsed_(window.getSidebarCollapsed_());
+  if(typeof window.bindMsgNotifGlobalEventsV2620_==='function') window.bindMsgNotifGlobalEventsV2620_();
+  if(typeof window.applyUnreadMessageSummaryV2620_==='function' && window.__msgNotifState){
+    window.applyUnreadMessageSummaryV2620_(window.__msgNotifState, { showToastOnNew: false });
+  }
   initGlobalSearch();
   checkMaintenanceForCurrentUser_();
 }
@@ -10340,10 +10423,14 @@ async function loadPesanData(){
   area.innerHTML=loading('Memuat '+pesanBoxTitle_().toLowerCase()+'...');
   try{
     const res=await safeApi('getPesan',{box:_pesanBox,limit:_pesanLimit,mark_read:_pesanBox==='INBOX'},{data:[],has_more:false});
-    const unreadRes=await safeApi('getJumlahPesanBelum',{}, {count:0});
-    const unread=Number(unreadRes.count||0),pill=$('#msgUnreadPill');
-    if(pill) pill.textContent=unread>0?String(unread):'';
-    updateUnreadMessageBadgeFromCount_(unread);
+    const unreadSummary=res.unread_summary || {count:_pesanBox==='INBOX'?0:(window.__msgNotifState?.count||0),notifications:[],ttl_days:7};
+    if(typeof window.applyUnreadMessageSummaryV2620_==='function'){
+      window.applyUnreadMessageSummaryV2620_(unreadSummary, { showToastOnNew: false });
+    }else{
+      const unread=Number(unreadSummary.count||0),pill=$('#msgUnreadPill');
+      if(pill) pill.textContent=unread>0?String(unread):'';
+      updateUnreadMessageBadgeFromCount_(unread);
+    }
     const list=res.data||[];
     if(!list.length){
       const copy=_pesanBox==='SENT'?'Belum ada pesan yang Anda kirim.':_pesanBox==='DONE'?'Belum ada pesan yang diselesaikan.':'Kotak masuk bersih. Tidak ada pesan aktif.';
@@ -10394,8 +10481,14 @@ window.openKirimPesanModal=async function(){
 
 window.openBalasPesanModal=async function(idPesan,pengirimAsal,subjekAsal=''){
   const idempotencyKey=_newMessageIdempotencyKey_();
-  try{ if(idPesan) await api('updateStatusPesan',{id_pesan:idPesan,status_baca:'DIBACA'}); }catch(e){ console.warn(e); }
-  updateUnreadMessageBadge();
+  try{
+    if(idPesan){
+      const st=await api('updateStatusPesan',{id_pesan:idPesan,status_baca:'DIBACA'});
+      if(st?.unread_summary && typeof window.applyUnreadMessageSummaryV2620_==='function'){
+        window.applyUnreadMessageSummaryV2620_(st.unread_summary, { showToastOnNew: false });
+      }
+    }
+  }catch(e){ console.warn(e); }
   const wrap=document.createElement('div');wrap.id='balasModal';
   wrap.innerHTML=`<div class="msg-modal-backdrop"><div class="msg-modal"><div class="msg-modal-head"><div><small>BALAS PESAN</small><h3>${esc(subjekAsal||'Koordinasi')}</h3></div><button class="msg-close" type="button" onclick="$('#balasModal').remove()">×</button></div><form id="formBalasPesan"><div class="field"><label>Isi Balasan</label><textarea id="balasIsi" maxlength="5000" rows="5" required placeholder="Tuliskan balasan..."></textarea></div><div id="balasMsg"></div><div class="msg-modal-actions"><button type="button" class="btn btn-light" onclick="$('#balasModal').remove()">Batal</button><button class="btn btn-primary">Kirim & Selesaikan</button></div></form></div></div>`;
   document.body.appendChild(wrap);
@@ -10406,7 +10499,12 @@ window.openBalasPesanModal=async function(idPesan,pengirimAsal,subjekAsal=''){
     if(button){button.disabled=true;button.dataset.originalText=button.textContent;button.textContent='Mengirim…';}
     try{
       await api('kirimPesan',{data:{tujuan:pengirimAsal,subjek:'Re: '+String(subjekAsal||'Koordinasi').replace(/^Re:\s*/i,''),isi_pesan:isi,kategori:'BALASAN',idempotency_key:idempotencyKey}});
-      if(idPesan)await api('updateStatusPesan',{id_pesan:idPesan,status_baca:'SELESAI'});
+      if(idPesan){
+        const doneRes=await api('updateStatusPesan',{id_pesan:idPesan,status_baca:'SELESAI'});
+        if(doneRes?.unread_summary && typeof window.applyUnreadMessageSummaryV2620_==='function'){
+          window.applyUnreadMessageSummaryV2620_(doneRes.unread_summary, { showToastOnNew: false });
+        }
+      }
       toast('Balasan terkirim dan pesan diselesaikan.','ok');$('#balasModal').remove();await loadPesanData();
     }catch(err){
       $('#balasMsg').innerHTML=msg(errorText(err));
@@ -10417,18 +10515,265 @@ window.openBalasPesanModal=async function(idPesan,pengirimAsal,subjekAsal=''){
 
 window.tutupNotifikasiPesan=async function(idPesan){
   if(!idPesan||!confirm('Tandai pesan ini selesai?'))return;
-  try{await api('updateStatusPesan',{id_pesan:idPesan,status_baca:'SELESAI'});await loadPesanData();}
-  catch(err){toast(errorText(err),'error');}
+  try{
+    const doneRes=await api('updateStatusPesan',{id_pesan:idPesan,status_baca:'SELESAI'});
+    if(doneRes?.unread_summary && typeof window.applyUnreadMessageSummaryV2620_==='function'){
+      window.applyUnreadMessageSummaryV2620_(doneRes.unread_summary, { showToastOnNew: false });
+    }
+    await loadPesanData();
+  }catch(err){toast(errorText(err),'error');}
 };
 
-function updateUnreadMessageBadgeFromCount_(count){
-  const pesanBtn=document.querySelector('[data-view="pesan"]'); if(!pesanBtn)return;
-  pesanBtn.querySelector('.pesan-badge')?.remove();
-  if(Number(count)>0){const b=document.createElement('span');b.className='pesan-badge';b.textContent=Number(count)>99?'99+':String(count);pesanBtn.appendChild(b);}
+window.__msgNotifState = window.__msgNotifState || { count: 0, notifications: [], ttl_days: 7, fetchedAt: 0 };
+window.__lastNotifiedMsgKeyV2620 = window.__lastNotifiedMsgKeyV2620 || '';
+
+function parseMsgTimeMsV2620_(item){
+  if(item && Number.isFinite(Number(item.timestamp_ms)) && Number(item.timestamp_ms) > 0){
+    return Number(item.timestamp_ms);
+  }
+  const raw = String((item && item.tanggal) || '').trim();
+  if(raw){
+    const mYmd = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+    if(mYmd){
+      const parsed = Date.parse(`${mYmd[1]}-${mYmd[2]}-${mYmd[3]}T${mYmd[4]||'00'}:${mYmd[5]||'00'}:${mYmd[6]||'00'}+07:00`);
+      if(!isNaN(parsed)) return parsed;
+    }
+    const mDmy = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/);
+    if(mDmy){
+      const parsed2 = Date.parse(`${mDmy[3]}-${mDmy[2]}-${mDmy[1]}T${mDmy[4]||'00'}:${mDmy[5]||'00'}:${mDmy[6]||'00'}+07:00`);
+      if(!isNaN(parsed2)) return parsed2;
+    }
+    const direct = Date.parse(raw);
+    if(!isNaN(direct)) return direct;
+  }
+  const idMatch = String((item && item.id_pesan) || '').match(/^MSG-(\d{12,14})-/);
+  return idMatch ? Number(idMatch[1]) : 0;
 }
-async function updateUnreadMessageBadge(){
-  try{const res=await safeApi('getJumlahPesanBelum',{}, {count:0});updateUnreadMessageBadgeFromCount_(res.count||0);}
-  catch(e){console.warn('Gagal memuat jumlah pesan:',e);}
+window.parseMsgTimeMsV2620_ = parseMsgTimeMsV2620_;
+
+function filterActiveMsgNotifSummaryV2620_(summary, nowMs = Date.now()){
+  const src = summary && typeof summary === 'object' ? summary : {};
+  const ttlDays = Math.max(1, Number(src.ttl_days || 7));
+  const ttlMs = ttlDays * 86400000;
+  const rawList = Array.isArray(src.notifications) ? src.notifications : [];
+  const activeItems = rawList.filter(item => {
+    if(!item || !item.id_pesan) return false;
+    const ts = parseMsgTimeMsV2620_(item);
+    if(ts > 0 && (nowMs - ts) > ttlMs) return false;
+    return true;
+  });
+  let count = Number(src.count || 0);
+  if(rawList.length > 0 && activeItems.length === 0 && count <= rawList.length){
+    count = 0;
+  } else if(rawList.length > 0 && activeItems.length < rawList.length){
+    const expiredCount = rawList.length - activeItems.length;
+    count = Math.max(activeItems.length, count - expiredCount);
+  }
+  return { count: Math.max(0, count), notifications: activeItems, ttl_days: ttlDays, fetchedAt: nowMs };
+}
+window.filterActiveMsgNotifSummaryV2620_ = filterActiveMsgNotifSummaryV2620_;
+
+function formatMsgAgeLabelV2620_(item, nowMs = Date.now()){
+  const ts = parseMsgTimeMsV2620_(item);
+  if(!ts) return String((item && item.tanggal) || '').slice(0, 16) || 'Baru';
+  const diffMin = Math.max(0, Math.floor((nowMs - ts) / 60000));
+  if(diffMin < 2) return 'Baru saja';
+  if(diffMin < 60) return `${diffMin} menit lalu`;
+  const diffHr = Math.floor(diffMin / 60);
+  if(diffHr < 24) return `${diffHr} jam lalu`;
+  const diffDay = Math.floor(diffHr / 24);
+  return `${diffDay} hari lalu`;
+}
+
+function updateUnreadMessageBadgeFromCount_(count){
+  const n = Math.max(0, Number(count) || 0);
+  const label = n > 99 ? '99+' : String(n);
+  const pesanBtn = document.querySelector('[data-view="pesan"]');
+  if(pesanBtn){
+    pesanBtn.querySelector('.pesan-badge')?.remove();
+    if(n > 0){
+      const b = document.createElement('span');
+      b.className = 'pesan-badge';
+      b.textContent = label;
+      pesanBtn.appendChild(b);
+    }
+  }
+  const bellBtn = document.getElementById('topMsgNotifBtn');
+  const bellBadge = document.getElementById('topMsgNotifBadge');
+  if(bellBtn) bellBtn.classList.toggle('has-unread', n > 0);
+  if(bellBadge){
+    bellBadge.textContent = label;
+    bellBadge.hidden = n <= 0;
+  }
+  const pill = document.getElementById('msgUnreadPill');
+  if(pill) pill.textContent = n > 0 ? label : '';
+}
+
+function renderTopMsgNotifPopoverV2620_(){
+  const pop = document.getElementById('topMsgNotifPopover');
+  if(!pop) return;
+  const st = window.__msgNotifState || { count: 0, notifications: [], ttl_days: 7 };
+  const ttl = Math.max(1, Number(st.ttl_days || 7));
+  const list = Array.isArray(st.notifications) ? st.notifications : [];
+  const head = `<div class="v2620-msg-pop-head">
+    <div>
+      <strong>Notifikasi Pesan Masuk (${fmtNum(st.count || 0)})</strong>
+      <small>Hilang otomatis setelah dibaca atau setelah ${ttl} hari</small>
+    </div>
+    <button type="button" class="msg-close" aria-label="Tutup notifikasi" onclick="window.closeTopMsgNotifPopoverV2620_()" style="width:28px;height:28px;font-size:1rem">×</button>
+  </div>`;
+  const body = list.length
+    ? `<div class="v2620-msg-pop-list">${list.map(x => {
+        const km = pesanKategoriMeta_(x.kategori);
+        return `<div class="v2620-msg-pop-item" data-notif-id="${esc(x.id_pesan)}">
+          <div class="v2620-msg-pop-top">
+            <span><b>${esc(x.pengirim_label || x.pengirim || 'Pengguna')}</b> · ${esc(km.label)}</span>
+            <span>${esc(formatMsgAgeLabelV2620_(x))}</span>
+          </div>
+          <div class="v2620-msg-pop-subj">${esc(x.subjek || 'Pesan Masuk')}</div>
+          <div class="v2620-msg-pop-actions">
+            <button type="button" class="v2620-msg-pop-link" onclick="window.openNotificationTargetV2620_('${esc(x.id_pesan)}')">Buka Pesan →</button>
+            <button type="button" class="btn btn-light btn-sm" style="padding:3px 9px;font-size:.7rem;min-height:26px" onclick="window.markSingleMsgNotifReadV2620_('${esc(x.id_pesan)}',event)">Tandai Dibaca</button>
+          </div>
+        </div>`;
+      }).join('')}</div>`
+    : `<div class="v2620-msg-pop-empty">Tidak ada notifikasi pesan masuk baru.<br>Notifikasi yang sudah dibaca atau lebih dari ${ttl} hari akan hilang otomatis.</div>`;
+  const foot = `<div class="v2620-msg-pop-foot">
+    <span class="muted" style="font-size:.7rem">${Number(st.count||0) > list.length ? `+${fmtNum(Number(st.count||0)-list.length)} pesan lainnya` : 'Kotak Pesan Resmi'}</span>
+    <button type="button" class="btn btn-primary btn-sm" style="min-height:30px;padding:5px 11px;font-size:.75rem" onclick="window.closeTopMsgNotifPopoverV2620_();loadView('pesan');">Buka Kotak Masuk →</button>
+  </div>`;
+  pop.innerHTML = head + body + foot;
+}
+
+function renderHomeMsgNotifBannerV2620_(){
+  const host = document.getElementById('homeMsgNotifBanner');
+  if(!host) return;
+  const st = filterActiveMsgNotifSummaryV2620_(window.__msgNotifState || { count: 0, notifications: [], ttl_days: 7 });
+  const count = Number(st.count || 0);
+  if(count <= 0){
+    host.hidden = true;
+    host.innerHTML = '';
+    return;
+  }
+  const latest = (st.notifications && st.notifications[0]) || null;
+  const ttl = Math.max(1, Number(st.ttl_days || 7));
+  const titleText = latest
+    ? `${count === 1 ? 'Pesan masuk baru' : `${fmtNum(count)} pesan masuk belum dibaca`} — ${latest.subjek || 'Pesan Koordinasi'}`
+    : `${fmtNum(count)} pesan masuk belum dibaca`;
+  const descText = latest
+    ? `Dari: ${latest.pengirim_label || latest.pengirim || '-'} (${formatMsgAgeLabelV2620_(latest)}). Notifikasi ini hilang otomatis saat dibaca atau setelah ${ttl} hari.`
+    : `Notifikasi ini hilang otomatis setelah pesan dibaca atau setelah ${ttl} hari.`;
+  host.hidden = false;
+  host.innerHTML = `<div class="v2620-home-msg-copy">
+      <small>NOTIFIKASI PESAN MASUK (${fmtNum(count)})</small>
+      <strong>${esc(titleText)}</strong>
+      <p>${esc(descText)}</p>
+    </div>
+    <div class="v2620-home-msg-actions">
+      ${latest && latest.id_pesan ? `<button type="button" class="btn btn-light btn-sm" onclick="window.markSingleMsgNotifReadV2620_('${esc(latest.id_pesan)}',event)">Tandai Dibaca</button>` : ''}
+      <button type="button" class="btn btn-primary btn-sm" onclick="loadView('pesan')">Baca Pesan →</button>
+    </div>`;
+}
+window.renderHomeMsgNotifBannerV2620_ = renderHomeMsgNotifBannerV2620_;
+
+function applyUnreadMessageSummaryV2620_(summary, opts = {}){
+  const clean = filterActiveMsgNotifSummaryV2620_(summary);
+  window.__msgNotifState = clean;
+  updateUnreadMessageBadgeFromCount_(clean.count);
+  renderTopMsgNotifPopoverV2620_();
+  renderHomeMsgNotifBannerV2620_();
+  if(opts.showToastOnNew && clean.count > 0 && state.view !== 'pesan'){
+    const top = clean.notifications && clean.notifications[0];
+    const notifyKey = `${clean.count}|${top ? top.id_pesan : ''}`;
+    if(notifyKey && window.__lastNotifiedMsgKeyV2620 !== notifyKey){
+      window.__lastNotifiedMsgKeyV2620 = notifyKey;
+      const msgText = top
+        ? `Pesan masuk baru dari ${top.pengirim_label || top.pengirim}: ${top.subjek || 'Koordinasi'}`
+        : `Anda memiliki ${clean.count} pesan masuk belum dibaca.`;
+      toast(msgText, 'ok', 4200);
+    }
+  }else if(clean.count === 0){
+    window.__lastNotifiedMsgKeyV2620 = '';
+  }
+  return clean;
+}
+window.applyUnreadMessageSummaryV2620_ = applyUnreadMessageSummaryV2620_;
+
+window.closeTopMsgNotifPopoverV2620_ = function(){
+  const pop = document.getElementById('topMsgNotifPopover');
+  const btn = document.getElementById('topMsgNotifBtn');
+  if(pop) pop.hidden = true;
+  if(btn) btn.setAttribute('aria-expanded', 'false');
+};
+
+window.toggleTopMsgNotifPopoverV2620_ = function(ev){
+  if(ev) ev.stopPropagation();
+  const pop = document.getElementById('topMsgNotifPopover');
+  const btn = document.getElementById('topMsgNotifBtn');
+  if(!pop || !btn) return;
+  const willOpen = !!pop.hidden;
+  if(willOpen){
+    renderTopMsgNotifPopoverV2620_();
+    pop.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+  }else{
+    window.closeTopMsgNotifPopoverV2620_();
+  }
+};
+
+window.openNotificationTargetV2620_ = async function(idPesan){
+  window.closeTopMsgNotifPopoverV2620_();
+  try{
+    if(idPesan){
+      const r = await api('updateStatusPesan', { id_pesan: idPesan, status_baca: 'DIBACA' });
+      if(r?.unread_summary) applyUnreadMessageSummaryV2620_(r.unread_summary, { showToastOnNew: false });
+    }
+  }catch(_){}
+  await loadView('pesan');
+};
+
+window.markSingleMsgNotifReadV2620_ = async function(idPesan, ev){
+  if(ev) ev.stopPropagation();
+  if(!idPesan) return;
+  try{
+    const r = await api('updateStatusPesan', { id_pesan: idPesan, status_baca: 'DIBACA' });
+    if(r?.unread_summary){
+      applyUnreadMessageSummaryV2620_(r.unread_summary, { showToastOnNew: false });
+    }else{
+      const prev = window.__msgNotifState || { count: 0, notifications: [], ttl_days: 7 };
+      const filtered = (prev.notifications || []).filter(x => x.id_pesan !== idPesan);
+      applyUnreadMessageSummaryV2620_({
+        count: Math.max(0, Number(prev.count || 0) - 1),
+        notifications: filtered,
+        ttl_days: prev.ttl_days || 7
+      }, { showToastOnNew: false });
+    }
+    toast('Notifikasi pesan ditandai sudah dibaca.', 'ok', 2200);
+  }catch(e){
+    toast(errorText(e), 'error');
+  }
+};
+
+window.bindMsgNotifGlobalEventsV2620_ = function(){
+  if(window.__msgNotifDocBoundV2620) return;
+  window.__msgNotifDocBoundV2620 = true;
+  document.addEventListener('click', ev => {
+    const wrap = document.getElementById('topMsgNotifWrap');
+    const pop = document.getElementById('topMsgNotifPopover');
+    if(!wrap || !pop || pop.hidden) return;
+    if(!wrap.contains(ev.target)) window.closeTopMsgNotifPopoverV2620_();
+  });
+  document.addEventListener('keydown', ev => {
+    if(ev.key === 'Escape') window.closeTopMsgNotifPopoverV2620_();
+  });
+};
+
+async function updateUnreadMessageBadge(opts = {}){
+  try{
+    const payload = opts && opts.force ? { bypassCache: true } : {};
+    const res = await safeApi('getJumlahPesanBelum', payload, { count: 0, notifications: [], ttl_days: 7 });
+    applyUnreadMessageSummaryV2620_(res, { showToastOnNew: !!opts.showToastOnNew });
+  }catch(e){ console.warn('Gagal memuat jumlah pesan:', e); }
 }
 
 // Cache lokal frontend untuk opsi target sekolah pada modul audit/cross-check
@@ -17422,6 +17767,8 @@ window.showAssessmentBucketFast=function(bucketId){
           ${typeof window.renderLifecycleStepperHtmlV254_==='function' ? window.renderLifecycleStepperHtmlV254_(Math.min(nextIndex,4), Math.min(nextIndex,4), []) : ''}
         </section>
 
+        <section id="homeMsgNotifBanner" class="v2620-home-msg-banner" hidden></section>
+
         ${appealSection}
 
         <section id="roleReadinessPanel" class="pipeline-readiness-shell">${loading('Memuat posisi kelengkapan dan penilaian...')}</section>
@@ -17438,6 +17785,7 @@ window.showAssessmentBucketFast=function(bucketId){
 
         <div class="v225-support">${support}</div>
       </div>`;
+    if(typeof window.renderHomeMsgNotifBannerV2620_==='function') window.renderHomeMsgNotifBannerV2620_();
     setTimeout(()=>window.renderRoleReadinessPanel?.(),0);
   });
 
@@ -23519,6 +23867,7 @@ html[data-theme="dark"] .v253-theme-btn,
 html[data-theme="dark"] body[data-role] .topbar .v253-theme-btn,
 html[data-theme="dark"] .v253-sidebar-toggle-btn,
 html[data-theme="dark"] body[data-role] .topbar .v253-sidebar-toggle-btn,
+html[data-theme="dark"] body[data-role] .topbar .v2620-msg-bell-btn,
 html[data-theme="dark"] body[data-role] .topbar .mobile-menu,
 html[data-theme="dark"] body[data-role] .topbar #logoutBtn,
 html[data-theme="dark"] #logoutBtn{
@@ -23527,6 +23876,44 @@ html[data-theme="dark"] #logoutBtn{
   color:#F1F5F9!important;
   -webkit-text-fill-color:#F1F5F9!important;
 }
+html[data-theme="dark"] body[data-role] .topbar .v2620-msg-bell-btn.has-unread{
+  background:rgba(185,28,28,.22)!important;
+  border-color:rgba(248,113,113,.55)!important;
+  color:#FECACA!important;
+  -webkit-text-fill-color:#FECACA!important;
+}
+html[data-theme="dark"] .v2620-msg-popover{
+  background:#111B2E!important;
+  border-color:#2D3F59!important;
+  color:#F1F5F9!important;
+  box-shadow:0 18px 44px rgba(2,6,23,.55)!important;
+}
+html[data-theme="dark"] .v2620-msg-pop-head,
+html[data-theme="dark"] .v2620-msg-pop-foot{
+  border-color:#24344D!important;
+}
+html[data-theme="dark"] .v2620-msg-pop-head strong,
+html[data-theme="dark"] .v2620-msg-pop-top b,
+html[data-theme="dark"] .v2620-msg-pop-subj{
+  color:#F8FAFC!important;
+  -webkit-text-fill-color:#F8FAFC!important;
+}
+html[data-theme="dark"] .v2620-msg-pop-head small,
+html[data-theme="dark"] .v2620-msg-pop-top,
+html[data-theme="dark"] .v2620-msg-pop-empty{
+  color:#94A3B8!important;
+}
+html[data-theme="dark"] .v2620-msg-pop-item{
+  background:#172338!important;
+  border-color:#2B3E5B!important;
+}
+html[data-theme="dark"] .v2620-home-msg-banner{
+  background:linear-gradient(135deg,rgba(127,29,29,.28),#111B2E)!important;
+  border-color:rgba(248,113,113,.4)!important;
+}
+html[data-theme="dark"] .v2620-home-msg-copy strong{color:#F8FAFC!important}
+html[data-theme="dark"] .v2620-home-msg-copy p{color:#CBD5E1!important}
+html[data-theme="dark"] .v2620-home-msg-copy small{color:#FCA5A5!important}
 html[data-theme="dark"] body[data-role] .topbar #logoutBtn:hover,
 html[data-theme="dark"] #logoutBtn:hover{
   background:rgba(185,28,28,.24)!important;
