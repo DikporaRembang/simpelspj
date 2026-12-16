@@ -7160,7 +7160,7 @@ window.openNaModal = function(idSpj, namaSpj) {
   if(!periode) return;
   const wrap = document.createElement('div');
   wrap.id = 'modalNaOverlay';
-  wrap.innerHTML = `<div style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:999;padding:16px"><div style="background:#fff;padding:28px;border-radius:24px;width:min(100%,480px);box-shadow:0 20px 40px rgba(0,0,0,.2)"><h3 style="margin-top:0;color:var(--primary)">Atur Status N/A Pajak</h3><p class="muted">${esc(namaSpj)}</p><form id="naForm"><div class="field"><label>Alasan pengajuan N/A (minimal 20 karakter; belum dianggap lengkap sebelum verifikasi DINAS)</label><textarea id="naAlasan" rows="3" required placeholder="Contoh: Tidak ada transaksi kena pajak..."></textarea></div><div id="naMsg"></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" class="btn btn-light" onclick="$('#modalNaOverlay').remove()">Batal</button><button class="btn btn-primary">Simpan Status N/A</button></div></form></div></div>`;
+  wrap.innerHTML = `<div style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:999;padding:16px"><div style="background:#fff;padding:28px;border-radius:24px;width:min(100%,480px);box-shadow:0 20px 40px rgba(0,0,0,.2)"><h3 style="margin-top:0;color:var(--primary)">Atur Status N/A Pajak</h3><p class="muted">${esc(namaSpj)}</p><form id="naForm"><div class="field"><label>Alasan pengajuan N/A (minimal 20 karakter; akan diverifikasi oleh DINAS pada Penilaian Fase 2)</label><textarea id="naAlasan" rows="3" required placeholder="Contoh: Tidak ada transaksi kena pajak pada periode ini sesuai BKU..."></textarea></div><div id="naMsg"></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" class="btn btn-light" onclick="$('#modalNaOverlay').remove()">Batal</button><button class="btn btn-primary">Simpan Pengajuan N/A</button></div></form></div></div>`;
   document.body.appendChild(wrap);
   $('#naForm').onsubmit = async e => {
     e.preventDefault();
@@ -12786,16 +12786,17 @@ async function rekonsiliasiView(){
 
   $('#mainContent').innerHTML=head(
     'Rekonsiliasi',
-    'Cocokkan hasil Fase 1 dengan BKU, dokumen SPJ, temuan, dan tindak lanjut per sekolah atau per Pengawas.'
+    'Rekonsiliasi berjalan otomatis saat Fase 1 disetujui DINAS. Gunakan halaman ini hanya untuk klarifikasi khusus atau rekonsiliasi ulang pasca keberatan.'
   )+`<div class="panel">
-    <div class="message info"><b>Pengelompokan per Pengawas mempercepat pencarian sekolah saat Rekonsiliasi.</b> Persyaratan Fase 1, pencatatan rekonsiliasi, dan kesiapan Fase 2 tetap sama.</div>
+    <div class="message ok"><b>Rekonsiliasi Berjalan Otomatis saat Fase 1 Disetujui.</b> Admin DINAS tidak perlu mengisi halaman ini satu per satu untuk setiap sekolah. Halaman ini hanya perlu digunakan jika ada catatan klarifikasi tambahan atau sekolah yang perlu rekonsiliasi ulang setelah keberatan diterima.</div>
 
-    <div class="form-grid">
+    <div class="form-grid" style="margin-top:12px">
       <div class="field">
-        <label>Mode Rekonsiliasi</label>
+        <label>Mode Tampilan</label>
         <select id="rc2RekonMode" onchange="switchRekonModeRc2()">
-          <option value="SEKOLAH">Per Sekolah</option>
+          <option value="PERLU_TINDAKAN">Daftar Perlu Tindakan (Otomatis Terpantau)</option>
           <option value="PENGAWAS">Kelompok per Pengawas</option>
+          <option value="SEKOLAH">Cari Per Sekolah</option>
         </select>
       </div>
       <div class="field">
@@ -12806,7 +12807,11 @@ async function rekonsiliasiView(){
       </div>
     </div>
 
-    <div id="rc2RekonSchoolMode">
+    <div id="rc2RekonActionMode">
+      <div id="rc2RekonPendingArea" style="margin-top:12px"></div>
+    </div>
+
+    <div id="rc2RekonSchoolMode" hidden>
       <div class="field">
         <label>Sekolah</label>
         <select id="rc2rekNpsn">
@@ -12829,10 +12834,10 @@ async function rekonsiliasiView(){
         <div class="field">
           <label>Filter Sekolah</label>
           <select id="rc2RekonGroupFilter" onchange="renderRekonGroupRc2()">
-            <option value="ALL">Semua Sekolah Binaan</option>
-            <option value="READY">Siap Rekonsiliasi</option>
+            <option value="READY" selected>Perlu Rekonsiliasi Manual</option>
             <option value="DONE">Rekonsiliasi Selesai</option>
-            <option value="NOT_READY">Belum Siap Rekonsiliasi</option>
+            <option value="NOT_READY">Fase 1 Belum Disetujui</option>
+            <option value="ALL">Semua Sekolah Binaan</option>
           </select>
         </div>
       </div>
@@ -12843,21 +12848,63 @@ async function rekonsiliasiView(){
 
     <div id="rc2RekArea" style="margin-top:14px"></div>
   </div>`;
+
+  if(per)setTimeout(()=>loadRekonPendingQueueRc2(),0);
 }
 
+window.loadRekonPendingQueueRc2=async function(){
+  const area=$('#rc2RekonPendingArea');
+  const idPeriode=$('#rc2rekPeriode')?.value||state.selectedPeriode||'';
+  if(!area)return;
+  if(!idPeriode){area.innerHTML=msg('Pilih periode DINAS terlebih dahulu.','warning');return;}
+  state.selectedPeriode=idPeriode;
+  area.innerHTML=loading('Memeriksa daftar sekolah yang membutuhkan rekonsiliasi manual...');
+  try{
+    const bucket=await api('getAssessmentDashboardBuckets',{idPeriode});
+    const all=[];
+    (bucket.bucket_order||[]).forEach(b=>{((bucket.buckets||{})[b.id]||[]).forEach(x=>all.push(x));});
+    const needManual=all.filter(x=>!!x.phase1_approved&&!x.reconciliation_done);
+    const doneAuto=all.filter(x=>!!x.reconciliation_done);
+    const cards=`<div class="cards rc2-group-kpis" style="margin-bottom:12px">
+      <div class="stat"><small>Perlu Rekonsiliasi Manual</small><strong>${fmtNum(needManual.length)}</strong></div>
+      <div class="stat"><small>Sudah Rekonsiliasi (Otomatis/Manual)</small><strong>${fmtNum(doneAuto.length)}</strong></div>
+      <div class="stat"><small>Total Sekolah Periode Ini</small><strong>${fmtNum(all.length)}</strong></div>
+    </div>`;
+    if(!needManual.length){
+      area.innerHTML=cards+`<div class="message ok"><b>Semua sekolah yang Fase 1-nya disetujui sudah otomatis ter-rekonsiliasi (${fmtNum(doneAuto.length)} sekolah).</b> Tidak ada antrean rekonsiliasi manual yang tertunda saat ini. Anda dapat langsung melanjutkan ke <button type="button" class="btn btn-primary btn-sm" style="margin-left:6px" onclick="loadView('penilaianFase2')">Penilaian Fase 2 →</button></div>`;
+      return;
+    }
+    const body=needManual.map(x=>`<tr>
+      <td><b>${esc(x.nama_sekolah||x.npsn)}</b><br><small class="muted">${esc(x.npsn)} · ${esc(x.kecamatan||'-')}</small></td>
+      <td><span class="badge badge-success">DISETUJUI DINAS</span><br><small>Nilai ${x.phase1_score==null?'—':Number(x.phase1_score).toFixed(2)}</small></td>
+      <td><span class="badge badge-warning">PERLU REKONSILIASI MANUAL</span></td>
+      <td><button type="button" class="btn btn-primary btn-sm" onclick="openRekonSchoolFromGroupRc2('${esc(x.npsn)}')">Catat Rekonsiliasi →</button></td>
+    </tr>`).join('');
+    area.innerHTML=cards+`<div class="table-wrap"><table class="friendly-table">
+      <thead><tr><th>Sekolah</th><th>Fase 1</th><th>Status Rekonsiliasi</th><th>Aksi</th></tr></thead>
+      <tbody>${body}</tbody>
+    </table></div>`;
+  }catch(e){area.innerHTML=msg(errorText(e),'error');}
+};
+
 window.switchRekonModeRc2=function(){
-  const mode=$('#rc2RekonMode')?.value||'SEKOLAH';
-  const school=$('#rc2RekonSchoolMode'),group=$('#rc2RekonPengawasMode'),detail=$('#rc2RekArea');
+  const mode=$('#rc2RekonMode')?.value||'PERLU_TINDAKAN';
+  const action=$('#rc2RekonActionMode'),school=$('#rc2RekonSchoolMode'),group=$('#rc2RekonPengawasMode'),detail=$('#rc2RekArea');
+  if(action)action.hidden=mode!=='PERLU_TINDAKAN';
   if(school)school.hidden=mode!=='SEKOLAH';
   if(group)group.hidden=mode!=='PENGAWAS';
   if(detail)detail.innerHTML='';
+  if(mode==='PERLU_TINDAKAN')loadRekonPendingQueueRc2();
   if(mode==='PENGAWAS'&&$('#rc2RekonPengawas')?.value)loadRekonGroupRc2();
 };
 
 window.onRekonPeriodChangeRc2=function(){
   const p=$('#rc2rekPeriode')?.value||'';
   if(p)state.selectedPeriode=p;
-  if(($('#rc2RekonMode')?.value||'SEKOLAH')==='PENGAWAS'&&$('#rc2RekonPengawas')?.value){
+  const mode=$('#rc2RekonMode')?.value||'PERLU_TINDAKAN';
+  if(mode==='PERLU_TINDAKAN'){
+    loadRekonPendingQueueRc2();
+  }else if(mode==='PENGAWAS'&&$('#rc2RekonPengawas')?.value){
     loadRekonGroupRc2();
   }else{
     const area=$('#rc2RekArea');if(area)area.innerHTML='';
@@ -13331,13 +13378,329 @@ window.filterPhase2ReviewRc2=function(v){const st=window.__phase2ReviewState||{}
 window.changePhase2ReviewPageRc2=function(delta){const st=window.__phase2ReviewState||{};st.listPage=Math.max(1,(Number(st.listPage)||1)+Number(delta||0));renderPhase2ReviewListRc2_();};
 window.setPhase2ReviewPageSizeRc2=function(v){const st=window.__phase2ReviewState||{},n=Number(v);st.pageSize=[50,100,200].includes(n)?n:100;st.listPage=1;renderPhase2ReviewListRc2_();};
 
+window.__finQueueStateRc2=window.__finQueueStateRc2||{
+  idPeriode:'',rows:[],summary:null,pengawasList:[],kecamatanList:[],
+  statusFilter:'SIAP_FINAL',pengawasFilter:'',kecamatanFilter:'',search:'',selectedNpsns:new Set()
+};
+
 async function finalisasiSpjView(){
   if(!isDinas()){ $('#mainContent').innerHTML=msg('Finalisasi merupakan kewenangan DINAS.','warning'); return; }
-  const selectors=await rc2DinasSelectors_('rc2fin');
-  $('#mainContent').innerHTML=head('Finalisasi DINAS','Pengesahan akhir hanya dapat dilakukan setelah Fase 2 selesai.')+`<div class="panel">${selectors}<div class="toolbar"><button class="btn btn-primary" onclick="loadFinalisasiRc2()">Muat Status</button></div><div id="rc2FinArea" style="margin-top:14px"></div></div>`;
+  const periods=await ensurePeriodeMaster();
+  const per=state.selectedPeriode||periods?.[0]?.id_periode||'';
+  const periodOptions=(periods||[]).map(x=>{
+    const y=rc2SafePeriodYear_(x);
+    return `<option value="${esc(x.id_periode)}" ${String(x.id_periode)===String(per)?'selected':''}>${esc(x.nama_periode||x.id_periode)}${y?` • ${esc(y)}`:''}</option>`;
+  }).join('');
+
+  $('#mainContent').innerHTML=head(
+    'Finalisasi DINAS',
+    'Kelola antrean sekolah yang siap difinalisasi per Pengawas atau per Kecamatan, lakukan finalisasi cepat secara massal maupun per sekolah, dan kunci nilai akhir resmi.'
+  )+`<div class="panel">
+    <div class="form-grid">
+      <div class="field">
+        <label for="rc2finPeriode">Periode DINAS</label>
+        <select id="rc2finPeriode" onchange="loadFinalisasiQueueRc2(true)">
+          <option value="">-- Pilih periode --</option>${periodOptions}
+        </select>
+      </div>
+      <div class="field" style="display:flex;align-items:flex-end;gap:8px">
+        <button type="button" class="btn btn-primary" onclick="loadFinalisasiQueueRc2(true)">Muat Ulang Antrean</button>
+      </div>
+    </div>
+    <input type="hidden" id="rc2finNpsn" value="${esc(state.selectedNpsn||'')}">
+    <div id="rc2FinQueueKpis" style="margin-top:12px"></div>
+    <div id="rc2FinQueueFilters" class="fin-queue-filters" hidden>
+      <div class="field">
+        <label for="rc2FinStatusFilter">Status Antrean</label>
+        <select id="rc2FinStatusFilter" onchange="setFinalisasiQueueFilterRc2('status',this.value)">
+          <option value="SIAP_FINAL">Siap Finalisasi</option>
+          <option value="TERTAHAN_KEBERATAN">Tertahan Keberatan</option>
+          <option value="FINAL">Sudah Final</option>
+          <option value="BELUM_SIAP">Belum Siap (Masih Proses)</option>
+          <option value="ALL">Semua Sekolah</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="rc2FinPengawasFilter">Filter Pengawas</label>
+        <select id="rc2FinPengawasFilter" onchange="setFinalisasiQueueFilterRc2('pengawas',this.value)">
+          <option value="">Semua Pengawas</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="rc2FinKecamatanFilter">Filter Kecamatan</label>
+        <select id="rc2FinKecamatanFilter" onchange="setFinalisasiQueueFilterRc2('kecamatan',this.value)">
+          <option value="">Semua Kecamatan</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="rc2FinSearchInput">Cari Sekolah / NPSN</label>
+        <input id="rc2FinSearchInput" type="search" placeholder="Nama sekolah atau NPSN..." oninput="setFinalisasiQueueFilterRc2('search',this.value)">
+      </div>
+    </div>
+    <div id="rc2FinBulkBar" style="margin-top:12px"></div>
+    <div id="rc2FinQueueTable" style="margin-top:12px"></div>
+    <div id="rc2FinArea" style="margin-top:16px"></div>
+  </div>`;
+
+  if(per){
+    await loadFinalisasiQueueRc2(false);
+    if(state.selectedNpsn && window.__finAutoOpenNpsnRc2){
+      const targetNpsn=window.__finAutoOpenNpsnRc2;
+      window.__finAutoOpenNpsnRc2='';
+      await openFinalisasiDetailRc2(targetNpsn);
+    }
+  }
 }
-window.loadFinalisasiRc2=async function(){const {npsn,idPeriode}=rc2Context_('rc2fin'),area=$('#rc2FinArea');if(!npsn||!idPeriode){area.innerHTML=msg('Pilih sekolah dan periode.','warning');return;}area.innerHTML=loading();try{const p=await api('getPipelinePenilaianSPJ',{npsn,idPeriode});area.innerHTML=rc2PipelineCards_(p)+rc2ReadinessBanner_(p)+`${p.final_done?'<div class="message ok" style="margin-top:14px"><b>SPJ sudah FINAL.</b> Finalisasi DINAS telah tercatat.</div>':`<div class="field" style="margin-top:14px"><label>Catatan finalisasi</label><textarea id="rc2FinNote" rows="3" placeholder="Catatan pengesahan akhir..."></textarea></div><div class="toolbar"><button class="btn btn-primary" onclick="saveFinalisasiRc2()" ${p.ready_for_finalization?'':'disabled'}>Finalisasi SPJ</button></div>`}`;}catch(e){area.innerHTML=msg(errorText(e));}};
-window.saveFinalisasiRc2=async function(){const {npsn,idPeriode}=rc2Context_('rc2fin'),catatan=$('#rc2FinNote')?.value.trim()||'';if(!(await simpelConfirmDialog_({title:'Finalisasi SPJ?',message:'Finalisasi SPJ ini? Tindakan ini menutup rangkaian penilaian dan mengunci skor akhir.',confirmLabel:'Ya, Finalisasi SPJ'})))return;try{await api('finalisasiSPJDinas',{data:{npsn,id_periode:idPeriode,catatan}});toast('SPJ berhasil difinalisasi DINAS.','ok');await loadFinalisasiRc2();}catch(e){toast(errorText(e),'error',5000);}};
+
+window.loadFinalisasiQueueRc2=async function(forceRefresh){
+  const idPeriode=$('#rc2finPeriode')?.value||state.selectedPeriode||'';
+  const kpiEl=$('#rc2FinQueueKpis'),tableEl=$('#rc2FinQueueTable'),filtersEl=$('#rc2FinQueueFilters'),bulkEl=$('#rc2FinBulkBar');
+  if(!idPeriode){
+    if(kpiEl)kpiEl.innerHTML=msg('Pilih periode DINAS untuk memuat antrean finalisasi.','warning');
+    return;
+  }
+  state.selectedPeriode=idPeriode;
+  if(tableEl)tableEl.innerHTML=loading('Memuat antrean finalisasi sekolah...');
+  if(bulkEl)bulkEl.innerHTML='';
+  try{
+    const res=await api('getFinalisasiQueueDinas',{idPeriode,forceRefresh:!!forceRefresh});
+    const fq=window.__finQueueStateRc2;
+    fq.idPeriode=idPeriode;
+    fq.rows=Array.isArray(res?.rows)?res.rows:[];
+    fq.summary=res?.summary||{total:0,siap_final:0,sudah_final:0,tertahan_keberatan:0,belum_siap:0};
+    fq.pengawasList=Array.isArray(res?.pengawas_list)?res.pengawas_list:[];
+    fq.kecamatanList=Array.isArray(res?.kecamatan_list)?res.kecamatan_list:[];
+    fq.selectedNpsns=new Set();
+    if(fq.summary.siap_final===0&&fq.statusFilter==='SIAP_FINAL'){
+      fq.statusFilter=fq.summary.tertahan_keberatan>0?'TERTAHAN_KEBERATAN':(fq.summary.sudah_final>0?'FINAL':'ALL');
+    }
+    if(filtersEl)filtersEl.hidden=false;
+    const pgSel=$('#rc2FinPengawasFilter');
+    if(pgSel){
+      const prevPg=fq.pengawasFilter||'';
+      pgSel.innerHTML='<option value="">Semua Pengawas</option>'+fq.pengawasList.map(p=>`<option value="${esc(p.id_pengawas)}" ${p.id_pengawas===prevPg?'selected':''}>${esc(p.nama_pengawas)} (${fmtNum(p.siap_final)} siap · ${fmtNum(p.sudah_final)} final)</option>`).join('');
+    }
+    const kcSel=$('#rc2FinKecamatanFilter');
+    if(kcSel){
+      const prevKc=fq.kecamatanFilter||'';
+      kcSel.innerHTML='<option value="">Semua Kecamatan</option>'+fq.kecamatanList.map(k=>`<option value="${esc(k)}" ${k===prevKc?'selected':''}>${esc(k)}</option>`).join('');
+    }
+    const stSel=$('#rc2FinStatusFilter');
+    if(stSel)stSel.value=fq.statusFilter||'SIAP_FINAL';
+    renderFinalisasiQueueRc2_();
+  }catch(e){
+    if(tableEl)tableEl.innerHTML=msg(errorText(e),'error');
+  }
+};
+
+window.setFinalisasiQueueFilterRc2=function(kind,value){
+  const fq=window.__finQueueStateRc2;
+  if(kind==='status'){
+    fq.statusFilter=String(value||'SIAP_FINAL');
+    const stSel=$('#rc2FinStatusFilter');if(stSel)stSel.value=fq.statusFilter;
+  }else if(kind==='pengawas'){
+    fq.pengawasFilter=String(value||'');
+  }else if(kind==='kecamatan'){
+    fq.kecamatanFilter=String(value||'');
+  }else if(kind==='search'){
+    fq.search=String(value||'');
+  }
+  renderFinalisasiQueueRc2_();
+};
+
+function getFilteredFinalisasiRowsRc2_(){
+  const fq=window.__finQueueStateRc2||{};
+  const q=String(fq.search||'').trim().toLocaleLowerCase('id');
+  return (fq.rows||[]).filter(r=>{
+    if(fq.statusFilter&&fq.statusFilter!=='ALL'&&r.queue_status!==fq.statusFilter)return false;
+    if(fq.pengawasFilter&&String(r.id_pengawas||'')!==String(fq.pengawasFilter))return false;
+    if(fq.kecamatanFilter&&String(r.kecamatan||'')!==String(fq.kecamatanFilter))return false;
+    if(q&&!`${r.nama_sekolah||''} ${r.npsn||''} ${r.kecamatan||''} ${r.nama_pengawas||''}`.toLocaleLowerCase('id').includes(q))return false;
+    return true;
+  });
+}
+
+window.toggleFinalisasiSelectOneRc2=function(npsn,checked){
+  const fq=window.__finQueueStateRc2;
+  const key=String(npsn||'');
+  if(!key)return;
+  if(checked)fq.selectedNpsns.add(key);
+  else fq.selectedNpsns.delete(key);
+  renderFinalisasiBulkBarRc2_();
+};
+
+window.toggleFinalisasiSelectAllVisibleRc2=function(checked){
+  const fq=window.__finQueueStateRc2;
+  const visibleReady=getFilteredFinalisasiRowsRc2_().filter(x=>x.queue_status==='SIAP_FINAL');
+  visibleReady.forEach(x=>{
+    if(checked)fq.selectedNpsns.add(String(x.npsn));
+    else fq.selectedNpsns.delete(String(x.npsn));
+  });
+  renderFinalisasiQueueRc2_();
+};
+
+function renderFinalisasiBulkBarRc2_(){
+  const bulkEl=$('#rc2FinBulkBar');if(!bulkEl)return;
+  const fq=window.__finQueueStateRc2||{};
+  const visibleReady=getFilteredFinalisasiRowsRc2_().filter(x=>x.queue_status==='SIAP_FINAL');
+  const selectedReady=(fq.rows||[]).filter(x=>x.queue_status==='SIAP_FINAL'&&fq.selectedNpsns.has(String(x.npsn)));
+  const activePengawas=fq.pengawasFilter?(fq.pengawasList||[]).find(p=>String(p.id_pengawas)===String(fq.pengawasFilter)):null;
+  const pgReadyCount=activePengawas?Number(activePengawas.siap_final||0):0;
+  if(!visibleReady.length&&!selectedReady.length&&pgReadyCount===0){
+    bulkEl.innerHTML='';
+    return;
+  }
+  const allVisSelected=visibleReady.length>0&&visibleReady.every(x=>fq.selectedNpsns.has(String(x.npsn)));
+  const prevNote=$('#rc2FinBatchNote')?.value||'';
+  bulkEl.innerHTML=`<div class="fin-queue-bulkbar">
+    <div class="fin-queue-bulkbar-top">
+      <label class="fin-check-all"><input type="checkbox" ${allVisSelected?'checked':''} onchange="toggleFinalisasiSelectAllVisibleRc2(this.checked)"> <span>Pilih semua siap final di daftar ini (${fmtNum(visibleReady.length)} sekolah)</span></label>
+      <div class="fin-queue-bulk-actions">
+        <button type="button" class="btn btn-primary btn-sm" ${selectedReady.length?'':'disabled'} onclick="executeBatchFinalisasiRc2(this)">Finalisasi Terpilih (${fmtNum(selectedReady.length)} Sekolah) ✓</button>
+        ${activePengawas&&pgReadyCount>0?`<button type="button" class="btn btn-light btn-sm" onclick="executePengawasFinalisasiRc2(this)">Finalisasi Semua Binaan ${esc(activePengawas.nama_pengawas)} (${fmtNum(pgReadyCount)})</button>`:''}
+      </div>
+    </div>
+    <div class="fin-queue-bulk-note">
+      <label for="rc2FinBatchNote" class="sr-only">Catatan finalisasi massal</label>
+      <input id="rc2FinBatchNote" type="text" value="${esc(prevNote)}" placeholder="Catatan pengesahan akhir (opsional, berlaku untuk sekolah yang dipilih)...">
+    </div>
+  </div>`;
+}
+
+function renderFinalisasiQueueRc2_(){
+  const fq=window.__finQueueStateRc2||{};
+  const s=fq.summary||{total:0,siap_final:0,sudah_final:0,tertahan_keberatan:0,belum_siap:0};
+  const kpiEl=$('#rc2FinQueueKpis'),tableEl=$('#rc2FinQueueTable');
+  if(kpiEl){
+    const cur=fq.statusFilter||'SIAP_FINAL';
+    kpiEl.innerHTML=`<div class="cards fin-queue-kpis">
+      <button type="button" class="stat fin-kpi-btn ${cur==='SIAP_FINAL'?'is-active':''}" onclick="setFinalisasiQueueFilterRc2('status','SIAP_FINAL')"><small>Siap Finalisasi</small><strong>${fmtNum(s.siap_final)}</strong><span class="muted">Klik untuk lihat</span></button>
+      <button type="button" class="stat fin-kpi-btn ${cur==='FINAL'?'is-active':''}" onclick="setFinalisasiQueueFilterRc2('status','FINAL')"><small>Sudah Final</small><strong>${fmtNum(s.sudah_final)}</strong><span class="muted">Laporan TTE siap</span></button>
+      <button type="button" class="stat fin-kpi-btn ${cur==='TERTAHAN_KEBERATAN'?'is-active':''}" onclick="setFinalisasiQueueFilterRc2('status','TERTAHAN_KEBERATAN')"><small>Tertahan Keberatan</small><strong>${fmtNum(s.tertahan_keberatan)}</strong><span class="muted">Perlu kaji ulang</span></button>
+      <button type="button" class="stat fin-kpi-btn ${cur==='BELUM_SIAP'?'is-active':''}" onclick="setFinalisasiQueueFilterRc2('status','BELUM_SIAP')"><small>Belum Siap</small><strong>${fmtNum(s.belum_siap)}</strong><span class="muted">Dari ${fmtNum(s.total)} sekolah</span></button>
+    </div>`;
+  }
+  renderFinalisasiBulkBarRc2_();
+  if(!tableEl)return;
+  const rows=getFilteredFinalisasiRowsRc2_();
+  const body=rows.map(r=>{
+    const isReady=r.queue_status==='SIAP_FINAL',isFinal=r.queue_status==='FINAL',isAppeal=r.queue_status==='TERTAHAN_KEBERATAN';
+    const checked=isReady&&fq.selectedNpsns.has(String(r.npsn));
+    const badge=isFinal?'<span class="badge badge-success">FINAL</span>':(isReady?'<span class="badge badge-info">SIAP FINALISASI</span>':(isAppeal?'<span class="badge badge-danger">TERTAHAN KEBERATAN</span>':'<span class="badge badge-warning">BELUM SIAP</span>'));
+    const f1=r.phase1_score==null?'—':Number(r.phase1_score).toFixed(2);
+    const f2=r.phase2_score==null?'—':Number(r.phase2_score).toFixed(2);
+    const finVal=r.final_score!=null?Number(r.final_score).toFixed(2):(r.provisional_final_score!=null?`${Number(r.provisional_final_score).toFixed(2)} (sementara)`:'—');
+    const actionBtn=isReady
+      ? `<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-primary btn-sm" onclick="quickFinalisasiOneRc2('${esc(r.npsn)}','${esc(r.nama_sekolah||r.npsn)}')">Finalisasi ✓</button><button type="button" class="btn btn-light btn-sm" onclick="openFinalisasiDetailRc2('${esc(r.npsn)}')">Detail</button></div>`
+      : `<button type="button" class="btn btn-light btn-sm" onclick="openFinalisasiDetailRc2('${esc(r.npsn)}')">${isFinal?'Lihat Status':'Cek Prasyarat'} →</button>`;
+    return `<tr>
+      <td style="width:36px;text-align:center">${isReady?`<input type="checkbox" aria-label="Pilih ${esc(r.nama_sekolah||r.npsn)}" ${checked?'checked':''} onchange="toggleFinalisasiSelectOneRc2('${esc(r.npsn)}',this.checked)">`:'—'}</td>
+      <td><b>${esc(r.nama_sekolah||r.npsn)}</b><br><small class="muted">${esc(r.npsn)} · ${esc(r.kecamatan||'-')}</small></td>
+      <td><small>${esc(r.nama_pengawas||'Belum ditugaskan')}</small></td>
+      <td><small>F1: <b>${f1}</b> · F2: <b>${f2}</b><br>Akhir: <b>${finVal}</b></small></td>
+      <td>${badge}${r.next_label&&!isReady&&!isFinal?`<br><small class="muted">${esc(r.next_label)}</small>`:''}</td>
+      <td>${actionBtn}</td>
+    </tr>`;
+  }).join('');
+  tableEl.innerHTML=`<div class="table-wrap"><table class="friendly-table">
+    <thead><tr><th style="width:36px;text-align:center">✓</th><th>Sekolah</th><th>Pengawas</th><th>Ringkasan Nilai</th><th>Status</th><th>Aksi</th></tr></thead>
+    <tbody>${body||emptyRow(6,'Tidak ada sekolah pada filter antrean ini.')}</tbody>
+  </table></div>`;
+}
+
+async function runBatchFinalisasiNpsnsRc2_(npsns,catatan,button){
+  const fq=window.__finQueueStateRc2||{};
+  const idPeriode=fq.idPeriode||$('#rc2finPeriode')?.value||state.selectedPeriode||'';
+  if(!idPeriode||!npsns.length)return;
+  if(button){button.disabled=true;button.classList.add('rc2-is-busy');}
+  let totalDone=0,totalAlready=0,totalFailed=0;
+  const failReasons=[];
+  try{
+    const chunkSize=25;
+    for(let i=0;i<npsns.length;i+=chunkSize){
+      const slice=npsns.slice(i,i+chunkSize);
+      const r=await api('finalisasiSPJDinasBatch',{data:{id_periode:idPeriode,npsn_list:slice,catatan:catatan||'Finalisasi resmi oleh Tim DINAS.'}});
+      totalDone+=Number(r?.finalized_count||0);
+      totalAlready+=Number(r?.already_finalized_count||0);
+      totalFailed+=Number(r?.failed_count||0);
+      (r?.failed||[]).forEach(f=>failReasons.push(`${f.npsn}: ${f.message}`));
+    }
+    const parts=[];
+    if(totalDone)parts.push(`${totalDone} sekolah berhasil difinalisasi`);
+    if(totalAlready)parts.push(`${totalAlready} sudah final`);
+    if(totalFailed)parts.push(`${totalFailed} gagal/dilewati`);
+    toast(parts.join(' · ')||'Finalisasi selesai.',totalFailed?'warning':'ok',7000);
+    if(failReasons.length){
+      const area=$('#rc2FinArea');
+      if(area)area.innerHTML=`<div class="message warning"><b>Sebagian sekolah dilewati saat finalisasi massal:</b><ul style="margin:6px 0 0">${failReasons.slice(0,10).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    }
+    await loadFinalisasiQueueRc2(true);
+  }catch(e){
+    toast(errorText(e),'error',6500);
+  }finally{
+    if(button){button.disabled=false;button.classList.remove('rc2-is-busy');}
+  }
+}
+
+window.executeBatchFinalisasiRc2=async function(button){
+  const fq=window.__finQueueStateRc2||{};
+  const selected=(fq.rows||[]).filter(x=>x.queue_status==='SIAP_FINAL'&&fq.selectedNpsns.has(String(x.npsn))).map(x=>String(x.npsn));
+  if(!selected.length){toast('Centang minimal 1 sekolah berstatus Siap Finalisasi.','warning');return;}
+  const catatan=$('#rc2FinBatchNote')?.value.trim()||'Finalisasi massal oleh Tim DINAS.';
+  const ok=await simpelConfirmDialog_({
+    title:`Finalisasi ${selected.length} Sekolah Terpilih?`,
+    message:`${selected.length} sekolah yang dipilih akan difinalisasi dan skor akhirnya dikunci secara resmi. Sekolah yang memiliki kendala integritas atau keberatan aktif akan otomatis dilewati demi keamanan.`,
+    confirmLabel:`Ya, Finalisasi ${selected.length} Sekolah`
+  });
+  if(!ok)return;
+  await runBatchFinalisasiNpsnsRc2_(selected,catatan,button);
+};
+
+window.executePengawasFinalisasiRc2=async function(button){
+  const fq=window.__finQueueStateRc2||{};
+  const pgId=fq.pengawasFilter||'';
+  if(!pgId)return;
+  const pgInfo=(fq.pengawasList||[]).find(p=>String(p.id_pengawas)===String(pgId));
+  const targetNpsns=(fq.rows||[]).filter(x=>x.queue_status==='SIAP_FINAL'&&String(x.id_pengawas||'')===String(pgId)).map(x=>String(x.npsn));
+  if(!targetNpsns.length){toast('Tidak ada sekolah siap finalisasi pada Pengawas ini.','info');return;}
+  const catatan=$('#rc2FinBatchNote')?.value.trim()||`Finalisasi binaan ${pgInfo?.nama_pengawas||pgId} oleh Tim DINAS.`;
+  const ok=await simpelConfirmDialog_({
+    title:`Finalisasi ${targetNpsns.length} Sekolah Binaan ${pgInfo?.nama_pengawas||'Pengawas'}?`,
+    message:`Seluruh ${targetNpsns.length} sekolah siap finalisasi di bawah binaan pengawas ini akan dikunci sebagai FINAL.`,
+    confirmLabel:`Ya, Finalisasi ${targetNpsns.length} Sekolah`
+  });
+  if(!ok)return;
+  await runBatchFinalisasiNpsnsRc2_(targetNpsns,catatan,button);
+};
+
+window.quickFinalisasiOneRc2=async function(npsn,namaSekolah){
+  const idPeriode=$('#rc2finPeriode')?.value||state.selectedPeriode||'';
+  const catatan=$('#rc2FinBatchNote')?.value.trim()||'Finalisasi resmi oleh Tim DINAS.';
+  if(!npsn||!idPeriode)return;
+  const ok=await simpelConfirmDialog_({
+    title:`Finalisasi ${namaSekolah||npsn}?`,
+    message:'Tindakan ini menutup rangkaian penilaian dan mengunci skor akhir resmi sekolah.',
+    confirmLabel:'Ya, Finalisasi SPJ'
+  });
+  if(!ok)return;
+  try{
+    await api('finalisasiSPJDinas',{data:{npsn,id_periode:idPeriode,catatan}});
+    toast(`SPJ ${namaSekolah||npsn} berhasil difinalisasi DINAS.`,'ok',5000);
+    await loadFinalisasiQueueRc2(true);
+  }catch(e){toast(errorText(e),'error',6000);}
+};
+
+window.openFinalisasiDetailRc2=async function(npsn){
+  const inp=$('#rc2finNpsn');
+  if(inp)inp.value=npsn||'';
+  state.selectedNpsn=npsn||state.selectedNpsn;
+  await loadFinalisasiRc2();
+  const area=$('#rc2FinArea');
+  if(area&&typeof area.scrollIntoView==='function')try{area.scrollIntoView({behavior:'smooth',block:'start'});}catch(_){}
+};
+
+window.loadFinalisasiRc2=async function(){const {npsn,idPeriode}=rc2Context_('rc2fin'),area=$('#rc2FinArea');if(!npsn||!idPeriode){if(area)area.innerHTML=msg('Pilih sekolah dan periode.','warning');return;}area.innerHTML=loading();try{const p=await api('getPipelinePenilaianSPJ',{npsn,idPeriode});area.innerHTML=`<div class="panel" style="border:1px solid var(--border,#dce3e8);margin-top:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><b>Detail Status Finalisasi — NPSN ${esc(npsn)}</b><button type="button" class="btn btn-light btn-sm" onclick="$('#rc2FinArea').innerHTML=''">Tutup Detail</button></div>${rc2PipelineCards_(p)}${rc2ReadinessBanner_(p)}${p.final_done?'<div class="message ok" style="margin-top:14px"><b>SPJ sudah FINAL.</b> Finalisasi DINAS telah tercatat. Laporan resmi ber-TTE QR siap dicetak.</div>':`<div class="field" style="margin-top:14px"><label>Catatan finalisasi</label><textarea id="rc2FinNote" rows="3" placeholder="Catatan pengesahan akhir..."></textarea></div><div class="toolbar"><button class="btn btn-primary" onclick="saveFinalisasiRc2()" ${p.ready_for_finalization?'':'disabled'}>Finalisasi SPJ</button></div>`}</div>`;}catch(e){area.innerHTML=msg(errorText(e));}};
+window.saveFinalisasiRc2=async function(){const {npsn,idPeriode}=rc2Context_('rc2fin'),catatan=$('#rc2FinNote')?.value.trim()||'';if(!(await simpelConfirmDialog_({title:'Finalisasi SPJ?',message:'Finalisasi SPJ ini? Tindakan ini menutup rangkaian penilaian dan mengunci skor akhir.',confirmLabel:'Ya, Finalisasi SPJ'})))return;try{await api('finalisasiSPJDinas',{data:{npsn,id_periode:idPeriode,catatan}});toast('SPJ berhasil difinalisasi DINAS.','ok');await Promise.all([loadFinalisasiRc2(),loadFinalisasiQueueRc2(true)]);}catch(e){toast(errorText(e),'error',5000);}};
 
 async function verifikasiUlangView(){
   if(!isPengawas()){ $('#mainContent').innerHTML=msg('Pemeriksaan ulang merupakan ruang kerja Pengawas.','warning'); return; }
@@ -20361,7 +20724,27 @@ window.removeTaxAllocationV2523=async function(id){
 .rc2-group-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0;padding:10px 12px;border:1px solid var(--border,#d2d2d7);border-radius:12px;background:#fff}
 .rc2-group-tools b{display:block;font-size:.8rem}.rc2-group-tools small{display:block;margin-top:3px;color:var(--muted,#687782);font-size:.68rem}.rc2-group-tools input{width:min(100%,360px);min-width:220px}
 .rc2-group-kpis{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))!important;gap:8px}.rc2-group-kpis .stat{padding:11px 12px;border:1px solid var(--border,#d2d2d7);border-radius:12px;background:#fff}.rc2-group-kpis .stat strong{font-size:1.05rem}
-@media(max-width:600px){.rc2-group-tools{align-items:stretch;flex-direction:column}.rc2-group-tools input{width:100%;min-width:0}}
+.rc2-na-ssp-card{margin:0 0 12px;padding:13px 14px;border:1px solid #93c5fd;border-left:4px solid #2563eb;border-radius:12px;background:#eff6ff}
+.rc2-na-ssp-card.is-approved{border-color:#86efac;border-left-color:#16a34a;background:#f0fdf4}
+.rc2-na-ssp-card>b{display:block;font-size:.82rem;color:#1e3a8a}
+.rc2-na-ssp-card.is-approved>b{color:#14532d}
+.rc2-na-ssp-card p{margin:5px 0 8px;font-size:.75rem;line-height:1.5;color:#1e40af}
+.rc2-na-ssp-card.is-approved p{color:#166534}
+.rc2-na-ssp-reason{padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.82);border:1px solid rgba(37,99,235,.18);font-size:.75rem;color:#1e293b;margin-bottom:10px}
+.rc2-na-ssp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.fin-queue-kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important;gap:10px}
+.fin-kpi-btn{text-align:left;cursor:pointer;border:1.5px solid var(--border,#d2d2d7)!important;border-radius:12px;padding:12px 14px;background:#fff;transition:border-color .16s,box-shadow .16s,transform .12s;display:flex;flex-direction:column;gap:2px}
+.fin-kpi-btn:hover{border-color:var(--primary,#0f766e)!important;transform:translateY(-1px)}
+.fin-kpi-btn.is-active{border-color:var(--primary,#0f766e)!important;box-shadow:0 0 0 3px rgba(15,118,110,.14);background:#f0fdf9}
+.fin-kpi-btn strong{font-size:1.35rem;line-height:1.2}
+.fin-kpi-btn span{font-size:.7rem}
+.fin-queue-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px;padding:12px;border:1px solid var(--border,#dce3e8);border-radius:12px;background:#f8fafc}
+.fin-queue-bulkbar{padding:12px 14px;border:1px solid #bae6fd;border-radius:12px;background:#f0f9ff;display:flex;flex-direction:column;gap:8px}
+.fin-queue-bulkbar-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.fin-check-all{display:inline-flex;align-items:center;gap:8px;font-size:.82rem;font-weight:700;cursor:pointer}
+.fin-queue-bulk-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fin-queue-bulk-note input{width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:.8rem;background:#fff}
+@media(max-width:600px){.rc2-group-tools{align-items:stretch;flex-direction:column}.rc2-group-tools input{width:100%;min-width:0}.fin-queue-bulkbar-top{align-items:flex-start;flex-direction:column}}
 </style>
 
 <script id="rc2AssessmentUxEnhancements">
@@ -20502,7 +20885,7 @@ window.removeTaxAllocationV2523=async function(id){
         componentNo: ctx.no,
         score: scoreEl ? String(scoreEl.value ?? '') : '',
         note: noteEl ? String(noteEl.value ?? '') : '',
-        instrumentAnswers: ctx.isF1 ? Object.assign({}, ctx.st.instrumentAnswers || {}) : undefined,
+        instrumentAnswers: Object.assign({}, ctx.st.instrumentAnswers || {}),
         decisions: Object.assign({}, ctx.st.decisions || {}),
         sspDecision: sspDecEl ? String(sspDecEl.value || '') : '',
         sspReason: sspResEl ? String(sspResEl.value || '') : '',
@@ -20556,7 +20939,7 @@ window.removeTaxAllocationV2523=async function(id){
     const draft = window._rc2DraftStoreV255_.read(p, wb, c.no);
     if(!draft) return;
     if(draft.decisions && typeof draft.decisions === 'object') st.decisions = Object.assign({}, draft.decisions);
-    if(isF1 && draft.instrumentAnswers && typeof draft.instrumentAnswers === 'object'){
+    if(draft.instrumentAnswers && typeof draft.instrumentAnswers === 'object'){
       st.instrumentAnswers = Object.assign({}, st.instrumentAnswers || {}, draft.instrumentAnswers);
       st.instrumentTouched = true;
     }
@@ -20710,26 +21093,34 @@ window.removeTaxAllocationV2523=async function(id){
     const cards=components.map(c=>{
       const r=c.review||{},stale=!!(r.review_stale||r.re_review_required),score=r.status==='N/A'?'N/A':(stale?'—':rc2Score(r.skor_komponen));
       const docList=f2ComponentDocumentsRc2_(c),hasDoc=docList.length>0;
-      const docStateLabel=Number(c.no)===10
-        ? (hasDoc?`Dokumentasi tersedia (${docList.length} berkas)`:'Dokumentasi belum tersedia')
-        : (hasDoc?'PDF tersedia':'PDF belum tersedia');
+      const isNaRequested=!!c.school_na_requested&&!hasDoc;
+      const isNaApproved=!!c.na_verified_by_dinas||String(r.status||'').toUpperCase()==='N/A';
+      const docStateLabel=isNaApproved
+        ? 'N/A disetujui DINAS'
+        : (isNaRequested
+          ? 'Pengajuan N/A sekolah (perlu verifikasi)'
+          : (Number(c.no)===10
+            ? (hasDoc?`Dokumentasi tersedia (${docList.length} berkas)`:'Dokumentasi belum tersedia')
+            : (hasDoc?'PDF tersedia':'PDF belum tersedia')));
+      const docStateCls=(hasDoc||isNaApproved)?'ready':(isNaRequested?'ready':'missing');
       const taxWarn=Number(c.no)===8&&Number(c.unclassified_tax?.count||0)>0?`<div class="message warning rc2-tax-warning"><b>${fmtNum(c.unclassified_tax.count)} transaksi pajak belum terklasifikasi</b><span>${fmtRupiah(c.unclassified_tax.value||0)}. Tidak otomatis dianggap Pajak Pusat.</span></div>`:'';
-      const label=readonly?'Lihat hasil':(stale?'Periksa ulang':(String(r.status||'').toUpperCase()==='SELESAI'?'Buka pemeriksaan':'Mulai pemeriksaan'));
-      return `<article class="f2-component-card rc2-assessment-component"><div class="rc2-component-heading"><div><span class="rc2-eyebrow">KOMPONEN ${String(c.no).padStart(2,'0')} · BOBOT ${fmtNum(c.bobot)}</span><h4>${esc(c.nama)}</h4></div>${rc2StatusPill(r.status,stale)}</div><p>${esc(c.subtitle||'')}</p><div class="rc2-component-meta"><span class="rc2-doc-state ${hasDoc?'ready':'missing'}">${docStateLabel}</span><span>${fmtNum(c.transaction_count||0)} transaksi acuan BKU</span></div>${taxWarn}<div class="rc2-component-score"><strong>${score}</strong><span>/ 4</span></div><button class="btn ${readonly?'btn-light':'btn-primary'} rc2-card-action" type="button" onclick="openPhase2ComponentRc2(${Number(c.no)})">${label} <span aria-hidden="true">→</span></button></article>`;
+      const label=readonly?'Lihat hasil':(stale?'Periksa ulang':(isNaRequested&&!isNaApproved?'Verifikasi N/A':(String(r.status||'').toUpperCase()==='SELESAI'?'Buka pemeriksaan':'Mulai pemeriksaan')));
+      return `<article class="f2-component-card rc2-assessment-component"><div class="rc2-component-heading"><div><span class="rc2-eyebrow">KOMPONEN ${String(c.no).padStart(2,'0')} · BOBOT ${fmtNum(c.bobot)}</span><h4>${esc(c.nama)}</h4></div>${rc2StatusPill(r.status,stale)}</div><p>${esc(c.subtitle||'')}</p><div class="rc2-component-meta"><span class="rc2-doc-state ${docStateCls}">${docStateLabel}</span><span>${fmtNum(c.transaction_count||0)} transaksi acuan BKU</span></div>${taxWarn}<div class="rc2-component-score"><strong>${score}</strong><span>${r.status==='N/A'?'(bobot disesuaikan)':'/ 4'}</span></div><button class="btn ${readonly?'btn-light':'btn-primary'} rc2-card-action" type="button" onclick="openPhase2ComponentRc2(${Number(c.no)})">${label} <span aria-hidden="true">→</span></button></article>`;
     }).join('');
     const finalReady=!!(s.all_complete&&!p.phase2_done&&wb.can_save&&(!wb.appeal_reassessment_required||Number(wb.appeal_reviewed_count||0)===6));
     const finalBtn=finalReady?`<button class="btn btn-primary rc2-finalize-button" type="button" onclick="finalizePhase2FromComponentsRc2(this)">Tetapkan nilai Fase 2 <span aria-hidden="true">→</span></button>`:'';
-    const visualBanner2=wb.bku_mode==='VISUAL_PDF'?'<div class="message info" style="margin-bottom:12px"><b>Mode Penilaian PDF BKU Scan:</b> DINAS dapat langsung memeriksa PDF SPJ 05–10 dan mengisi skor <b>0–4</b> per komponen.</div>':'';
+    const jumpFinalBtn=(p.phase2_done&&!p.final_done)?`<button class="btn btn-primary" type="button" onclick="openFinalisasiFromFase2Rc2('${esc(wb.npsn)}','${esc(wb.id_periode)}')">Lanjut ke Finalisasi SPJ <span aria-hidden="true">→</span></button>`:'';
+    const visualBanner2=wb.bku_mode==='VISUAL_PDF'?'<div class="message info" style="margin-bottom:12px"><b>Mode Penilaian Instrumen PDF BKU Scan:</b> DINAS memeriksa dokumen SPJ 05–10 di sisi kiri dan menjawab 4 butir instrumen pemeriksaan di sisi kanan—indeks nilai <b>0–4</b> terisi otomatis. Jika sekolah mengajukan N/A pajak pada SPJ-08/09, DINAS dapat menyetujui atau menolaknya langsung pada komponen terkait.</div>':'';
     const appealNote=wb.appeal_reassessment_required?`<div class="message warning"><b>Penilaian ulang karena keberatan sekolah.</b><p>DINAS wajib meninjau ulang seluruh 6 komponen SPJ 05–10. Komponen yang sudah ditinjau ulang: <b>${fmtNum(wb.appeal_reviewed_count||0)}/6</b>. Nilai lama tetap menjadi riwayat dan pengesahan akhir ditahan sampai peninjauan selesai.</p></div>`:'';
     const gateNote=!p.reconciliation_done?'<div class="message warning"><b>Rekonsiliasi belum selesai.</b><p>Setujui ulang Fase 1 atau catat rekonsiliasi agar Penilaian Fase 2 dapat disimpan.</p></div>':(readonly&&!p.phase2_done?'<div class="message warning"><b>Mode Lihat saja.</b><p>Akses penilaian belum terbuka untuk sekolah/periode ini. Pastikan tahap Penilaian DINAS (Fase 2) sudah dibuka.</p></div>':'');
     const score=p.phase2_score==null?'—':rc2Score(p.phase2_score);
     return `${rc2PipelineCards_(p)}${rc2ReadinessBanner_(p)}<section class="f2-cockpit rc2-assessment-shell">
-      <div class="rc2-assessment-intro"><div><span class="rc2-eyebrow">RUANG KERJA DINAS</span><h3>Penilaian Fase 2</h3><p>DINAS menilai SPJ 05–10 setelah Fase 1 disetujui. Buka komponen, periksa PDF bukti, dan tetapkan skor 0–4.</p></div><div class="rc2-progress-ring" style="--rc2-pct:${Math.round(progress)}"><strong>${complete}/6</strong><span>komponen selesai</span></div></div>
+      <div class="rc2-assessment-intro"><div><span class="rc2-eyebrow">RUANG KERJA DINAS</span><h3>Penilaian Fase 2</h3><p>DINAS menilai SPJ 05–10 dengan instrumen ceklis terstandar (Ya/Tidak → skor 0–4) serta memverifikasi pengajuan N/A pajak bila ada.</p></div><div class="rc2-progress-ring" style="--rc2-pct:${Math.round(progress)}"><strong>${complete}/6</strong><span>komponen selesai</span></div></div>
       <div class="rc2-flow-strip"><div class="active"><b>1</b><span>Fase 1 disetujui</span></div><div class="${p.reconciliation_done?'active':''}"><b>2</b><span>Rekonsiliasi</span></div><div class="${complete===6?'active':''}"><b>3</b><span>Penilaian Fase 2</span></div></div>
       <div class="rc2-assessment-kpis"><div class="stat"><small>Komponen selesai</small><strong>${complete}/6</strong><div class="rc2-mini-progress"><i style="width:${progress}%"></i></div></div><div class="stat"><small>Nilai Fase 2</small><strong>${score}</strong><small class="muted">dari 100</small></div><div class="stat"><small>Rekonsiliasi</small><strong class="rc2-status-text">${p.reconciliation_done?'SELESAI':'BELUM'}</strong></div><div class="stat"><small>Status Fase 2</small><strong class="rc2-status-text">${p.phase2_done?'SELESAI':'PROSES'}</strong></div></div>
-      ${visualBanner2}${appealNote}${gateNote}<div class="rc2-section-heading"><div><h3>Komponen SPJ 05–10</h3><p>Buka komponen untuk melihat PDF dan menetapkan skor 0–4.</p></div><span class="rc2-readonly-chip">${readonly?'Mode Lihat':'Dapat Diisi / Diubah'}</span></div>
+      ${visualBanner2}${appealNote}${gateNote}<div class="rc2-section-heading"><div><h3>Komponen SPJ 05–10</h3><p>Buka komponen untuk melihat dokumen, menjawab 4 butir instrumen, atau memverifikasi N/A pajak.</p></div><span class="rc2-readonly-chip">${readonly?'Mode Lihat':'Dapat Diisi / Diubah'}</span></div>
       <div class="f2-component-grid rc2-component-grid">${cards||msg('Komponen Fase 2 belum tersedia.','warning')}</div>
-      <div class="rc2-finalize-row">${finalBtn}${p.phase2_done?`<div class="rc2-final-result"><span class="badge badge-success">FASE 2 SELESAI</span><b>Nilai Fase 2 ${p.phase2_score==null?'—':rc2Score(p.phase2_score)} / 100</b><span>Nilai akhir ${p.final_score==null?'—':rc2Score(p.final_score)} / 100</span></div>`:''}</div>
+      <div class="rc2-finalize-row">${finalBtn}${p.phase2_done?`<div class="rc2-final-result"><span class="badge badge-success">FASE 2 SELESAI</span><b>Nilai Fase 2 ${p.phase2_score==null?'—':rc2Score(p.phase2_score)} / 100</b><span>Nilai akhir ${p.final_score==null?'—':rc2Score(p.final_score)} / 100</span></div>`:''}${jumpFinalBtn}</div>
       <div id="rc2F2WorkbenchDetail"></div>
     </section>`;
   };
@@ -20924,6 +21315,139 @@ window.removeTaxAllocationV2523=async function(id){
     rc2MarkAssessmentDirty('F1');
   };
 
+  const PHASE2_INSTRUMENT_FALLBACK_RC2_={
+    5:[
+      {id:'Q5_1',no:1,label:'Dokumen Rekening Koran Bank periode ini lengkap seluruh halaman, terbaca jelas, dan terbitan resmi bank.',hint:'Pastikan mutasi dari awal hingga akhir periode tidak ada halaman yang hilang atau buram.'},
+      {id:'Q5_2',no:2,label:'Mutasi debet/kredit (dana BOS masuk, transfer non-tunai, tarik tunai, biaya/bunga bank) cocok dengan BKU dan Buku Bank.',hint:'Cocokkan transaksi non-tunai dan tarik tunai pada Rekening Koran dengan BKU Scan.'},
+      {id:'Q5_3',no:3,label:'Tanggal, nominal, dan saldo akhir pada Rekening Koran konsisten tanpa selisih dengan pembukuan sekolah.',hint:'Periksa kesesuaian saldo akhir bank di Rekening Koran dengan penutup BKU.'},
+      {id:'Q5_4',no:4,label:'Nomor rekening dan identitas pemilik rekening sesuai dengan rekening resmi dana BOS sekolah.',hint:'Cek nama sekolah dan nomor rekening pada kepala dokumen Rekening Koran.'}
+    ],
+    6:[
+      {id:'Q6_1',no:1,label:'Seluruh transaksi belanja pada BKU didukung bukti Invoice, Nota, atau Kuitansi yang lengkap dan terbaca jelas.',hint:'Periksa kelengkapan bukti transaksi sesuai daftar belanja pada BKU Scan.'},
+      {id:'Q6_2',no:2,label:'Tanggal, uraian barang/jasa, rincian kuantitas/harga, dan nominal pada nota/kuitansi cocok dengan BKU.',hint:'Pastikan angka nominal dan tanggal transaksi selaras tanpa selisih.'},
+      {id:'Q6_3',no:3,label:'Bukti belanja memuat identitas penyedia/toko sah, tanda lunas/stempel toko, serta meterai sesuai ketentuan nominal.',hint:'Periksa keabsahan toko/penyedia dan ketentuan bea meterai.'},
+      {id:'Q6_4',no:4,label:'Kuitansi pembayaran telah ditandatangani resmi oleh Kepala Sekolah, Bendahara BOS, dan penerima pembayaran.',hint:'Cek tanda tangan dan stempel pengesahan pada lembar kuitansi.'}
+    ],
+    7:[
+      {id:'Q7_1',no:1,label:'Dokumen pendukung (SK, surat tugas, daftar hadir, SPK/kontrak, berita acara serah terima) tersedia lengkap sesuai jenis belanja.',hint:'Sesuaikan jenis dokumen pendukung dengan sifat belanja pada BKU.'},
+      {id:'Q7_2',no:2,label:'Tanggal kegiatan, daftar penerima/peserta, dan rincian pada bukti pendukung selaras dengan nota/kuitansi dan BKU.',hint:'Pastikan tidak ada ketidaksinkronan tanggal atau jumlah antar dokumen.'},
+      {id:'Q7_3',no:3,label:'Seluruh bukti pendukung ditandatangani pihak berwenang dan distempel resmi sesuai ketentuan administrasi.',hint:'Periksa keabsahan tanda tangan Kepala Sekolah, panitia, atau penyedia.'},
+      {id:'Q7_4',no:4,label:'Susunan bukti pendukung rapi, mudah ditelusuri ke transaksi BKU, dan tidak terdapat duplikasi antar kegiatan.',hint:'Pastikan lampiran tidak dipakai ulang untuk transaksi yang berbeda.'}
+    ],
+    8:[
+      {id:'Q8_1',no:1,label:'Bukti setor Pajak Pusat (SSP/e-Billing/NTPN PPN & PPh) tersedia lengkap dan terbaca jelas untuk seluruh belanja kena pajak pusat.',hint:'Bandingkan bukti setor dengan daftar pungutan pajak pusat di BKU dan Buku Pajak.'},
+      {id:'Q8_2',no:2,label:'Jenis pajak, kode akun/setoran, dan nominal yang disetor cocok dengan pungutan PPN/PPh pada BKU.',hint:'Pastikan jumlah yang disetor tidak kurang dari jumlah yang dipungut.'},
+      {id:'Q8_3',no:3,label:'Bukti setor mencantumkan NTPN / validasi bank/pos resmi serta identitas NPWP sekolah/bendahara yang tepat.',hint:'Cek keabsahan NTPN dan kesesuaian NPWP instansi.'},
+      {id:'Q8_4',no:4,label:'Penyetoran pajak pusat dilakukan tepat waktu dalam periode pelaporan tanpa tunggakan yang belum disetor.',hint:'Periksa tanggal setor terhadap tanggal transaksi dan tutup buku periode.'}
+    ],
+    9:[
+      {id:'Q9_1',no:1,label:'Bukti setor Pajak Daerah (SSPD/PBJT/pajak makan-minum dsb.) tersedia lengkap dan terbaca jelas untuk belanja kena pajak daerah.',hint:'Cocokkan bukti setor daerah dengan belanja kena pajak daerah pada BKU.'},
+      {id:'Q9_2',no:2,label:'Nominal dan jenis pajak daerah yang disetor cocok dengan pungutan pajak daerah pada BKU dan Buku Pembantu Pajak.',hint:'Pastikan tidak ada selisih antara pungutan dan setoran pajak daerah.'},
+      {id:'Q9_3',no:3,label:'Bukti setor memiliki validasi resmi kas daerah/bank/loket resmi serta identitas penyetor dan masa pajak yang benar.',hint:'Periksa cap/validasi resmi pembayaran daerah.'},
+      {id:'Q9_4',no:4,label:'Penyetoran pajak daerah dilakukan tepat waktu sesuai ketentuan daerah tanpa tunggakan.',hint:'Cek kesesuaian tanggal setor terhadap masa transaksi.'}
+    ],
+    10:[
+      {id:'Q10_1',no:1,label:'Foto/dokumentasi barang yang dibeli atau kegiatan yang dilaksanakan tersedia lengkap dan terlihat jelas.',hint:'Pastikan foto tidak buram, gelap, atau terpotong.'},
+      {id:'Q10_2',no:2,label:'Objek barang, pekerjaan, atau kegiatan pada foto benar-benar sesuai dengan uraian belanja di BKU dan nota SPJ-06.',hint:'Cocokkan jenis barang/kegiatan pada foto dengan nota pembelian.'},
+      {id:'Q10_3',no:3,label:'Dokumentasi menunjukkan kondisi nyata (barang diterima/digunakan, kegiatan berlangsung, atau pekerjaan selesai).',hint:'Periksa bukti fisik nyata dari pelaksanaan belanja.'},
+      {id:'Q10_4',no:4,label:'Dokumentasi disertai keterangan relevan dan tidak menggunakan foto duplikasi dari transaksi/periode lain.',hint:'Pastikan keaslian dan relevansi foto dengan periode berjalan.'}
+    ]
+  };
+  function phase2GetQuestionsRc2_(c){
+    if(Array.isArray(c?.instrument_questions)&&c.instrument_questions.length)return c.instrument_questions;
+    return PHASE2_INSTRUMENT_FALLBACK_RC2_[Number(c?.no)]||[];
+  }
+  function phase2DecodeInstrumentAnswersRc2_(c){
+    const out=Object.create(null);
+    const qs=phase2GetQuestionsRc2_(c);
+    qs.forEach(q=>{out[q.id]='';});
+    const rev=c?.review||{};
+    if(!rev.review_stale && Array.isArray(rev.instrument_answers)){
+      rev.instrument_answers.forEach(item=>{
+        const qid=String(item?.id||''),ans=String(item?.answer||'').toUpperCase();
+        if(qid&&(ans==='YA'||ans==='TIDAK'))out[qid]=ans;
+      });
+    }
+    return out;
+  }
+  function phase2InstrumentProgressRc2_(c,answersMap){
+    const qs=phase2GetQuestionsRc2_(c);
+    const map=answersMap||{};
+    let answered=0,yes=0;
+    qs.forEach(q=>{
+      const v=String(map[q.id]||'').toUpperCase();
+      if(v==='YA'||v==='TIDAK')answered++;
+      if(v==='YA')yes++;
+    });
+    return {questions:qs,total:qs.length,answered:answered,yes:yes,complete:qs.length>0&&answered===qs.length,computedScore:answered>0?yes:null};
+  }
+  window.rc2ComputePhase2InstrumentScore_=function(questions,answersMap){
+    const qs=Array.isArray(questions)?questions:[];
+    const map=answersMap||{};
+    let answered=0,yes=0;
+    qs.forEach(q=>{
+      const v=String(map[q.id]||'').toUpperCase();
+      if(v==='YA'||v==='TIDAK')answered++;
+      if(v==='YA')yes++;
+    });
+    return {total:qs.length,answered:answered,yes:yes,complete:qs.length>0&&answered===qs.length,computedScore:answered>0?yes:null,label:answered>0?phase1IndexLabelRc2_(yes):'Belum terisi'};
+  };
+  function rc2SyncPhase2InstrumentDom_(c,st){
+    const prog=phase2InstrumentProgressRc2_(c,st.instrumentAnswers);
+    prog.questions.forEach(q=>{
+      const row=document.querySelector(`[data-rc2-inst-row="${q.id}"]`);
+      const ans=String((st.instrumentAnswers||{})[q.id]||'').toUpperCase();
+      if(row){
+        row.classList.toggle('is-answered-yes',ans==='YA');
+        row.classList.toggle('is-answered-no',ans==='TIDAK');
+        row.querySelector('[data-rc2-inst-choice="YA"]')?.classList.toggle('is-active-yes',ans==='YA');
+        row.querySelector('[data-rc2-inst-choice="TIDAK"]')?.classList.toggle('is-active-no',ans==='TIDAK');
+        row.querySelector('[data-rc2-inst-choice="YA"]')?.setAttribute('aria-pressed',ans==='YA'?'true':'false');
+        row.querySelector('[data-rc2-inst-choice="TIDAK"]')?.setAttribute('aria-pressed',ans==='TIDAK'?'true':'false');
+      }
+    });
+    const infoEl=document.getElementById('rc2F2InstProgressText');
+    const titleEl=document.getElementById('rc2F2InstAutoTitle');
+    const numEl=document.getElementById('rc2F2InstAutoNum');
+    if(infoEl)infoEl.textContent=`Terjawab ${prog.answered}/${prog.total} butir · ${prog.yes} kriteria terpenuhi`;
+    if(titleEl)titleEl.textContent=prog.answered>0
+      ?`Indeks Otomatis: ${phase1IndexLabelRc2_(prog.computedScore)}${prog.complete?'':' (lengkapi 4 butir)'}`
+      :'Jawab 4 pertanyaan di atas untuk mengisi indeks otomatis';
+    if(numEl)numEl.textContent=prog.answered>0?`${prog.computedScore} / 4`:'— / 4';
+  }
+  window.rc2SetPhase2InstrumentAnswer=function(qid,answer){
+    const st=window.__phase2ReviewState||{},wb=st.workbench||{},c=f2CurrentComponentRc2_();
+    if(!c||wb.read_only)return;
+    const ans=String(answer||'').toUpperCase();
+    if(ans!=='YA'&&ans!=='TIDAK')return;
+    st.instrumentAnswers=st.instrumentAnswers||{};
+    st.instrumentAnswers[String(qid)]=ans;
+    st.instrumentTouched=true;
+    const prog=phase2InstrumentProgressRc2_(c,st.instrumentAnswers);
+    rc2SyncPhase2InstrumentDom_(c,st);
+    const scoreEl=document.getElementById('f2ComponentScore');
+    if(scoreEl&&prog.computedScore!==null){
+      scoreEl.value=String(prog.computedScore);
+      rc2SyncQuickScoreButtons_('F2',prog.computedScore);
+    }
+    rc2MarkAssessmentDirty('F2');
+  };
+  window.rc2MarkAllPhase2InstrumentYes=function(){
+    const st=window.__phase2ReviewState||{},wb=st.workbench||{},c=f2CurrentComponentRc2_();
+    if(!c||wb.read_only)return;
+    st.instrumentAnswers=st.instrumentAnswers||{};
+    phase2GetQuestionsRc2_(c).forEach(q=>{st.instrumentAnswers[q.id]='YA';});
+    st.instrumentTouched=true;
+    const prog=phase2InstrumentProgressRc2_(c,st.instrumentAnswers);
+    rc2SyncPhase2InstrumentDom_(c,st);
+    const scoreEl=document.getElementById('f2ComponentScore');
+    if(scoreEl&&prog.computedScore!==null){
+      scoreEl.value=String(prog.computedScore);
+      rc2SyncQuickScoreButtons_('F2',prog.computedScore);
+    }
+    rc2MarkAssessmentDirty('F2');
+  };
+
   window.openPhase1ComponentRc2 = async function(no){
     const st=window.__phase1ReviewState||{},wb=st.workbench||{},c=(wb.components||[]).find(x=>Number(x.no)===Number(no)),host=document.getElementById('rc2F1WorkbenchDetail');
     if(!c||!host)return;
@@ -20958,7 +21482,7 @@ window.removeTaxAllocationV2523=async function(id){
       if(!ok)return;
     }
     if(typeof window.closeAssessmentFullscreenRc2==='function')window.closeAssessmentFullscreenRc2({skipRerender:true});
-    st.componentNo=Number(no);st.activeDocIndex=0;st.page=1;st.zoom=1;st.pdf=null;st.pdfFileId='';st.pages=[];st.searchIndexPages=null;st.matches=[];st.filter='ALL';st.listPage=1;st.pageSize=Number(st.pageSize)||100;st.decisions=f2DecodeReviewDecisionMapRc2_(c.review);st.dirty=false;
+    st.componentNo=Number(no);st.activeDocIndex=0;st.page=1;st.zoom=1;st.pdf=null;st.pdfFileId='';st.pages=[];st.searchIndexPages=null;st.matches=[];st.filter='ALL';st.listPage=1;st.pageSize=Number(st.pageSize)||100;st.decisions=f2DecodeReviewDecisionMapRc2_(c.review);st.instrumentAnswers=phase2DecodeInstrumentAnswersRc2_(c);st.instrumentTouched=false;st.dirty=false;
     const readonly=!!wb.read_only;
     const docList=f2ComponentDocumentsRc2_(c),activeDoc=f2ActiveDocumentRc2_(c);
     const activeIsImage=window._spjDocKindV2510_(activeDoc)==='IMAGE';
@@ -20971,9 +21495,12 @@ window.removeTaxAllocationV2523=async function(id){
     const bkuCompareBtn=(Number(c.no)!==1&&bkuComp)?`<button class="btn btn-light btn-sm rc2-bku-compare-btn" type="button" data-rc2-bku-compare="F2" onclick="toggleBkuCompareDrawerRc2('F2')">📄 Bandingkan BKU</button>`:'';
     const navGroup=`<span class="rc2-comp-nav-group"><button class="btn btn-light btn-sm" type="button" title="Komponen sebelumnya" ${hasPrev?'':'disabled'} onclick="rc2StepComponentRc2('F2',-1)">‹ Komp. Seb.</button><button class="btn btn-light btn-sm" type="button" title="Komponen berikutnya" ${hasNext?'':'disabled'} onclick="rc2StepComponentRc2('F2',1)">Komp. Ber. ›</button></span>`;
     const docSwitcherHtml=docList.length>1?`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--border,#e2e8f0);background:var(--surface-soft,#f8fafc)"><strong style="font-size:12px">Berkas dokumentasi (${docList.length}):</strong><select id="f2DocSwitchSelect" style="flex:1;min-width:200px;max-width:440px" onchange="selectPhase2DocRc2_(this.value)">${docList.map((d,di)=>`<option value="${di}">${di+1}. [${window._spjDocKindV2510_(d)==='IMAGE'?'FOTO':'PDF'}] ${esc(d.nama_file||'Berkas '+(di+1))}</option>`).join('')}</select><button class="btn btn-light btn-sm" type="button" onclick="selectPhase2DocRc2_(Math.max(0,(Number(window.__phase2ReviewState?.activeDocIndex)||0)-1))">‹ Berkas Seb.</button><button class="btn btn-light btn-sm" type="button" onclick="selectPhase2DocRc2_(Math.min(${docList.length-1},(Number(window.__phase2ReviewState?.activeDocIndex)||0)+1))">Berkas Ber. ›</button></div>`:'';
-    host.innerHTML=`<div class="rc2-workbench-shell" data-rc2-wb-phase="F2"><div class="rc2-workbench-top"><div><span class="rc2-eyebrow">PENILAIAN FASE 2 · KOMPONEN ${String(c.no).padStart(2,'0')} / ${String(sortedComps.length||10).padStart(2,'0')} · BOBOT ${fmtNum(c.bobot)}</span><h3>${esc(c.nama)}</h3><p>${isVisualOnly?'Baca dokumen bukti di sebelah kiri, pilih nilai 0–4 di sebelah kanan, lalu klik Simpan &amp; Lanjut.':'Periksa kesesuaian transaksi BKU dengan bukti di sebelah kiri, lalu tetapkan skor.'}</p></div><div class="rc2-workbench-top-actions">${navGroup}${bkuCompareBtn}<button class="btn btn-light btn-sm v258-kbd-btn" type="button" title="Lihat pintasan keyboard penilaian (?)" aria-label="Pintasan keyboard" onclick="window.toggleAssessmentShortcutsV258_('F2')">⌨ Pintasan</button><span class="rc2-readonly-chip">${readonly?'Mode Lihat':'Mode Penilaian DINAS'}</span><button class="btn btn-light btn-sm rc2-fs-panel-toggle" type="button" data-rc2-fs-panel-toggle="F2" hidden onclick="toggleAssessmentFullscreenPanelRc2('F2',this)">⇄ Sembunyikan Skor</button><button class="btn btn-light btn-sm" type="button" onclick="rc2CloseAssessmentWorkbench('F2')">Tutup</button></div></div><div id="rc2ShortcutLegend_F2" class="v258-shortcut-legend" hidden></div>
-      <div class="f2-workbench"><section class="f2-pdf-pane"><div class="f2-pane-head"><div><b id="f2DocPaneTitle">${activeIsImage?'Foto Dokumentasi':'Dokumen PDF'} (${esc(activeDoc?.nama_file||'Dokumen belum tersedia')})</b></div><div class="rc2-pdf-controls"><button class="btn btn-light btn-sm" type="button" title="Halaman / berkas sebelumnya" aria-label="Sebelumnya" onclick="phase2PdfPrevRc2()">‹ Seb.</button><span id="f2PdfPageInfo" class="badge badge-info">1 / ?</span><button class="btn btn-light btn-sm" type="button" title="Halaman / berkas berikutnya" aria-label="Berikutnya" onclick="phase2PdfNextRc2()">Ber. ›</button><label class="rc2-pdf-jump-wrap" title="Lompat langsung ke nomor halaman/berkas"><span>Hal.</span><input id="f2PdfJumpInput" type="number" min="1" value="1" aria-label="Lompat ke halaman" onchange="phase2PdfJumpRc2(this.value)"></label><button class="btn btn-light btn-sm" type="button" title="Perkecil tampilan" aria-label="Perkecil" onclick="phase2PdfZoomRc2(-.2)">− Kecil</button><span id="f2PdfZoomInfo" class="rc2-zoom-pill">100%</span><button class="btn btn-light btn-sm" type="button" title="Perbesar tampilan" aria-label="Perbesar" onclick="phase2PdfZoomRc2(.2)">+ Besar</button><button class="btn btn-primary btn-sm rc2-pdf-expand-btn" type="button" data-rc2-pdf-expand="F2" title="Buka layar penuh berdampingan dengan panel skor" aria-label="Buka layar penuh" onclick="toggleAssessmentPdfFullscreenRc2('F2',this)">🔍 Layar Penuh</button></div></div>${docSwitcherHtml}${activeDoc?.file_id?`<div id="f2PdfSearchBarWrap" class="rc2-pdf-searchbar" ${activeIsImage?'hidden':''}><input id="f2PdfSearchInput" type="search" placeholder="Cari kata / nominal / no. bukti di halaman PDF..." aria-label="Cari teks di halaman PDF" onkeydown="if(event.key==='Enter'){event.preventDefault();searchAssessmentPdfRc2('F2');}"><button class="btn btn-light btn-sm" type="button" onclick="searchAssessmentPdfRc2('F2')">Cari Halaman</button><div id="f2PdfSearchResults" class="rc2-pdf-search-results"></div></div>`:''}<div id="f2PdfFrame" class="f2-pdf-frame">${activeDoc?.file_id?loading(activeIsImage?'Memuat foto dokumentasi...':'Memuat PDF...'):msg('Dokumen komponen ini belum tersedia.','warning')}</div></section>
-      <aside class="f2-review-pane"><div class="f2-pane-head"><div><b>${isVisualOnly?'Penilaian Komponen (0–4)':'Pemeriksaan &amp; Skor DINAS'}</b><div class="muted">${esc(c.subtitle||'')}</div></div>${analysisHeadBtn}</div><div id="f2ReviewContent" class="f2-review-content"></div></aside></div></div>`;
+    const emptyDocPaneHtml=c.school_na_requested
+      ? `<div style="padding:20px"><div class="rc2-na-ssp-card"><b>Sekolah Mengajukan Status N/A (Tidak Ada Transaksi Pajak)</b><p>Tidak ada file PDF untuk komponen ini karena sekolah menyatakan tidak terdapat transaksi pajak pada periode berjalan. Silakan periksa BKU Scan sekolah lalu putuskan <b>Setujui N/A</b> atau <b>Tolak N/A</b> pada panel sebelah kanan.</p><div class="rc2-na-ssp-reason"><b>Alasan sekolah:</b> ${esc(c.school_na_reason||'Tidak dicantumkan.')}</div></div></div>`
+      : msg('Dokumen komponen ini belum tersedia.','warning');
+    host.innerHTML=`<div class="rc2-workbench-shell" data-rc2-wb-phase="F2"><div class="rc2-workbench-top"><div><span class="rc2-eyebrow">PENILAIAN FASE 2 · KOMPONEN ${String(c.no).padStart(2,'0')} / ${String(sortedComps.length||10).padStart(2,'0')} · BOBOT ${fmtNum(c.bobot)}</span><h3>${esc(c.nama)}</h3><p>${isVisualOnly?'Periksa dokumen bukti di sisi kiri, lalu jawab 4 pertanyaan instrumen di sisi kanan agar indeks nilai 0–4 terisi otomatis.':'Periksa kesesuaian transaksi BKU dengan bukti di sebelah kiri, jawab 4 pertanyaan instrumen, lalu simpan.'}</p></div><div class="rc2-workbench-top-actions">${navGroup}${bkuCompareBtn}<button class="btn btn-light btn-sm v258-kbd-btn" type="button" title="Lihat pintasan keyboard penilaian (?)" aria-label="Pintasan keyboard" onclick="window.toggleAssessmentShortcutsV258_('F2')">⌨ Pintasan</button><span class="rc2-readonly-chip">${readonly?'Mode Lihat':'Mode Penilaian DINAS'}</span><button class="btn btn-light btn-sm rc2-fs-panel-toggle" type="button" data-rc2-fs-panel-toggle="F2" hidden onclick="toggleAssessmentFullscreenPanelRc2('F2',this)">⇄ Sembunyikan Skor</button><button class="btn btn-light btn-sm" type="button" onclick="rc2CloseAssessmentWorkbench('F2')">Tutup</button></div></div><div id="rc2ShortcutLegend_F2" class="v258-shortcut-legend" hidden></div>
+      <div class="f2-workbench"><section class="f2-pdf-pane"><div class="f2-pane-head"><div><b id="f2DocPaneTitle">${activeIsImage?'Foto Dokumentasi':'Dokumen PDF'} (${esc(activeDoc?.nama_file||(c.school_na_requested?'Pengajuan N/A Sekolah':'Dokumen belum tersedia'))})</b></div><div class="rc2-pdf-controls"><button class="btn btn-light btn-sm" type="button" title="Halaman / berkas sebelumnya" aria-label="Sebelumnya" onclick="phase2PdfPrevRc2()">‹ Seb.</button><span id="f2PdfPageInfo" class="badge badge-info">1 / ?</span><button class="btn btn-light btn-sm" type="button" title="Halaman / berkas berikutnya" aria-label="Berikutnya" onclick="phase2PdfNextRc2()">Ber. ›</button><label class="rc2-pdf-jump-wrap" title="Lompat langsung ke nomor halaman/berkas"><span>Hal.</span><input id="f2PdfJumpInput" type="number" min="1" value="1" aria-label="Lompat ke halaman" onchange="phase2PdfJumpRc2(this.value)"></label><button class="btn btn-light btn-sm" type="button" title="Perkecil tampilan" aria-label="Perkecil" onclick="phase2PdfZoomRc2(-.2)">− Kecil</button><span id="f2PdfZoomInfo" class="rc2-zoom-pill">100%</span><button class="btn btn-light btn-sm" type="button" title="Perbesar tampilan" aria-label="Perbesar" onclick="phase2PdfZoomRc2(.2)">+ Besar</button><button class="btn btn-primary btn-sm rc2-pdf-expand-btn" type="button" data-rc2-pdf-expand="F2" title="Buka layar penuh berdampingan dengan panel skor" aria-label="Buka layar penuh" onclick="toggleAssessmentPdfFullscreenRc2('F2',this)">🔍 Layar Penuh</button></div></div>${docSwitcherHtml}${activeDoc?.file_id?`<div id="f2PdfSearchBarWrap" class="rc2-pdf-searchbar" ${activeIsImage?'hidden':''}><input id="f2PdfSearchInput" type="search" placeholder="Cari kata / nominal / no. bukti di halaman PDF..." aria-label="Cari teks di halaman PDF" onkeydown="if(event.key==='Enter'){event.preventDefault();searchAssessmentPdfRc2('F2');}"><button class="btn btn-light btn-sm" type="button" onclick="searchAssessmentPdfRc2('F2')">Cari Halaman</button><div id="f2PdfSearchResults" class="rc2-pdf-search-results"></div></div>`:''}<div id="f2PdfFrame" class="f2-pdf-frame">${activeDoc?.file_id?loading(activeIsImage?'Memuat foto dokumentasi...':'Memuat PDF...'):emptyDocPaneHtml}</div></section>
+      <aside class="f2-review-pane"><div class="f2-pane-head"><div><b>${isVisualOnly?'Instrumen Dokumen &amp; Indeks (0–4)':'Instrumen &amp; Skor DINAS'}</b><div class="muted">${esc(c.subtitle||'')}</div></div>${analysisHeadBtn}</div><div id="f2ReviewContent" class="f2-review-content"></div></aside></div></div>`;
     renderPhase2ReviewListRc2_();
     if(typeof host.scrollIntoView==='function')try{host.scrollIntoView({behavior:'smooth',block:'start'});}catch(_){}
     if(activeDoc?.file_id)await renderPhase2PdfPageRc2(1);
@@ -21016,27 +21543,54 @@ window.removeTaxAllocationV2523=async function(id){
     const sspChoices=[['','-- Pilih keputusan DINAS --'],['BUKTI_DITERIMA','Bukti diterima setelah verifikasi'],['PERBAIKAN_BKU','Perlu perbaikan BKU'],['BUKTI_TIDAK_MEMADAI','Bukti tidak memadai / tidak sesuai']];
     const sspReasons=[['','-- Pilih kategori alasan --'],['BELUM_DICATAT_BKU','Setoran belum dicatat di BKU'],['PERBEDAAN_PERIODE','Dicatat pada periode lain'],['KLASIFIKASI_BKU','Klasifikasi BKU belum sesuai'],['LAINNYA','Lainnya']];
     const sspBox=sspNoBku?`<div class="rc2-special-review"><b>Perhatian: SSP tidak memiliki pasangan transaksi BKU</b><p>PDF tetap diperiksa secara manual. Sebelum komponen diselesaikan, DINAS harus memilih keputusan, kategori alasan, dan mencatat hasil verifikasi minimal 20 karakter.</p>${readonly?`<div class="rc2-special-readonly"><b>Keputusan:</b> ${esc(sspDecision||'Belum diputuskan')} · <b>Alasan:</b> ${esc(sspReason||'Belum dipilih')}</div>`:`<div class="form-grid"><div class="field"><label for="f2SspReconciliation">Keputusan verifikasi SSP</label><select id="f2SspReconciliation" oninput="rc2MarkAssessmentDirty('F2')">${sspChoices.map(([v,l])=>`<option value="${v}" ${v===sspDecision?'selected':''}>${esc(l)}</option>`).join('')}</select></div><div class="field"><label for="f2SspReason">Kategori alasan</label><select id="f2SspReason" oninput="rc2MarkAssessmentDirty('F2')">${sspReasons.map(([v,l])=>`<option value="${v}" ${v===sspReason?'selected':''}>${esc(l)}</option>`).join('')}</select></div></div>`}</div>`:'';
+    const isSspNoPdf=!isF1&&[8,9].includes(Number(c.no))&&!c.document?.file_id&&(!!c.school_na_requested||!!c.target?.allow_na);
+    const naSspApproved=!stale&&String(saved.status||'').toUpperCase()==='N/A'&&(!!saved.na_verified_by_dinas||!!c.na_verified_by_dinas);
+    const defaultNaVerifyNote=saved.catatan&&String(saved.status||'').toUpperCase()==='N/A'
+      ? saved.catatan
+      : `Terverifikasi N/A oleh DINAS sesuai BKU periode ini — tidak terdapat transaksi ${Number(c.no)===8?'pajak pusat (PPN/PPh)':'pajak daerah (SSPD/PBJT)'}.`;
+    const sspNaVerifyBox=isSspNoPdf?`<div class="rc2-na-ssp-card ${naSspApproved?'is-approved':''}">
+      <b>${naSspApproved?'✓ Status N/A Pajak Telah Disetujui DINAS':'Verifikasi Pengajuan N/A Pajak oleh DINAS'}</b>
+      <p>${naSspApproved
+        ?'Komponen ini dinyatakan Tidak Berlaku (N/A) oleh DINAS dan bobot Fase 2 otomatis disesuaikan secara proporsional pada komponen lainnya.'
+        :'Sekolah menyatakan tidak memiliki transaksi pajak untuk komponen ini. Pastikan kebenarannya pada BKU Scan sekolah, lalu pilih Setujui N/A atau Tolak N/A.'}</p>
+      ${c.school_na_reason?`<div class="rc2-na-ssp-reason"><b>Alasan sekolah:</b> ${esc(c.school_na_reason)}</div>`:''}
+      ${readonly
+        ? `<div class="rc2-special-readonly"><b>Catatan verifikasi DINAS:</b> ${esc(saved.catatan||'Belum ada catatan verifikasi.')}</div>`
+        : `<div class="field" style="margin-bottom:6px"><label for="f2NaSspVerifyNote">Catatan verifikasi DINAS (minimal 10 karakter)</label><textarea id="f2NaSspVerifyNote" rows="2" placeholder="Contoh: Terverifikasi sesuai BKU Scan tidak ada transaksi pajak...">${esc(defaultNaVerifyNote)}</textarea></div>
+          <div class="rc2-na-ssp-actions">
+            <button type="button" class="btn btn-primary btn-sm" onclick="approveNaSspPhase2Rc2(this)">✓ Setujui N/A (Bobot Disesuaikan Otomatis)</button>
+            ${c.school_na_requested?`<button type="button" class="btn btn-light btn-sm" style="color:#b91c1c;border-color:#fca5a5" onclick="rejectNaSspPhase2Rc2(this)">✕ Tolak N/A &amp; Minta Sekolah Unggah PDF</button>`:''}
+          </div>`}
+    </div>`:'';
     if(readonly){
       const savedInst=(!stale&&Array.isArray(saved.instrument_answers)&&saved.instrument_answers.length)
-        ? `<div style="margin:10px 0 4px"><b style="font-size:.78rem">Rincian Jawaban Instrumen Pengawas</b><ul class="rc2-inst-readonly-list">${saved.instrument_answers.map(x=>`<li><span>${Number(x.no||0)}. ${esc(x.label||x.id)}</span><span class="rc2-inst-readonly-tag ${String(x.answer)==='YA'?'yes':'no'}">${String(x.answer)==='YA'?'✓ Ya':'✕ Tidak'}</span></li>`).join('')}</ul></div>`
+        ? `<div style="margin:10px 0 4px"><b style="font-size:.78rem">Rincian Jawaban Instrumen ${isF1?'Pengawas':'DINAS'}</b><ul class="rc2-inst-readonly-list">${saved.instrument_answers.map(x=>`<li><span>${Number(x.no||0)}. ${esc(x.label||x.id)}</span><span class="rc2-inst-readonly-tag ${String(x.answer)==='YA'?'yes':'no'}">${String(x.answer)==='YA'?'✓ Ya':'✕ Tidak'}</span></li>`).join('')}</ul></div>`
         : '';
-      return `${sspBox}<div class="rc2-score-panel"><div class="rc2-score-summary"><div><span>Skor tersimpan</span><strong>${stale?'—':rc2Score(saved.skor_komponen)} / 4</strong></div>${metrics.recommended_score!=null?`<div><span>Rekomendasi sistem</span><strong>${stale?'—':rc2Score(saved.skor_rekomendasi)} / 4</strong></div>`:''}</div>${savedInst}<div class="rc2-score-note"><b>Catatan pemeriksa</b><p>${esc(saved.catatan||'Tidak ada catatan.')}</p></div></div>`;
+      return `${sspNaVerifyBox}${sspBox}<div class="rc2-score-panel"><div class="rc2-score-summary"><div><span>Skor tersimpan</span><strong>${stale?'—':(String(saved.status||'').toUpperCase()==='N/A'?'N/A':`${rc2Score(saved.skor_komponen)} / 4`)}</strong></div>${metrics.recommended_score!=null?`<div><span>Rekomendasi sistem</span><strong>${stale?'—':rc2Score(saved.skor_rekomendasi)} / 4</strong></div>`:''}</div>${savedInst}<div class="rc2-score-note"><b>Catatan pemeriksa</b><p>${esc(saved.catatan||'Tidak ada catatan.')}</p></div></div>`;
     }
-    const naAllowed=!!c.target?.allow_na&&Number(c.transaction_count)===0&&!( !isF1&&[8,9].includes(Number(c.no)) );
+    if(isSspNoPdf){
+      return `${sspNaVerifyBox}<div class="muted" style="font-size:.74rem;padding:4px 2px">Bila sekolah seharusnya memiliki bukti setor pajak, klik <b>Tolak N/A</b> agar sekolah mendapat pemberitahuan untuk mengunggah PDF bukti setor.</div>`;
+    }
+    const naAllowed=!!c.target?.allow_na&&Number(c.transaction_count)===0&&!( !isF1&&[8,9].includes(Number(c.no))&&!!c.document?.file_id );
     const canComplete=!fullReview||metrics.pending_count===0;
     const pendingRule=fullReview?'Seluruh transaksi harus memiliki keputusan sebelum komponen dapat diselesaikan.':(!isF1&&metrics.pending_count>0?'Jika masih ada transaksi belum diputuskan, catatan DINAS wajib diisi.':'');
     const taxUnknown=Number(c.unclassified_tax?.count||0);
     const deviationRule=deviation?'Skor berbeda lebih dari 0,25 dari rekomendasi sistem. Catatan wajib diisi.':'';
-    const instProg=isF1?phase1InstrumentProgressRc2_(c,st.instrumentAnswers):null;
-    const effectiveScoreVal=(isF1&&instProg&&instProg.answered>0&&instProg.computedScore!==null&&(scoreVal===''||st.instrumentTouched))
+    const instProg=isF1?phase1InstrumentProgressRc2_(c,st.instrumentAnswers):phase2InstrumentProgressRc2_(c,st.instrumentAnswers);
+    const effectiveScoreVal=(instProg&&instProg.answered>0&&instProg.computedScore!==null&&(scoreVal===''||st.instrumentTouched))
       ? instProg.computedScore
       : scoreVal;
     const quickChoices=[[4,'Sangat Baik','Dokumen lengkap, jelas, dan sesuai'],[3,'Baik','Sesuai dengan catatan minor'],[2,'Cukup','Sebagian lengkap, perlu perhatian'],[1,'Kurang','Banyak kekurangan atau tidak jelas'],[0,'Tidak Ada / Tidak Sesuai','Dokumen tidak ada atau tidak sah']];
     const currentNum=effectiveScoreVal===''||effectiveScoreVal==null?NaN:Number(effectiveScoreVal);
-    const f1InstrumentHtml=(isF1&&instProg&&instProg.questions.length)?`<div class="rc2-inst-box">
+    const instProgressId=isF1?'rc2F1InstProgressText':'rc2F2InstProgressText';
+    const instAutoTitleId=isF1?'rc2F1InstAutoTitle':'rc2F2InstAutoTitle';
+    const instAutoNumId=isF1?'rc2F1InstAutoNum':'rc2F2InstAutoNum';
+    const instSetFn=isF1?'rc2SetPhase1InstrumentAnswer':'rc2SetPhase2InstrumentAnswer';
+    const instAllYesFn=isF1?'rc2MarkAllPhase1InstrumentYes':'rc2MarkAllPhase2InstrumentYes';
+    const instrumentHtml=(instProg&&instProg.questions.length)?`<div class="rc2-inst-box">
       <div class="rc2-inst-head">
-        <div><span class="rc2-quick-score-title" style="margin:0">1. Pertanyaan Instrumen Dokumen</span><small id="rc2F1InstProgressText" class="muted" style="font-size:.72rem">Terjawab ${instProg.answered}/${instProg.total} butir · ${instProg.yes} kriteria terpenuhi</small></div>
-        <button type="button" class="btn btn-light btn-sm" onclick="rc2MarkAllPhase1InstrumentYes()">Semua Sesuai (4/4)</button>
+        <div><span class="rc2-quick-score-title" style="margin:0">1. Pertanyaan Instrumen Dokumen</span><small id="${instProgressId}" class="muted" style="font-size:.72rem">Terjawab ${instProg.answered}/${instProg.total} butir · ${instProg.yes} kriteria terpenuhi</small></div>
+        <button type="button" class="btn btn-light btn-sm" onclick="${instAllYesFn}()">Semua Sesuai (4/4)</button>
       </div>
       <div class="rc2-inst-list">${instProg.questions.map(q=>{
         const ans=String((st.instrumentAnswers||{})[q.id]||'').toUpperCase();
@@ -21045,27 +21599,27 @@ window.removeTaxAllocationV2523=async function(id){
           <div class="rc2-inst-q">${Number(q.no)}. ${esc(q.label)}</div>
           ${q.hint?`<div class="rc2-inst-hint">${esc(q.hint)}</div>`:''}
           <div class="rc2-inst-choices">
-            <button type="button" class="rc2-inst-btn ${ans==='YA'?'is-active-yes':''}" data-rc2-inst-choice="YA" aria-pressed="${ans==='YA'?'true':'false'}" onclick="rc2SetPhase1InstrumentAnswer('${esc(q.id)}','YA')">✓ Ya (Sesuai)</button>
-            <button type="button" class="rc2-inst-btn ${ans==='TIDAK'?'is-active-no':''}" data-rc2-inst-choice="TIDAK" aria-pressed="${ans==='TIDAK'?'true':'false'}" onclick="rc2SetPhase1InstrumentAnswer('${esc(q.id)}','TIDAK')">✕ Tidak</button>
+            <button type="button" class="rc2-inst-btn ${ans==='YA'?'is-active-yes':''}" data-rc2-inst-choice="YA" aria-pressed="${ans==='YA'?'true':'false'}" onclick="${instSetFn}('${esc(q.id)}','YA')">✓ Ya (Sesuai)</button>
+            <button type="button" class="rc2-inst-btn ${ans==='TIDAK'?'is-active-no':''}" data-rc2-inst-choice="TIDAK" aria-pressed="${ans==='TIDAK'?'true':'false'}" onclick="${instSetFn}('${esc(q.id)}','TIDAK')">✕ Tidak</button>
           </div>
         </div>`;
       }).join('')}</div>
       <div class="rc2-inst-auto-score">
-        <div><small>Nilai Indeks Penilaian (Otomatis dari Instrumen)</small><strong id="rc2F1InstAutoTitle">${instProg.answered>0?`Indeks Otomatis: ${phase1IndexLabelRc2_(instProg.computedScore)}${instProg.complete?'':' (lengkapi 4 butir)'}`:'Jawab 4 pertanyaan di atas untuk mengisi indeks otomatis'}</strong></div>
-        <div id="rc2F1InstAutoNum" class="rc2-inst-auto-num">${instProg.answered>0?`${instProg.computedScore} / 4`:'— / 4'}</div>
+        <div><small>Nilai Indeks Penilaian (Otomatis dari Instrumen)</small><strong id="${instAutoTitleId}">${instProg.answered>0?`Indeks Otomatis: ${phase1IndexLabelRc2_(instProg.computedScore)}${instProg.complete?'':' (lengkapi 4 butir)'}`:'Jawab 4 pertanyaan di atas untuk mengisi indeks otomatis'}</strong></div>
+        <div id="${instAutoNumId}" class="rc2-inst-auto-num">${instProg.answered>0?`${instProg.computedScore} / 4`:'— / 4'}</div>
       </div>
     </div>`:'';
-    const quickTitle=isF1?'Penyesuaian Indeks Manual / Cepat (0–4)':'1. Pilih Nilai Komponen';
+    const quickTitle='Penyesuaian Indeks Manual / Cepat (0–4)';
     const quickGridHtml=`<span class="rc2-quick-score-title">${quickTitle}</span><div id="${isF1?'rc2F1QuickScore':'rc2F2QuickScore'}" class="rc2-quick-score-grid">${quickChoices.map(([val,label,desc])=>{const sel=Number.isFinite(currentNum)&&Math.abs(currentNum-val)<0.001;return `<button type="button" class="rc2-quick-score-btn ${sel?'is-selected':''}" data-score="${val}" aria-pressed="${sel?'true':'false'}" onclick="rc2PickQuickScore('${phase}',${val})"><span class="rc2-quick-score-left"><span class="rc2-quick-score-num">${val}</span><span class="rc2-quick-score-copy"><strong>${label}</strong><small>${desc}</small></span></span><span class="rc2-quick-score-check" aria-hidden="true">✓</span></button>`;}).join('')}</div><div class="rc2-custom-score-row"><label for="${scoreId}">Indeks penilaian (0–4)</label><input id="${scoreId}" type="number" min="0" max="4" step="0.01" value="${esc(effectiveScoreVal)}" placeholder="0 - 4" oninput="rc2OnScoreInput('${phase}')"></div>`;
-    const scoreSelectorHtml=isF1
-      ? `<details class="rc2-optional-tools" style="margin-top:0;margin-bottom:10px"${instProg&&instProg.answered===0&&scoreVal!==''?' open':''}><summary>Lihat / ubah indeks nilai manual (0–4)</summary><div style="margin-top:8px">${quickGridHtml}</div></details>`
+    const scoreSelectorHtml=(instProg&&instProg.questions.length)
+      ? `<details class="rc2-optional-tools" style="margin-top:0;margin-bottom:10px"${instProg.answered===0&&scoreVal!==''?' open':''}><summary>Lihat / ubah indeks nilai manual (0–4)</summary><div style="margin-top:8px">${quickGridHtml}</div></details>`
       : quickGridHtml;
     const recBox=(!isVisualOnly||metrics.recommended_score!=null)?`<div class="rc2-score-recommendation"><div><span>Rekomendasi sistem</span><strong>${rec} / 4</strong></div><small>Skor akhir tetap ditetapkan ${isF1?'Pengawas':'DINAS'}.</small></div>`:'';
     const nextNo=rc2FindNextComponentNo_(wb,c.no);
     const saveFn=`save${isF1?'Phase1':'Phase2'}ComponentRc2`;
     const nextButton=nextNo>0?`<button class="btn btn-primary rc2-primary-save-btn" type="button" onclick="${saveFn}('SELESAI',this,true)" ${canComplete?'':'disabled'}>Simpan &amp; Lanjut Komponen ${String(nextNo).padStart(2,'0')} →</button>`:`<button class="btn btn-primary rc2-primary-save-btn" type="button" onclick="${saveFn}('SELESAI',this,false)" ${canComplete?'':'disabled'}>Simpan &amp; Selesaikan Komponen ✓</button>`;
     const optionalOcrTools=(isVisualOnly&&c.document?.file_id)?`<details class="rc2-optional-tools"><summary>Alat bantu tambahan (opsional)</summary><p class="muted" style="margin:6px 0 8px;font-size:.73rem">Jika diperlukan, sistem dapat membaca teks PDF untuk pemeriksaan tambahan.</p><button class="btn btn-light btn-sm" type="button" onclick="${isF1?'runPhase1ComponentAnalysisRc2':'runPhase2ComponentAnalysisRc2'}(this)">Cek Teks PDF (OCR)</button></details>`:'';
-    return `${sspBox}<div class="rc2-score-panel">${recBox}${f1InstrumentHtml}${scoreSelectorHtml}<div class="form-grid rc2-score-fields"><div class="field"><label for="${noteId}">${isF1?'2. Catatan Pengawas':'2. Catatan DINAS'} <span class="muted">(opsional)</span></label><textarea id="${noteId}" rows="2" placeholder="Tuliskan catatan singkat jika perlu..." oninput="rc2MarkAssessmentDirty('${phase}')">${esc(saved.catatan||'')}</textarea></div></div><div class="rc2-validation-hints">${pendingRule?`<span>${esc(pendingRule)}</span>`:''}${deviationRule?`<span class="warning">${esc(deviationRule)}</span>`:''}${sspNoBku&&taxUnknown>0?`<span class="warning">${fmtNum(taxUnknown)} transaksi pajak belum terklasifikasi. Klasifikasikan sebelum menyelesaikan SSP.</span>`:''}</div><div class="rc2-dirty-line"><span id="${isF1?'rc2F1DirtyIndicator':'rc2F2DirtyIndicator'}" class="${st.dirty?'is-dirty':''}">${st.dirty?'Ada pilihan/catatan baru (belum disimpan)':'Siap disimpan'}</span></div><div class="rc2-score-actions">${nextButton}<div class="rc2-secondary-save-row">${nextNo>0?`<button class="btn btn-light btn-sm" type="button" onclick="${saveFn}('SELESAI',this,false)" ${canComplete?'':'disabled'}>Simpan Saja ✓</button>`:''}<button class="btn btn-light btn-sm" type="button" onclick="${saveFn}('PROSES',this,false)">Simpan Draf</button>${naAllowed?`<button class="btn btn-light btn-sm" type="button" onclick="${saveFn}('N/A',this,false)">Tidak Berlaku (N/A)</button>`:''}</div></div>${optionalOcrTools}</div>`;
+    return `${sspBox}<div class="rc2-score-panel">${recBox}${instrumentHtml}${scoreSelectorHtml}<div class="form-grid rc2-score-fields"><div class="field"><label for="${noteId}">${isF1?'2. Catatan Pengawas':'2. Catatan DINAS'} <span class="muted">(opsional)</span></label><textarea id="${noteId}" rows="2" placeholder="Tuliskan catatan singkat jika perlu..." oninput="rc2MarkAssessmentDirty('${phase}')">${esc(saved.catatan||'')}</textarea></div></div><div class="rc2-validation-hints">${pendingRule?`<span>${esc(pendingRule)}</span>`:''}${deviationRule?`<span class="warning">${esc(deviationRule)}</span>`:''}${sspNoBku&&taxUnknown>0?`<span class="warning">${fmtNum(taxUnknown)} transaksi pajak belum terklasifikasi. Klasifikasikan sebelum menyelesaikan SSP.</span>`:''}</div><div class="rc2-dirty-line"><span id="${isF1?'rc2F1DirtyIndicator':'rc2F2DirtyIndicator'}" class="${st.dirty?'is-dirty':''}">${st.dirty?'Ada pilihan/catatan baru (belum disimpan)':'Siap disimpan'}</span></div><div class="rc2-score-actions">${nextButton}<div class="rc2-secondary-save-row">${nextNo>0?`<button class="btn btn-light btn-sm" type="button" onclick="${saveFn}('SELESAI',this,false)" ${canComplete?'':'disabled'}>Simpan Saja ✓</button>`:''}<button class="btn btn-light btn-sm" type="button" onclick="${saveFn}('PROSES',this,false)">Simpan Draf</button>${naAllowed?`<button class="btn btn-light btn-sm" type="button" onclick="${saveFn}('N/A',this,false)">Tidak Berlaku (N/A)</button>`:''}</div></div>${optionalOcrTools}</div>`;
   }
 
   window.renderPhase1ReviewListRc2_ = function(){
@@ -21236,18 +21790,78 @@ window.removeTaxAllocationV2523=async function(id){
     });
   };
 
+  window.openFinalisasiFromFase2Rc2 = function(npsn,idPeriode){
+    state.selectedNpsn=npsn||state.selectedNpsn;
+    state.selectedPeriode=idPeriode||state.selectedPeriode;
+    window.__finAutoOpenNpsnRc2=state.selectedNpsn||'';
+    loadView('finalisasiSpj');
+  };
+
+  window.approveNaSspPhase2Rc2 = async function(button){
+    const st=window.__phase2ReviewState||{},wb=st.workbench||{},c=f2CurrentComponentRc2_();
+    if(!c||wb.read_only||!wb.can_save){toast('Penilaian Fase 2 belum terbuka untuk menyimpan persetujuan N/A.','warning',6000);return;}
+    const note=document.getElementById('f2NaSspVerifyNote')?.value.trim()||'';
+    if(note.length<10){toast('Tuliskan catatan verifikasi DINAS minimal 10 karakter sebelum menyetujui N/A pajak.','warning',6500);document.getElementById('f2NaSspVerifyNote')?.focus();return;}
+    const ok=await rc2ConfirmAction_({
+      title:`Setujui N/A ${c.nama}?`,
+      message:'DINAS menyetujui bahwa sekolah tidak memiliki transaksi pajak pada komponen ini. Bobot Fase 2 akan disesuaikan otomatis secara proporsional pada komponen lainnya.',
+      confirmLabel:'Ya, Setujui N/A'
+    });
+    if(!ok)return;
+    return window.rc2RunAssessmentAction_(`f2-na-approve-${wb.id_asesmen||wb.npsn}-${c.no}`,button,'Menyimpan persetujuan N/A...',async()=>{
+      try{
+        const wasFullscreen=!!document.getElementById('rc2AssessmentFullscreenOverlay');
+        await api('savePhase2ComponentReview',{data:{npsn:wb.npsn,id_periode:wb.id_periode,no_komponen:c.no,status:'N/A',skor_komponen:null,catatan:note,items:[],expected_review_snapshot_id:String(c.review_revision||''),expected_input_fingerprint:String(c.current_input_fingerprint||'')}});
+        st.dirty=false;
+        if(wasFullscreen&&typeof window.closeAssessmentFullscreenRc2==='function')window.closeAssessmentFullscreenRc2({skipRerender:true});
+        await loadFase2Rc2();
+        toast(`Status N/A ${c.nama} disetujui DINAS. Bobot komponen Fase 2 otomatis disesuaikan.`,'ok',5500);
+      }catch(e){toast(errorText(e),'error',7000);}
+    });
+  };
+
+  window.rejectNaSspPhase2Rc2 = async function(button){
+    const st=window.__phase2ReviewState||{},wb=st.workbench||{},c=f2CurrentComponentRc2_();
+    if(!c||wb.read_only||!wb.can_save){toast('Akses Penilaian Fase 2 belum aktif.','warning',5000);return;}
+    const reason=await simpelPromptDialog_({
+      title:`Tolak Pengajuan N/A ${c.nama}?`,
+      message:'Tuliskan alasan penolakan (minimal 10 karakter). Status dokumen sekolah akan berubah menjadi Perlu Perbaikan sehingga sekolah wajib mengunggah PDF bukti setor pajak.',
+      placeholder:'Contoh: Ditemukan transaksi pajak pada BKU Scan, sekolah wajib mengunggah bukti setor SSP.',
+      confirmLabel:'Tolak N/A & Kembalikan ke Sekolah',
+      danger:true
+    });
+    if(reason===null)return;
+    const cleanReason=String(reason||'').trim();
+    if(cleanReason.length<10){toast('Alasan penolakan N/A minimal 10 karakter.','warning',5500);return;}
+    return window.rc2RunAssessmentAction_(`f2-na-reject-${wb.id_asesmen||wb.npsn}-${c.no}`,button,'Menolak N/A...',async()=>{
+      try{
+        await api('rejectNaSspDinas',{data:{npsn:wb.npsn,id_periode:wb.id_periode,id_spj:c.id_spj,no_komponen:c.no,catatan:cleanReason}});
+        st.dirty=false;
+        await loadFase2Rc2();
+        toast(`Pengajuan N/A ${c.nama} ditolak. Sekolah telah diminta mengunggah PDF bukti setor pajak.`,'warning',6500);
+      }catch(e){toast(errorText(e),'error',7000);}
+    });
+  };
+
   window.savePhase2ComponentRc2 = async function(status,button,autoNext){
     const st=window.__phase2ReviewState||{},wb=st.workbench||{},c=f2CurrentComponentRc2_();
     if(!c||wb.read_only||!wb.can_save){toast('Penilaian Fase 2 belum dapat disimpan. Periksa persetujuan Fase 1 dan saklar Penilaian Fase 2 DINAS.','warning',7000);return;}
     const {score,note}=scoreAndNote('F2'),metrics=metricsFor('F2',st,c),saved=c.review||{},fullReview=!!c.requires_full_review||!!saved.review_stale||!!saved.re_review_required;
-    if(status==='SELESAI'&&(!Number.isFinite(score)||score===null||score<0||score>4)){toast('Pilih skor 0 sampai 4 terlebih dahulu.','warning');return;}
+    const qs=phase2GetQuestionsRc2_(c);
+    const ansEntries=Object.entries(st.instrumentAnswers||{}).filter(([,v])=>v==='YA'||v==='TIDAK').map(([id,answer])=>({id,answer}));
+    if(status==='SELESAI'&&ansEntries.length>0&&qs.length>0&&ansEntries.length<qs.length){
+      toast(`Jawab seluruh ${qs.length} pertanyaan instrumen pemeriksaan dokumen sebelum menyelesaikan komponen.`,'warning',6500);return;
+    }
+    if(status==='SELESAI'&&(!Number.isFinite(score)||score===null||score<0||score>4)){toast('Jawab pertanyaan instrumen atau pilih skor 0 sampai 4 terlebih dahulu.','warning');return;}
     if(score!==null&&(!Number.isFinite(score)||score<0||score>4)){toast('Skor komponen harus 0 sampai 4.','warning');return;}
     if(status!=='N/A'&&!c.document?.file_id){toast('PDF komponen belum tersedia. Periksa dokumen sebelum menyimpan review.','warning',6000);return;}
-    if(status==='N/A'&&(!c.target?.allow_na||Number(c.transaction_count)>0||[8,9].includes(Number(c.no)))){toast('Komponen ini tidak memenuhi syarat untuk ditandai tidak berlaku.','warning');return;}
+    const isSsp=([8,9].includes(Number(c.no)));
+    if(status==='N/A'&&(!c.target?.allow_na||Number(c.transaction_count)>0||(isSsp&&!!c.document?.file_id))){toast('Komponen ini tidak memenuhi syarat untuk ditandai tidak berlaku.','warning');return;}
+    if(status==='N/A'&&isSsp&&note.length<10){toast('Persetujuan N/A SSP wajib menyertakan catatan verifikasi DINAS minimal 10 karakter.','warning',6500);return;}
     if(status==='SELESAI'&&fullReview&&metrics.pending_count>0){toast(`Masih ada ${metrics.pending_count} transaksi yang belum diputuskan. Seluruh transaksi wajib diperiksa ulang sebelum komponen selesai.`,'warning',7000);return;}
     if(status==='SELESAI'&&!fullReview&&metrics.pending_count>0&&!note){toast('Masih ada transaksi belum diputuskan. Isi catatan DINAS sebelum menyelesaikan komponen.','warning',7000);return;}
     if(status==='SELESAI'&&metrics.recommended_score!=null&&Math.abs(score-metrics.recommended_score)>0.25&&!note){toast('Skor berbeda lebih dari 0,25 dari rekomendasi sistem. Catatan DINAS wajib diisi.','warning',7000);return;}
-    const sspNoBku=wb.bku_mode!=='VISUAL_PDF'&&[8,9].includes(Number(c.no))&&!!c.document?.file_id&&Number(c.transaction_count)===0;
+    const sspNoBku=wb.bku_mode!=='VISUAL_PDF'&&isSsp&&!!c.document?.file_id&&Number(c.transaction_count)===0;
     const sspDecision=document.getElementById('f2SspReconciliation')?.value||String(saved.ssp_rekonsiliasi||'');
     const sspReason=document.getElementById('f2SspReason')?.value||String(saved.ssp_alasan||'');
     if(status==='SELESAI'&&sspNoBku){
@@ -21262,7 +21876,7 @@ window.removeTaxAllocationV2523=async function(id){
     return window.rc2RunAssessmentAction_(`f2-save-${wb.id_asesmen||wb.npsn}-${c.no}`,button,status==='PROSES'?'Menyimpan draf...':(status==='N/A'?'Menyimpan status...':'Menyimpan skor...'),async()=>{
       try{
         const wasFullscreen=!!document.getElementById('rc2AssessmentFullscreenOverlay');
-        await api('savePhase2ComponentReview',{data:{npsn:wb.npsn,id_periode:wb.id_periode,no_komponen:c.no,status,skor_komponen:status==='N/A'?null:score,catatan:note,ssp_rekonsiliasi:sspDecision,ssp_alasan:sspReason,items:collectItems(st),expected_review_snapshot_id:String(c.review_revision||''),expected_input_fingerprint:String(c.current_input_fingerprint||'')}});
+        await api('savePhase2ComponentReview',{data:{npsn:wb.npsn,id_periode:wb.id_periode,no_komponen:c.no,status,skor_komponen:status==='N/A'?null:score,catatan:note,instrument_answers:status==='N/A'?[]:ansEntries,ssp_rekonsiliasi:sspDecision,ssp_alasan:sspReason,items:collectItems(st),expected_review_snapshot_id:String(c.review_revision||''),expected_input_fingerprint:String(c.current_input_fingerprint||'')}});
         st.dirty=false;
         if(window._rc2DraftStoreV255_){
           window._rc2DraftStoreV255_.clear('F2',wb,c.no);
@@ -21294,7 +21908,7 @@ window.removeTaxAllocationV2523=async function(id){
     const ok=await rc2ConfirmAction_({title:'Tetapkan nilai Fase 2?',message:'Sistem akan menghitung nilai Fase 2 dari enam komponen yang telah diselesaikan dan memeriksa kembali integritas Fase 1 serta Rekonsiliasi. Tindakan ini menetapkan hasil tahap Fase 2.',confirmLabel:'Tetapkan nilai Fase 2'});
     if(!ok)return;
     return window.rc2RunAssessmentAction_(`f2-finalize-${wb.id_asesmen||wb.npsn}-${wb.id_periode}`,button,'Menetapkan nilai Fase 2...',async()=>{
-      try{const r=await api('finalisasiPenilaianFase2',{data:{npsn:wb.npsn,id_periode:wb.id_periode,catatan:'Nilai dihitung dari 6 komponen Fase 2 berbasis bukti PDF.'}});toast(`Fase 2 selesai. Nilai ${Number(r.nilai_fase_2??r.nilai_akhir).toFixed(2)} / 100.`,'ok',6500);await loadFase2Rc2();}
+      try{const r=await api('finalisasiPenilaianFase2',{data:{npsn:wb.npsn,id_periode:wb.id_periode,catatan:'Nilai dihitung dari 6 komponen Fase 2 berbasis bukti PDF.'}});toast(`Fase 2 selesai. Nilai ${Number(r.nilai_fase_2??r.nilai_akhir).toFixed(2)} / 100. Anda dapat langsung lanjut ke Finalisasi SPJ.`,'ok',6500);await loadFase2Rc2();}
       catch(e){toast(errorText(e),'error',7000);}
     });
   };
@@ -24048,10 +24662,27 @@ html[data-theme="dark"] .rc2-optional-tools,
 html[data-theme="dark"] .rc2-transaction-row,
 html[data-theme="dark"] .rc2-review-summary > div,
 html[data-theme="dark"] .rc2-mapping-guide-card,
-html[data-theme="dark"] .spj-advanced-detail{
+html[data-theme="dark"] .spj-advanced-detail,
+html[data-theme="dark"] .fin-kpi-btn,
+html[data-theme="dark"] .fin-queue-filters,
+html[data-theme="dark"] .fin-queue-bulkbar,
+html[data-theme="dark"] .rc2-na-ssp-card{
   background:#0F172A!important;
   border-color:#2A3B54!important;
   color:#E2E8F0!important;
+}
+html[data-theme="dark"] .fin-kpi-btn.is-active{
+  background:rgba(16,185,129,.14)!important;
+  border-color:#10B981!important;
+}
+html[data-theme="dark"] .rc2-na-ssp-card > b,
+html[data-theme="dark"] .rc2-na-ssp-card p{
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .rc2-na-ssp-reason{
+  background:#172235!important;
+  border-color:#334155!important;
+  color:#F1F5F9!important;
 }
 html[data-theme="dark"] .rc2-inst-item.is-answered-yes{
   background:rgba(16,185,129,.12)!important;
