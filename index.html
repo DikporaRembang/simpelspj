@@ -2944,7 +2944,7 @@ function authView(notice=''){
 
           <div class="v219-auth-register-link" style="display:flex;flex-direction:column;gap:8px;align-items:center">
             <a href="#" onclick="showRegisterView(event)">Belum punya akun? <b>Pendaftaran Akun Baru</b></a>
-            <a href="#" onclick="showForgotPasswordHelp_(event)" style="font-size:.82rem;color:#4f616d">Lupa kata sandi? <b>Panduan Reset Akun</b></a>
+            <a href="#" onclick="showForgotPasswordHelp_(event)" style="font-size:.82rem;color:#4f616d">Lupa kata sandi? <b>Buat Password Baru / Panduan</b></a>
             <button type="button" class="btn btn-light btn-sm" onclick="openPublicTteVerifyView_('')" style="margin-top:4px">Verifikasi Keaslian Laporan (TTE QR)</button>
           </div>
         </div>
@@ -3083,6 +3083,28 @@ function resetSlideGuardVisual_(guard, statusMsg='Tekan & tahan untuk kunci sege
   if(hint)hint.textContent='Tahan lambang kincir ±0,4 detik (atau tekan Spasi / Enter) untuk verifikasi perangkat sebelum masuk.';
 }
 
+window.solveLoginChallengeProofQA25_=async function(){
+  if(!window.crypto?.subtle||!window.TextEncoder)throw new Error('Browser tidak mendukung verifikasi keamanan. Gunakan browser terbaru.');
+  const challenge=await api('getLoginChallenge',{});
+  if(!challenge?.challenge_id||!challenge?.nonce||!Number.isInteger(Number(challenge.difficulty)))
+    throw new Error('Server tidak memberikan tantangan keamanan yang valid.');
+  const encoder=new TextEncoder();
+  const difficulty=Math.max(1,Math.min(6,Number(challenge.difficulty)));
+  const maxAttempts=1500000;
+  let proofCounter=-1;
+  for(let counter=0;counter<maxAttempts;counter++){
+    const bytes=await window.crypto.subtle.digest('SHA-256',encoder.encode(challenge.nonce+':'+counter));
+    const view=new Uint8Array(bytes);
+    let valid=true;
+    for(let j=0;j<Math.floor(difficulty/2);j++)if(view[j]!==0){valid=false;break;}
+    if(valid&&difficulty%2===1&&(view[Math.floor(difficulty/2)]&0xF0)!==0)valid=false;
+    if(valid){proofCounter=counter;break;}
+    if(counter>0&&counter%50000===0)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  if(proofCounter<0)throw new Error('Verifikasi segel keamanan tidak selesai. Silakan ulangi.');
+  return {challenge_id:challenge.challenge_id,proof_counter:String(proofCounter)};
+};
+
 async function startServerLoginChallengeQA25_(guardEl){
   const guard=guardEl||document.getElementById('secureCaptchaLogo');
   const input=document.getElementById('captchaInput');
@@ -3101,30 +3123,13 @@ async function startServerLoginChallengeQA25_(guardEl){
   if(badge)badge.textContent='Proses...';
   if(hint)hint.textContent='Menghitung tanda bukti keamanan kriptografi SIMPEL SPJ...';
   try{
-    if(!window.crypto?.subtle||!window.TextEncoder)throw new Error('Browser tidak mendukung verifikasi keamanan. Gunakan browser terbaru.');
-    const challenge=await api('getLoginChallenge',{});
-    if(!challenge?.challenge_id||!challenge?.nonce||!Number.isInteger(Number(challenge.difficulty)))
-      throw new Error('Server tidak memberikan tantangan keamanan yang valid.');
-    const encoder=new TextEncoder();
-    const difficulty=Math.max(1,Math.min(6,Number(challenge.difficulty)));
-    const maxAttempts=1500000;
-    let proofCounter=-1;
-    for(let counter=0;counter<maxAttempts;counter++){
-      const bytes=await window.crypto.subtle.digest('SHA-256',encoder.encode(challenge.nonce+':'+counter));
-      const view=new Uint8Array(bytes);
-      let valid=true;
-      for(let j=0;j<Math.floor(difficulty/2);j++)if(view[j]!==0){valid=false;break;}
-      if(valid&&difficulty%2===1&&(view[Math.floor(difficulty/2)]&0xF0)!==0)valid=false;
-      if(valid){proofCounter=counter;break;}
-      if(counter>0&&counter%50000===0)await new Promise(resolve=>setTimeout(resolve,0));
-    }
-    if(proofCounter<0)throw new Error('Verifikasi segel keamanan tidak selesai. Silakan ulangi.');
-    state.loginChallengeQA25={challenge_id:challenge.challenge_id,proof_counter:String(proofCounter)};
+    const solved=await window.solveLoginChallengeProofQA25_();
+    state.loginChallengeQA25={challenge_id:solved.challenge_id,proof_counter:solved.proof_counter};
     input.value='verified';
     guard.classList.remove('is-verifying');
     guard.classList.add('checked');
     guard.setAttribute('aria-pressed','true');
-    const sealCode=String(challenge.challenge_id).replace(/[^a-zA-Z0-9]/g,'').slice(-6).toUpperCase()||'SPJ';
+    const sealCode=String(solved.challenge_id).replace(/[^a-zA-Z0-9]/g,'').slice(-6).toUpperCase()||'SPJ';
     status.textContent='Tersegel Sah • Siap Masuk';
     if(badge)badge.textContent=`SAH · ${sealCode}`;
     if(hint)hint.textContent='Segel integritas perangkat aktif. Silakan klik Masuk SIMPEL SPJ.';
@@ -4854,6 +4859,57 @@ window.saveBkuOcrPageReview=async function(jobId,pageJobId,pageNo){
 };
 
 
+window.__simpelPdfRotationMap_ = window.__simpelPdfRotationMap_ || {};
+window.rc2NormalizeRotationDeg_ = function(deg){
+  const n = Math.round((Number(deg) || 0) / 90) * 90;
+  return ((n % 360) + 360) % 360;
+};
+window.rc2GetPdfRotation_ = function(docKey){
+  const k = String(docKey || '').trim();
+  if(!k) return 0;
+  return window.rc2NormalizeRotationDeg_(window.__simpelPdfRotationMap_[k] || 0);
+};
+window.rc2SetPdfRotation_ = function(docKey, deg){
+  const rot = window.rc2NormalizeRotationDeg_(deg);
+  const k = String(docKey || '').trim();
+  if(k) window.__simpelPdfRotationMap_[k] = rot;
+  return rot;
+};
+window.rc2EffectivePdfRotation_ = function(page, userRotDeg){
+  const intrinsic = Number(page && page.rotate !== undefined ? page.rotate : page?._pdfInfo?.rotate) || 0;
+  return window.rc2NormalizeRotationDeg_(intrinsic + window.rc2NormalizeRotationDeg_(userRotDeg));
+};
+window.renderRotatedImageToCanvasRc2_ = async function(dataUrl, userRotDeg, zoom){
+  const rot = window.rc2NormalizeRotationDeg_(userRotDeg);
+  const img = await new Promise((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => reject(new Error('Foto dokumentasi tidak dapat dimuat.'));
+    el.src = dataUrl;
+  });
+  const w = Math.max(1, img.naturalWidth || img.width || 1);
+  const h = Math.max(1, img.naturalHeight || img.height || 1);
+  const swap = rot === 90 || rot === 270;
+  const cw = swap ? h : w;
+  const ch = swap ? w : h;
+  const canvas = document.createElement('canvas');
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext('2d');
+  if(!ctx) throw new Error('Kanvas foto tidak tersedia.');
+  ctx.save();
+  ctx.translate(cw / 2, ch / 2);
+  ctx.rotate((rot * Math.PI) / 180);
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  ctx.restore();
+  canvas.style.width = `${Math.round(Math.max(.5, Math.min(3.5, Number(zoom) || 1)) * 100)}%`;
+  canvas.style.maxWidth = 'none';
+  canvas.style.height = 'auto';
+  canvas.style.borderRadius = '8px';
+  canvas.style.boxShadow = '0 6px 20px rgba(0,0,0,.18)';
+  return canvas;
+};
+
 let _homeRenderer = async function(){
   const host = $('#mainContent');
   if (host) host.innerHTML = loading('Memuat beranda...');
@@ -6196,25 +6252,29 @@ window.renderInstrumentPdfPage = async function(pageNo){
   if(!st || !st.pdf || !st.wrap) return;
   const p=Math.max(1,Math.min(Number(st.pdf.numPages)||1,Number(pageNo)||1));
   st.pageNo=p;
+  st.rotation=window.rc2NormalizeRotationDeg_(st.rotation||0);
   const stage=st.wrap.querySelector('.instrument-pdf-stage');
   const info=st.wrap.querySelector('.instrument-pdf-page-info');
   const input=st.wrap.querySelector('.instrument-pdf-page-input');
   const prev=st.wrap.querySelector('.instrument-pdf-prev');
   const next=st.wrap.querySelector('.instrument-pdf-next');
   const zoomInfo=st.wrap.querySelector('.instrument-pdf-zoom-info');
+  const rotInfo=st.wrap.querySelector('.instrument-pdf-rotate-info');
   if(input) input.value=String(p);
   if(info) info.textContent=`dari ${st.pdf.numPages}`;
   if(prev) prev.disabled=p<=1;
   if(next) next.disabled=p>=st.pdf.numPages;
   if(zoomInfo) zoomInfo.textContent=`${Math.round(st.zoom*100)}%`;
+  if(rotInfo) rotInfo.textContent=`${st.rotation}°`;
   if(!stage) return;
   stage.innerHTML=loading(`Memuat halaman ${p} dari ${st.pdf.numPages}...`);
   try{
     const page=await st.pdf.getPage(p);
-    const base=page.getViewport({scale:1});
+    const rot=window.rc2EffectivePdfRotation_(page,st.rotation||0);
+    const base=page.getViewport({scale:1,rotation:rot});
     const available=Math.max(280,Math.min((stage.clientWidth||st.wrap.clientWidth||1000)-28,1500));
     const fitScale=Math.min(available/base.width,2.0);
-    const vp=page.getViewport({scale:fitScale*st.zoom});
+    const vp=page.getViewport({scale:fitScale*st.zoom,rotation:rot});
     const canvas=document.createElement('canvas');
     canvas.className='instrument-pdf-single-canvas';
     canvas.width=Math.ceil(vp.width);
@@ -6244,6 +6304,16 @@ window.instrumentPdfZoom = async function(delta){
 window.instrumentPdfResetZoom = async function(){
   const st=window.__instrumentPdfState; if(!st) return;
   st.zoom=1;
+  await renderInstrumentPdfPage(st.pageNo);
+};
+window.instrumentPdfRotate = async function(delta){
+  const st=window.__instrumentPdfState; if(!st) return;
+  st.rotation=window.rc2SetPdfRotation_(st.docKey||'',(st.rotation||0)+Number(delta||0));
+  await renderInstrumentPdfPage(st.pageNo);
+};
+window.instrumentPdfResetRotate = async function(){
+  const st=window.__instrumentPdfState; if(!st) return;
+  st.rotation=window.rc2SetPdfRotation_(st.docKey||'',0);
   await renderInstrumentPdfPage(st.pageNo);
 };
 
@@ -6298,10 +6368,16 @@ window.showInstrumentPdf=async function(btn){
           <button type="button" class="instrument-pdf-zoom-info v239-pdf-zoom-value" onclick="instrumentPdfResetZoom()" title="Reset ke 100%" aria-label="Reset zoom ke 100%">100%</button>
           <button type="button" class="v239-pdf-icon-btn" onclick="instrumentPdfZoom(.1)" aria-label="Perbesar PDF" title="Perbesar">+</button>
         </div>
-        <div class="v239-pdf-hint"><span>← → halaman</span><span>•</span><span>+ − zoom</span><span>•</span><span>0 reset</span></div>
+        <div class="v239-pdf-toolbar-divider" aria-hidden="true"></div>
+        <div class="v239-pdf-zoom" aria-label="Putar halaman PDF">
+          <button type="button" class="v239-pdf-icon-btn" onclick="instrumentPdfRotate(-90)" aria-label="Putar PDF 90 derajat ke kiri" title="Putar kiri 90° (Shift+R)">↺</button>
+          <button type="button" class="instrument-pdf-rotate-info v239-pdf-zoom-value" onclick="instrumentPdfResetRotate()" title="Reset sudut putar ke 0°" aria-label="Reset sudut putar PDF">0°</button>
+          <button type="button" class="v239-pdf-icon-btn" onclick="instrumentPdfRotate(90)" aria-label="Putar PDF 90 derajat ke kanan" title="Putar kanan 90° (R)">↻</button>
+        </div>
+        <div class="v239-pdf-hint"><span>← → halaman</span><span>•</span><span>+ − zoom</span><span>•</span><span>R putar</span><span>•</span><span>0 reset</span></div>
       </div>
       <div class="instrument-pdf-stage" tabindex="0" aria-label="Tampilan PDF"></div>`;
-    window.__instrumentPdfState={viewer,wrap,pdf,pageNo:1,zoom:1};
+    window.__instrumentPdfState={viewer,wrap,pdf,docKey:fileId,pageNo:1,zoom:1,rotation:window.rc2GetPdfRotation_(fileId)};
     await renderInstrumentPdfPage(1);
     wrap.querySelector('.instrument-pdf-stage')?.focus({preventScroll:true});
   }catch(e){ wrap.innerHTML=msg('PDF tidak dapat ditampilkan: '+errorText(e),'error'); }
@@ -6323,6 +6399,7 @@ if(!window.__instrumentPdfKeyboardBound){
     else if(e.key==='End') await renderInstrumentPdfPage(st.pdf.numPages);
     else if(e.key==='+' || e.key==='=') await instrumentPdfZoom(.1);
     else if(e.key==='-' || e.key==='_') await instrumentPdfZoom(-.1);
+    else if(e.key==='r' || e.key==='R') await instrumentPdfRotate(e.shiftKey?-90:90);
     else if(e.key==='0') await instrumentPdfResetZoom();
     else handled=false;
     if(handled) e.preventDefault();
@@ -6337,6 +6414,7 @@ window.closeInstrumentPdf=function(id){
   if(st?.viewer===viewer){
     st.wrap.dataset.page=String(st.pageNo||1);
     st.wrap.dataset.zoom=String(st.zoom||1);
+    st.wrap.dataset.rotation=String(st.rotation||0);
     window.__instrumentPdfState=null;
   }
   viewer.hidden=true;
@@ -7002,23 +7080,28 @@ window.showSpjDoc10PdfV2510_ = async function(fileId,namaFile,periode,npsnOpt){
         <button type="button" class="btn btn-light btn-sm" id="doc10PdfNextV2510">Ber. ›</button>
         <button type="button" class="btn btn-light btn-sm" id="doc10PdfZoomOutV2510">− Kecil</button>
         <button type="button" class="btn btn-light btn-sm" id="doc10PdfZoomInV2510">+ Besar</button>
+        <button type="button" class="btn btn-light btn-sm" id="doc10PdfRotateLeftV2510" title="Putar kiri 90°" aria-label="Putar PDF kiri 90 derajat">↺</button>
+        <span id="doc10PdfRotateInfoV2510" class="badge badge-info">0°</span>
+        <button type="button" class="btn btn-light btn-sm" id="doc10PdfRotateRightV2510" title="Putar kanan 90°" aria-label="Putar PDF kanan 90 derajat">↻</button>
         <button type="button" class="btn btn-light btn-sm" id="doc10PdfCloseV2510">Tutup</button>
       </div>
     </div>
     <div id="doc10PdfCanvasHostV2510" style="flex:1;overflow:auto;text-align:center;min-height:360px;max-height:76vh;padding:10px;background:var(--surface-soft,#f1f5f9);border-radius:10px">${loading('Memuat PDF dokumentasi secara aman...')}</div>
   </div></div>`;
   document.body.appendChild(wrap);
-  let pdfDoc=null,pageNo=1,zoom=1;
+  let pdfDoc=null,pageNo=1,zoom=1,rotation=window.rc2GetPdfRotation_(fileId);
   const close=()=>{wrap.remove();};
   $('#doc10PdfCloseV2510').onclick=close;
   const renderPage=async(numPage)=>{
     const host=$('#doc10PdfCanvasHostV2510');
     if(!pdfDoc||!host)return;
     pageNo=Math.max(1,Math.min(pdfDoc.numPages,Number(numPage)||1));
+    rotation=window.rc2NormalizeRotationDeg_(rotation);
     const page=await pdfDoc.getPage(pageNo);
-    const base=page.getViewport({scale:1});
+    const rot=window.rc2EffectivePdfRotation_(page,rotation);
+    const base=page.getViewport({scale:1,rotation:rot});
     const fit=Math.min(Math.max(320,host.clientWidth-24)/base.width,2.4);
-    const vp=page.getViewport({scale:fit*zoom});
+    const vp=page.getViewport({scale:fit*zoom,rotation:rot});
     const dpr=Math.min(window.devicePixelRatio||1,2);
     const canvas=document.createElement('canvas');
     canvas.width=Math.ceil(vp.width*dpr);canvas.height=Math.ceil(vp.height*dpr);
@@ -7030,11 +7113,15 @@ window.showSpjDoc10PdfV2510_ = async function(fileId,namaFile,periode,npsnOpt){
     await page.render({canvasContext:ctx,viewport:vp,...(dpr!==1?{transform:[dpr,0,0,dpr,0,0]}:{})}).promise;
     const info=$('#doc10PdfPageInfoV2510');
     if(info)info.textContent=`${pageNo} / ${pdfDoc.numPages}`;
+    const rInfo=$('#doc10PdfRotateInfoV2510');
+    if(rInfo)rInfo.textContent=`${rotation}°`;
   };
   $('#doc10PdfPrevV2510').onclick=()=>renderPage(pageNo-1);
   $('#doc10PdfNextV2510').onclick=()=>renderPage(pageNo+1);
   $('#doc10PdfZoomOutV2510').onclick=()=>{zoom=Math.max(0.6,Math.round((zoom-0.2)*100)/100);renderPage(pageNo);};
   $('#doc10PdfZoomInV2510').onclick=()=>{zoom=Math.min(2.6,Math.round((zoom+0.2)*100)/100);renderPage(pageNo);};
+  $('#doc10PdfRotateLeftV2510').onclick=()=>{rotation=window.rc2SetPdfRotation_(fileId,rotation-90);renderPage(pageNo);};
+  $('#doc10PdfRotateRightV2510').onclick=()=>{rotation=window.rc2SetPdfRotation_(fileId,rotation+90);renderPage(pageNo);};
   try{
     pdfDoc=await getProtectedPdfDocument_({file_id:fileId,nama_file:namaFile},{period:periode,npsn:npsn});
     await renderPage(1);
@@ -11414,6 +11501,12 @@ function renderPdfInteractive(x){
             <button class="v224-icon-btn" onclick="interactivePdfZoom(.1)" title="Perbesar (+)" aria-label="Perbesar">+</button>
           </div>
 
+          <div class="v224-zoom-group">
+            <button class="v224-icon-btn" onclick="interactivePdfRotate(-90)" title="Putar kiri 90° (Shift+R)" aria-label="Putar PDF ke kiri 90 derajat">↺</button>
+            <button id="interactiveRotateInfo" class="v224-zoom-readout" onclick="interactivePdfResetRotate()" title="Reset sudut putar ke 0°">${window.rc2NormalizeRotationDeg_(ui.rotation||0)}°</button>
+            <button class="v224-icon-btn" onclick="interactivePdfRotate(90)" title="Putar kanan 90° (R)" aria-label="Putar PDF ke kanan 90 derajat">↻</button>
+          </div>
+
           ${isPengawas()?`<button class="v224-ocr-btn" onclick="ocrCurrentInteractivePdf()" title="Pembacaan halaman hanya membaca bukti PDF sebagai pembanding, bukan sumber transaksi BKU">Baca teks halaman</button>`:''}
         </div>
         <div id="interactivePdfFrame" tabindex="0" class="v224-pdf-frame"><div class="muted" style="padding:40px;text-align:center">Memuat PDF secara aman...</div></div>
@@ -11423,6 +11516,7 @@ function renderPdfInteractive(x){
           <span>PgUp / PgDn halaman</span>
           <span>Home / End awal-akhir</span>
           <span>+ / − zoom</span>
+          <span>R / Shift+R putar</span>
           <span>0 reset 100%</span>
         </div>
       </section>
@@ -11461,8 +11555,13 @@ window.renderInteractivePdfPage=async function(pageNo){
   const select=$('#interactiveDocSelect');
   const doc=docs.find(d=>String(d.file_id||d.id_dokumen)===String(select?.value||''))||docs[0];
   const wrap=$('#interactivePdfFrame'); if(!wrap||!doc)return;
-  const ui=window.__pdfInteractiveUiState||(window.__pdfInteractiveUiState={docId:'',page:1,zoom:1,totalPages:0});
-  ui.docId=String(doc.file_id||doc.id_dokumen||'');
+  const ui=window.__pdfInteractiveUiState||(window.__pdfInteractiveUiState={docId:'',page:1,zoom:1,rotation:0,totalPages:0});
+  const nextDocId=String(doc.file_id||doc.id_dokumen||'');
+  if(ui.docId!==nextDocId){
+    ui.docId=nextDocId;
+    ui.rotation=window.rc2GetPdfRotation_(nextDocId);
+  }
+  ui.rotation=window.rc2NormalizeRotationDeg_(ui.rotation||0);
   const requested=Math.max(1,Number(pageNo)||1);
   wrap.innerHTML=loading(`Memuat halaman ${requested}...`);
   try{
@@ -11472,19 +11571,21 @@ window.renderInteractivePdfPage=async function(pageNo){
     ui.page=safePage;
     const input=$('#interactivePage'); if(input){input.value=safePage;input.max=pdf.numPages;}
     const page=await pdf.getPage(safePage);
-    const base=page.getViewport({scale:1});
+    const rot=window.rc2EffectivePdfRotation_(page,ui.rotation||0);
+    const base=page.getViewport({scale:1,rotation:rot});
     const maxWidth=Math.max(320,Math.min(wrap.clientWidth-28,1100));
     const fit=Math.min(maxWidth/base.width,1.55);
     ui.zoom=Math.max(.7,Math.min(2,Number(ui.zoom)||1));
-    const vp=page.getViewport({scale:fit*ui.zoom});
+    const vp=page.getViewport({scale:fit*ui.zoom,rotation:rot});
     const canvas=document.createElement('canvas');
     canvas.style.display='block';canvas.style.maxWidth='100%';canvas.style.height='auto';canvas.style.background='#fff';canvas.style.boxShadow='0 8px 25px rgba(16,42,67,.14)';
     canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
     wrap.innerHTML='';wrap.appendChild(canvas);
     await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
-    wrap.dataset.page=String(safePage);wrap.dataset.fileId=ui.docId;
+    wrap.dataset.page=String(safePage);wrap.dataset.fileId=ui.docId;wrap.dataset.rotation=String(ui.rotation);
     const info=$('#interactivePageInfo');if(info)info.textContent=`/ ${pdf.numPages}`;
     const zi=$('#interactiveZoomInfo');if(zi)zi.textContent=`${Math.round(ui.zoom*100)}%`;
+    const ri=$('#interactiveRotateInfo');if(ri)ri.textContent=`${ui.rotation}°`;
     const first=$('#interactiveFirstBtn');if(first)first.disabled=safePage<=1;
     const prev=$('#interactivePrevBtn');if(prev)prev.disabled=safePage<=1;
     const next=$('#interactiveNextBtn');if(next)next.disabled=safePage>=pdf.numPages;
@@ -11499,7 +11600,7 @@ window.renderInteractivePdfPage=async function(pageNo){
 
 window.changeInteractivePdf=async function(){
   const ui=window.__pdfInteractiveUiState||(window.__pdfInteractiveUiState={});
-  ui.docId=$('#interactiveDocSelect')?.value||'';ui.page=1;ui.zoom=1;ui.totalPages=0;
+  ui.docId=$('#interactiveDocSelect')?.value||'';ui.page=1;ui.zoom=1;ui.rotation=window.rc2GetPdfRotation_(ui.docId);ui.totalPages=0;
   await renderInteractivePdfPage(1);
 };
 window.goInteractivePage=async function(){
@@ -11526,6 +11627,16 @@ window.interactivePdfResetZoom=async function(){
   u.zoom=1;
   await renderInteractivePdfPage(u.page||1);
 };
+window.interactivePdfRotate=async function(delta){
+  const u=window.__pdfInteractiveUiState||(window.__pdfInteractiveUiState={});
+  u.rotation=window.rc2SetPdfRotation_(u.docId||'',(Number(u.rotation)||0)+Number(delta||0));
+  await renderInteractivePdfPage(u.page||1);
+};
+window.interactivePdfResetRotate=async function(){
+  const u=window.__pdfInteractiveUiState||(window.__pdfInteractiveUiState={});
+  u.rotation=window.rc2SetPdfRotation_(u.docId||'',0);
+  await renderInteractivePdfPage(u.page||1);
+};
 
 function ensureInteractivePdfKeyboard_(){
   if(window.__interactivePdfKeyboardBound)return;
@@ -11548,6 +11659,8 @@ function ensureInteractivePdfKeyboard_(){
       e.preventDefault();interactivePdfZoom(.1);
     }else if(key==='-'||key==='_'){
       e.preventDefault();interactivePdfZoom(-.1);
+    }else if(key==='r'||key==='R'){
+      e.preventDefault();interactivePdfRotate(e.shiftKey?-90:90);
     }else if(key==='0'){
       e.preventDefault();interactivePdfResetZoom();
     }
@@ -12650,7 +12763,9 @@ window.renderPhase1PdfPageRc2=async function(pageNo){
   try{
     const pdf=await getPhase1PdfDocumentRc2_(c),safe=Math.max(1,Math.min(pdf.numPages,Number(pageNo)||1));st.page=safe;
     const zoom=Math.max(.7,Math.min(3.0,Number(st.zoom)||1));st.zoom=zoom;
-    const p=await pdf.getPage(safe),base=p.getViewport({scale:1}),fit=Math.min(Math.max(320,frame.clientWidth-28)/base.width,2.8),vp=p.getViewport({scale:fit*zoom});
+    const userRot=window.rc2NormalizeRotationDeg_(st.rotation!==undefined?st.rotation:window.rc2GetPdfRotation_(c.document?.file_id));
+    st.rotation=userRot;
+    const p=await pdf.getPage(safe),rot=window.rc2EffectivePdfRotation_(p,userRot),base=p.getViewport({scale:1,rotation:rot}),fit=Math.min(Math.max(320,frame.clientWidth-28)/base.width,2.8),vp=p.getViewport({scale:fit*zoom,rotation:rot});
     const dpr=Math.min(window.devicePixelRatio||1,2),canvas=document.createElement('canvas');
     canvas.width=Math.ceil(vp.width*dpr);canvas.height=Math.ceil(vp.height*dpr);
     canvas.style.width=`${Math.round(vp.width)}px`;canvas.style.height=`${Math.round(vp.height)}px`;
@@ -12660,12 +12775,15 @@ window.renderPhase1PdfPageRc2=async function(pageNo){
     const inf=$('#f1PdfPageInfo');if(inf)inf.textContent=`${safe} / ${pdf.numPages}`;
     const jmp=$('#f1PdfJumpInput');if(jmp){jmp.value=String(safe);jmp.max=String(pdf.numPages);}
     const zInf=$('#f1PdfZoomInfo');if(zInf)zInf.textContent=`${Math.round(zoom*100)}%`;
+    const rInf=$('#f1PdfRotateInfo');if(rInf)rInf.textContent=`${userRot}°`;
   }catch(e){frame.innerHTML=msg(errorText(e),'error');}
 };
 window.phase1PdfPrevRc2=()=>renderPhase1PdfPageRc2(Math.max(1,(window.__phase1ReviewState?.page||1)-1));
 window.phase1PdfNextRc2=async()=>{const st=window.__phase1ReviewState||{},pdf=st.pdf||await getPhase1PdfDocumentRc2_(f1CurrentComponentRc2_());return renderPhase1PdfPageRc2(Math.min(pdf.numPages,(st.page||1)+1));};
 window.phase1PdfJumpRc2=async(val)=>{const inp=$('#f1PdfJumpInput');const raw=val!==undefined?val:(inp?inp.value:1);const target=Math.max(1,Math.floor(Number(raw)||1));await renderPhase1PdfPageRc2(target);};
 window.phase1PdfZoomRc2=async d=>{const st=window.__phase1ReviewState||{};st.zoom=Math.max(.7,Math.min(3.0,Math.round(((Number(st.zoom)||1)+Number(d||0))*100)/100));await renderPhase1PdfPageRc2(st.page||1);};
+window.phase1PdfRotateRc2=async d=>{const st=window.__phase1ReviewState||{},c=f1CurrentComponentRc2_();st.rotation=window.rc2SetPdfRotation_(c?.document?.file_id||'',(Number(st.rotation)||0)+Number(d||0));await renderPhase1PdfPageRc2(st.page||1);};
+window.phase1PdfResetRotateRc2=async()=>{const st=window.__phase1ReviewState||{},c=f1CurrentComponentRc2_();st.rotation=window.rc2SetPdfRotation_(c?.document?.file_id||'',0);await renderPhase1PdfPageRc2(st.page||1);};
 
 window.runPhase1ComponentAnalysisRc2=async function(){
   const st=window.__phase1ReviewState||{},c=f1CurrentComponentRc2_();if(!c?.document?.file_id)return;
@@ -13243,6 +13361,7 @@ window.selectPhase2DocRc2_=async function(idx){
   st.pdf=null;st.pdfFileId='';st.page=1;st.zoom=1;
   const sel=$('#f2DocSwitchSelect');if(sel)sel.value=String(st.activeDocIndex);
   const activeDoc=f2ActiveDocumentRc2_(c);
+  st.rotation=window.rc2GetPdfRotation_(activeDoc?.file_id);
   const titleEl=$('#f2DocPaneTitle');
   if(titleEl&&activeDoc)titleEl.textContent=`${window._spjDocKindV2510_(activeDoc)==='IMAGE'?'Foto Dokumentasi':'Dokumen PDF'} (${activeDoc.nama_file||'Berkas'})`;
   const searchBar=$('#f2PdfSearchBarWrap');
@@ -13265,7 +13384,10 @@ window.renderPhase2PdfPageRc2=async function(pageNo){
   if(!c||!frame||!activeDoc?.file_id)return;
   const wb=st.workbench||{};
   const zoom=Math.max(.7,Math.min(3.0,Number(st.zoom)||1));st.zoom=zoom;
+  const userRot=window.rc2NormalizeRotationDeg_(st.rotation!==undefined?st.rotation:window.rc2GetPdfRotation_(activeDoc.file_id));
+  st.rotation=userRot;
   const zInf=$('#f2PdfZoomInfo');if(zInf)zInf.textContent=`${Math.round(zoom*100)}%`;
+  const rInf=$('#f2PdfRotateInfo');if(rInf)rInf.textContent=`${userRot}°`;
   if(window._spjDocKindV2510_(activeDoc)==='IMAGE'){
     const list=f2ComponentDocumentsRc2_(c);
     const idx=Math.max(0,Math.min(list.length-1,Number(st.activeDocIndex)||0));
@@ -13282,7 +13404,16 @@ window.renderPhase2PdfPageRc2=async function(pageNo){
       const imageBase64=String(imgRes.base64||'');
       if(!['image/jpeg','image/jpg','image/png','image/gif','image/webp'].includes(imageMime)||!imageBase64)
         throw new Error('Format foto tidak didukung untuk pratinjau.');
-      frame.innerHTML=`<div style="display:flex;justify-content:center;align-items:flex-start;padding:8px;overflow:auto"><img src="data:${esc(imageMime)};base64,${esc(imageBase64)}" alt="${esc(activeDoc.nama_file||'Foto dokumentasi')}" style="width:${Math.round(zoom*100)}%;max-width:none;height:auto;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18)"></div>`;
+      const dataUrl=`data:${imageMime};base64,${imageBase64}`;
+      if(userRot===0){
+        frame.innerHTML=`<div style="display:flex;justify-content:center;align-items:flex-start;padding:8px;overflow:auto"><img src="${esc(dataUrl)}" alt="${esc(activeDoc.nama_file||'Foto dokumentasi')}" style="width:${Math.round(zoom*100)}%;max-width:none;height:auto;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18)"></div>`;
+      }else{
+        const rotatedCanvas=await window.renderRotatedImageToCanvasRc2_(dataUrl,userRot,zoom);
+        const box=document.createElement('div');
+        box.style.cssText='display:flex;justify-content:center;align-items:flex-start;padding:8px;overflow:auto';
+        box.appendChild(rotatedCanvas);
+        frame.innerHTML='';frame.appendChild(box);
+      }
       const inf=$('#f2PdfPageInfo');if(inf)inf.textContent=`Foto ${idx+1} / ${list.length}`;
       const jmp=$('#f2PdfJumpInput');if(jmp){jmp.value=String(idx+1);jmp.max=String(list.length);}
     }catch(e){frame.innerHTML=msg(errorText(e),'error');}
@@ -13290,7 +13421,7 @@ window.renderPhase2PdfPageRc2=async function(pageNo){
   }
   try{
     const pdf=await getPhase2PdfDocumentRc2_(c),safe=Math.max(1,Math.min(pdf.numPages,Number(pageNo)||1));st.page=safe;
-    const p=await pdf.getPage(safe),base=p.getViewport({scale:1}),fit=Math.min(Math.max(320,frame.clientWidth-28)/base.width,2.8),vp=p.getViewport({scale:fit*zoom});
+    const p=await pdf.getPage(safe),rot=window.rc2EffectivePdfRotation_(p,userRot),base=p.getViewport({scale:1,rotation:rot}),fit=Math.min(Math.max(320,frame.clientWidth-28)/base.width,2.8),vp=p.getViewport({scale:fit*zoom,rotation:rot});
     const dpr=Math.min(window.devicePixelRatio||1,2),canvas=document.createElement('canvas');
     canvas.width=Math.ceil(vp.width*dpr);canvas.height=Math.ceil(vp.height*dpr);
     canvas.style.width=`${Math.round(vp.width)}px`;canvas.style.height=`${Math.round(vp.height)}px`;
@@ -13330,6 +13461,8 @@ window.phase2PdfJumpRc2=async(val)=>{
   await renderPhase2PdfPageRc2(target);
 };
 window.phase2PdfZoomRc2=async d=>{const st=window.__phase2ReviewState||{};st.zoom=Math.max(.7,Math.min(3.0,Math.round(((Number(st.zoom)||1)+Number(d||0))*100)/100));await renderPhase2PdfPageRc2(st.page||1);};
+window.phase2PdfRotateRc2=async d=>{const st=window.__phase2ReviewState||{},c=f2CurrentComponentRc2_(),activeDoc=f2ActiveDocumentRc2_(c);st.rotation=window.rc2SetPdfRotation_(activeDoc?.file_id||'',(Number(st.rotation)||0)+Number(d||0));await renderPhase2PdfPageRc2(st.page||1);};
+window.phase2PdfResetRotateRc2=async()=>{const st=window.__phase2ReviewState||{},c=f2CurrentComponentRc2_(),activeDoc=f2ActiveDocumentRc2_(c);st.rotation=window.rc2SetPdfRotation_(activeDoc?.file_id||'',0);await renderPhase2PdfPageRc2(st.page||1);};
 window.runPhase2ComponentAnalysisRc2=async function(){
   const st=window.__phase2ReviewState||{},c=f2CurrentComponentRc2_(),activeDoc=f2ActiveDocumentRc2_(c);
   if(!activeDoc?.file_id)return;
@@ -18199,15 +18332,15 @@ function renderUserReadinessTables(){
   const schools=(r.schools||[]).filter(readinessRowVisible);
   const pengawas=(r.pengawas||[]).filter(readinessRowVisible);
   const sHost=$('#urSchoolsTable'),pHost=$('#urPengawasTable'),mHost=$('#urMasterPengawasTable');
-  if(sHost)sHost.innerHTML=`<div class="table-wrap ur-table"><table class="friendly-table"><thead><tr><th>NPSN / Sekolah</th><th>Akun</th><th>Status</th><th>Login Terakhir</th><th>Aksi</th></tr></thead><tbody>${schools.map(x=>`<tr><td><b>${esc(x.npsn)}</b><div>${esc(x.nama_sekolah||'-')}</div><small>${esc(x.kecamatan||'-')}</small></td><td>${x.username?`<code>${esc(x.username)}</code><small>${esc(x.nama_pengguna||'')}</small>`:'-'}</td><td>${readinessUserBadge(x.readiness)}</td><td>${esc(readinessDate(x.last_login))}</td><td>${managedUserAction(x)}</td></tr>`).join('')||emptyRow(5,'Tidak ada sekolah sesuai filter.')}</tbody></table></div>`;
-  if(pHost)pHost.innerHTML=`<div class="table-wrap ur-table"><table class="friendly-table"><thead><tr><th>NIP / Pengawas</th><th>Akun</th><th>Status</th><th>Login Terakhir</th><th>Aksi</th></tr></thead><tbody>${pengawas.map(x=>`<tr><td><b>${esc(x.nip)}</b><div>${esc(x.nama_pengawas||'-')}</div></td><td>${x.username?`<code>${esc(x.username)}</code><small>${esc(x.nama_pengguna||'')}</small>`:'-'}</td><td>${readinessUserBadge(x.readiness)}</td><td>${esc(readinessDate(x.last_login))}</td><td>${managedUserAction(x)}</td></tr>`).join('')||emptyRow(5,'Tidak ada pengawas sesuai filter.')}</tbody></table></div>`;
+  if(sHost)sHost.innerHTML=`<div class="table-wrap ur-table"><table class="friendly-table"><thead><tr><th>NPSN / Sekolah</th><th>Akun</th><th>Status</th><th>Login Terakhir</th><th>Aksi</th></tr></thead><tbody>${schools.map(x=>`<tr><td><b>${esc(x.npsn)}</b><div>${esc(x.nama_sekolah||'-')}</div><small>${esc(x.kecamatan||'-')}</small></td><td>${x.username?`<code>${esc(x.username)}</code><small>${esc(x.nama_pengguna||'')}</small>`:'-'}</td><td>${readinessUserBadge(x.readiness)}${x.password_reset_pending?`<div style="margin-top:4px">${badge('MENUNGGU USER ISI PASSWORD','warning')}</div>`:''}</td><td>${esc(readinessDate(x.last_login))}</td><td>${managedUserAction(x)}</td></tr>`).join('')||emptyRow(5,'Tidak ada sekolah sesuai filter.')}</tbody></table></div>`;
+  if(pHost)pHost.innerHTML=`<div class="table-wrap ur-table"><table class="friendly-table"><thead><tr><th>NIP / Pengawas</th><th>Akun</th><th>Status</th><th>Login Terakhir</th><th>Aksi</th></tr></thead><tbody>${pengawas.map(x=>`<tr><td><b>${esc(x.nip)}</b><div>${esc(x.nama_pengawas||'-')}</div></td><td>${x.username?`<code>${esc(x.username)}</code><small>${esc(x.nama_pengguna||'')}</small>`:'-'}</td><td>${readinessUserBadge(x.readiness)}${x.password_reset_pending?`<div style="margin-top:4px">${badge('MENUNGGU USER ISI PASSWORD','warning')}</div>`:''}</td><td>${esc(readinessDate(x.last_login))}</td><td>${managedUserAction(x)}</td></tr>`).join('')||emptyRow(5,'Tidak ada pengawas sesuai filter.')}</tbody></table></div>`;
   const master=(r.master_pengawas_all||[]);
   if(mHost)mHost.innerHTML=`<div class="table-wrap ur-table"><table class="friendly-table"><thead><tr><th>NIP</th><th>Nama</th><th>Status Master</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody>${master.map(x=>`<tr><td><code>${esc(x.nip)}</code></td><td><b>${esc(x.nama_pengawas||'-')}</b></td><td>${badge(x.master_status||'AKTIF',(x.master_status||'AKTIF')==='AKTIF'?'success':'danger')}</td><td>${esc(x.catatan||'-')}</td><td><div class="ur-actions"><button class="btn btn-light btn-sm" onclick="openMasterPengawasModal('${esc(x.nip)}')">Edit</button><button class="btn btn-light btn-sm" onclick="toggleMasterPengawasStatusUI('${esc(x.nip)}','${(x.master_status||'AKTIF')==='AKTIF'?'NONAKTIF':'AKTIF'}')">${(x.master_status||'AKTIF')==='AKTIF'?'Nonaktifkan':'Aktifkan'}</button></div></td></tr>`).join('')||emptyRow(5,'Belum ada master pengawas.')}</tbody></table></div>`;
 }
 function managedUserAction(x){
   if(!x.user_id)return '<span class="muted">Menunggu registrasi</span>';
   const active=String(x.account_status||'').toUpperCase()==='AKTIF';
-  return `<div class="ur-actions"><button class="btn btn-light btn-sm" onclick="toggleManagedUserStatusUI('${esc(x.user_id)}','${active?'NONAKTIF':'AKTIF'}')">${active?'Nonaktifkan':'Aktifkan Kembali'}</button><button class="btn btn-light btn-sm" onclick="openManagedUserPasswordReset('${esc(x.user_id)}')">Reset Password</button></div>`;
+  return `<div class="ur-actions"><button class="btn btn-light btn-sm" onclick="toggleManagedUserStatusUI('${esc(x.user_id)}','${active?'NONAKTIF':'AKTIF'}')">${active?'Nonaktifkan':'Aktifkan Kembali'}</button><button class="btn btn-light btn-sm" onclick="openManagedUserPasswordReset('${esc(x.user_id)}')">${x.password_reset_pending?'Reset Ulang Akses':'Reset Password'}</button></div>`;
 }
 function renderUserReadinessOrphans(r){
   const s=r.orphan_school_accounts||[],p=r.orphan_pengawas_accounts||[];if(!s.length&&!p.length)return'';
@@ -18241,18 +18374,17 @@ window.openManagedUserPasswordReset=function(userId){
   const row=all.find(x=>String(x.user_id||'')===String(userId))||{};
   const label=row.nama_sekolah||row.nama_pengawas||row.nama_pengguna||row.username||'pengguna';
   const wrap=document.createElement('div');wrap.id='managedUserPasswordModal';wrap.className='workflow-modal-backdrop';
-  wrap.innerHTML=`<div class="workflow-modal-card account-reset-modal"><div class="account-reset-head"><div><small>ADMINISTRASI AKUN</small><h3>Reset Password</h3><p>${esc(label)}${row.username?` · ${esc(row.username)}`:''}</p></div><button type="button" class="account-reset-close" onclick="$('#managedUserPasswordModal').remove()" aria-label="Tutup">×</button></div><div class="field"><label>Password Baru</label><input id="managedNewPassword" type="password" autocomplete="new-password" placeholder="Minimal 12 karakter" minlength="12"></div><div class="field"><label>Konfirmasi Password Baru</label><input id="managedConfirmPassword" type="password" autocomplete="new-password" placeholder="Ulangi password baru"></div><div class="message warning account-reset-note">Reset tidak membuat akun baru. NPSN/NIP dan seluruh histori akun tetap sama.</div><div id="managedPasswordMsg"></div><div class="workflow-modal-actions"><button class="btn btn-light" onclick="$('#managedUserPasswordModal').remove()">Batal</button><button class="btn btn-primary" onclick="submitManagedUserPasswordReset('${esc(userId)}')">Simpan Password Baru</button></div></div>`;
+  wrap.innerHTML=`<div class="workflow-modal-card account-reset-modal"><div class="account-reset-head"><div><small>ADMINISTRASI AKUN</small><h3>Reset Akses Kata Sandi</h3><p>${esc(label)}${row.username?` · ${esc(row.username)}`:''}</p></div><button type="button" class="account-reset-close" onclick="$('#managedUserPasswordModal').remove()" aria-label="Tutup">×</button></div><div class="message warning account-reset-note">Tindakan ini mencabut sesi login aktif dan menonaktifkan kata sandi lama akun. <b>DINAS tidak mengisi kata sandi baru</b> — Sekolah atau Pengawas wajib mengisi kata sandi barunya sendiri melalui menu <b>Lupa kata sandi?</b> pada halaman login. Seluruh dokumen SPJ dan riwayat penilaian tetap aman.</div><div class="field"><label>Catatan Reset (Opsional)</label><input id="managedResetReason" type="text" placeholder="Contoh: Permintaan reset akun dari bendahara sekolah / pengawas"></div><div id="managedPasswordMsg"></div><div class="workflow-modal-actions"><button class="btn btn-light" onclick="$('#managedUserPasswordModal').remove()">Batal</button><button class="btn btn-primary" onclick="submitManagedUserPasswordReset('${esc(userId)}')">Reset Akun Sekarang</button></div></div>`;
   document.body.appendChild(wrap);
-  setTimeout(()=>$('#managedNewPassword')?.focus(),0);
+  setTimeout(()=>$('#managedResetReason')?.focus(),0);
 };
 window.submitManagedUserPasswordReset=async function(userId){
-  const password=$('#managedNewPassword')?.value||'',confirmPw=$('#managedConfirmPassword')?.value||'',box=$('#managedPasswordMsg');
-  if(password.length<12){if(box)box.innerHTML=msg('Password baru minimal 12 karakter.');return;}
-  if(password!==confirmPw){if(box)box.innerHTML=msg('Konfirmasi password baru tidak sama.');return;}
+  const alasan=($('#managedResetReason')?.value||'').trim(),box=$('#managedPasswordMsg');
   try{
-    await api('resetManagedUserPassword',{data:{user_id:userId,password_baru:password}});
+    await api('resetManagedUserPassword',{data:{user_id:userId,alasan}});
     $('#managedUserPasswordModal')?.remove();
-    toast('Password akun berhasil direset.','ok');
+    toast('Akses reset akun diaktifkan. Pengguna dapat mengisi password baru via "Lupa kata sandi?".','ok');
+    await reloadUserReadiness();
   }catch(e){if(box)box.innerHTML=msg(errorText(e));else toast(errorText(e),'error');}
 };
 
@@ -21466,7 +21598,7 @@ window.removeTaxAllocationV2523=async function(id){
       if(!ok)return;
     }
     if(typeof window.closeAssessmentFullscreenRc2==='function')window.closeAssessmentFullscreenRc2({skipRerender:true});
-    st.componentNo=Number(no);st.page=1;st.zoom=1;st.pdf=null;st.pages=[];st.searchIndexPages=null;st.matches=[];st.filter='ALL';st.listPage=1;st.pageSize=Number(st.pageSize)||100;st.decisions=f1DecodeReviewDecisionMapRc2_(c.review);st.instrumentAnswers=phase1DecodeInstrumentAnswersRc2_(c);st.instrumentTouched=false;st.dirty=false;
+    st.componentNo=Number(no);st.page=1;st.zoom=1;st.rotation=window.rc2GetPdfRotation_(c.document?.file_id);st.pdf=null;st.pages=[];st.searchIndexPages=null;st.matches=[];st.filter='ALL';st.listPage=1;st.pageSize=Number(st.pageSize)||100;st.decisions=f1DecodeReviewDecisionMapRc2_(c.review);st.instrumentAnswers=phase1DecodeInstrumentAnswersRc2_(c);st.instrumentTouched=false;st.dirty=false;
     const readonly=!!wb.read_only||isDinas();
     const isVisualOnly=wb.bku_mode==='VISUAL_PDF'&&Number(c.transaction_count||0)===0;
     const analysisHeadBtn=(!isVisualOnly&&c.document?.file_id)?`<button class="btn btn-light btn-sm" type="button" onclick="runPhase1ComponentAnalysisRc2(this)">Analisis PDF</button>`:'';
@@ -21477,7 +21609,7 @@ window.removeTaxAllocationV2523=async function(id){
     const bkuCompareBtn=(Number(c.no)!==1&&bkuComp)?`<button class="btn btn-light btn-sm rc2-bku-compare-btn" type="button" data-rc2-bku-compare="F1" onclick="toggleBkuCompareDrawerRc2('F1')">📄 Bandingkan BKU</button>`:'';
     const navGroup=`<span class="rc2-comp-nav-group"><button class="btn btn-light btn-sm" type="button" title="Komponen sebelumnya" ${hasPrev?'':'disabled'} onclick="rc2StepComponentRc2('F1',-1)">‹ Komp. Seb.</button><button class="btn btn-light btn-sm" type="button" title="Komponen berikutnya" ${hasNext?'':'disabled'} onclick="rc2StepComponentRc2('F1',1)">Komp. Ber. ›</button></span>`;
     host.innerHTML=`<div class="rc2-workbench-shell" data-rc2-wb-phase="F1"><div class="rc2-workbench-top"><div><span class="rc2-eyebrow">PEMERIKSAAN FASE 1 · KOMPONEN ${String(c.no).padStart(2,'0')} / ${String(sortedComps.length||4).padStart(2,'0')} · BOBOT ${fmtNum(c.bobot)}</span><h3>${esc(c.nama)}</h3><p>${isVisualOnly?'Periksa dokumen PDF di sisi kiri, lalu jawab 4 pertanyaan instrumen di sisi kanan agar indeks nilai 0–4 terisi otomatis.':'Periksa kesesuaian dokumen PDF dan transaksi BKU di sebelah kiri, jawab 4 pertanyaan instrumen, lalu simpan.'}</p></div><div class="rc2-workbench-top-actions">${navGroup}${bkuCompareBtn}<button class="btn btn-light btn-sm v258-kbd-btn" type="button" title="Lihat pintasan keyboard penilaian (?)" aria-label="Pintasan keyboard" onclick="window.toggleAssessmentShortcutsV258_('F1')">⌨ Pintasan</button><span class="rc2-readonly-chip">${readonly?'Mode Lihat':'Mode Penilaian Pengawas'}</span><button class="btn btn-light btn-sm rc2-fs-panel-toggle" type="button" data-rc2-fs-panel-toggle="F1" hidden onclick="toggleAssessmentFullscreenPanelRc2('F1',this)">⇄ Sembunyikan Skor</button><button class="btn btn-light btn-sm" type="button" onclick="rc2CloseAssessmentWorkbench('F1')">Tutup</button></div></div><div id="rc2ShortcutLegend_F1" class="v258-shortcut-legend" hidden></div>
-      <div class="f2-workbench"><section class="f2-pdf-pane"><div class="f2-pane-head"><div><b>Dokumen PDF (${esc(c.document?.nama_file||'PDF belum tersedia')})</b></div><div class="rc2-pdf-controls"><button class="btn btn-light btn-sm" type="button" title="Halaman sebelumnya" aria-label="Halaman sebelumnya" onclick="phase1PdfPrevRc2()">‹ Seb.</button><span id="f1PdfPageInfo" class="badge badge-info">1 / ?</span><button class="btn btn-light btn-sm" type="button" title="Halaman berikutnya" aria-label="Halaman berikutnya" onclick="phase1PdfNextRc2()">Ber. ›</button><label class="rc2-pdf-jump-wrap" title="Lompat langsung ke nomor halaman"><span>Hal.</span><input id="f1PdfJumpInput" type="number" min="1" value="1" aria-label="Lompat ke halaman PDF" onchange="phase1PdfJumpRc2(this.value)"></label><button class="btn btn-light btn-sm" type="button" title="Perkecil tampilan PDF" aria-label="Perkecil PDF" onclick="phase1PdfZoomRc2(-.2)">− Kecil</button><span id="f1PdfZoomInfo" class="rc2-zoom-pill">100%</span><button class="btn btn-light btn-sm" type="button" title="Perbesar tampilan PDF" aria-label="Perbesar PDF" onclick="phase1PdfZoomRc2(.2)">+ Besar</button><button class="btn btn-primary btn-sm rc2-pdf-expand-btn" type="button" data-rc2-pdf-expand="F1" title="Buka layar penuh berdampingan dengan panel skor" aria-label="Buka layar penuh" onclick="toggleAssessmentPdfFullscreenRc2('F1',this)">🔍 Layar Penuh</button></div></div>${c.document?.file_id?`<div class="rc2-pdf-searchbar"><input id="f1PdfSearchInput" type="search" placeholder="Cari kata / nominal / no. bukti di halaman PDF..." aria-label="Cari teks di halaman PDF" onkeydown="if(event.key==='Enter'){event.preventDefault();searchAssessmentPdfRc2('F1');}"><button class="btn btn-light btn-sm" type="button" onclick="searchAssessmentPdfRc2('F1')">Cari Halaman</button><div id="f1PdfSearchResults" class="rc2-pdf-search-results"></div></div>`:''}<div id="f1PdfFrame" class="f2-pdf-frame">${c.document?.file_id?loading('Memuat PDF...'):msg('PDF komponen ini belum tersedia.','warning')}</div></section>
+      <div class="f2-workbench"><section class="f2-pdf-pane"><div class="f2-pane-head"><div><b>Dokumen PDF (${esc(c.document?.nama_file||'PDF belum tersedia')})</b></div><div class="rc2-pdf-controls"><button class="btn btn-light btn-sm" type="button" title="Halaman sebelumnya" aria-label="Halaman sebelumnya" onclick="phase1PdfPrevRc2()">‹ Seb.</button><span id="f1PdfPageInfo" class="badge badge-info">1 / ?</span><button class="btn btn-light btn-sm" type="button" title="Halaman berikutnya" aria-label="Halaman berikutnya" onclick="phase1PdfNextRc2()">Ber. ›</button><label class="rc2-pdf-jump-wrap" title="Lompat langsung ke nomor halaman"><span>Hal.</span><input id="f1PdfJumpInput" type="number" min="1" value="1" aria-label="Lompat ke halaman PDF" onchange="phase1PdfJumpRc2(this.value)"></label><button class="btn btn-light btn-sm" type="button" title="Perkecil tampilan PDF" aria-label="Perkecil PDF" onclick="phase1PdfZoomRc2(-.2)">− Kecil</button><span id="f1PdfZoomInfo" class="rc2-zoom-pill">100%</span><button class="btn btn-light btn-sm" type="button" title="Perbesar tampilan PDF" aria-label="Perbesar PDF" onclick="phase1PdfZoomRc2(.2)">+ Besar</button><button class="btn btn-light btn-sm" type="button" title="Putar PDF 90° ke kiri (Shift+R)" aria-label="Putar PDF ke kiri 90 derajat" onclick="phase1PdfRotateRc2(-90)">↺</button><button type="button" id="f1PdfRotateInfo" class="btn btn-light btn-sm rc2-zoom-pill" title="Reset sudut putar PDF ke 0°" onclick="phase1PdfResetRotateRc2()">${st.rotation}°</button><button class="btn btn-light btn-sm" type="button" title="Putar PDF 90° ke kanan (R)" aria-label="Putar PDF ke kanan 90 derajat" onclick="phase1PdfRotateRc2(90)">↻</button><button class="btn btn-primary btn-sm rc2-pdf-expand-btn" type="button" data-rc2-pdf-expand="F1" title="Buka layar penuh berdampingan dengan panel skor" aria-label="Buka layar penuh" onclick="toggleAssessmentPdfFullscreenRc2('F1',this)">🔍 Layar Penuh</button></div></div>${c.document?.file_id?`<div class="rc2-pdf-searchbar"><input id="f1PdfSearchInput" type="search" placeholder="Cari kata / nominal / no. bukti di halaman PDF..." aria-label="Cari teks di halaman PDF" onkeydown="if(event.key==='Enter'){event.preventDefault();searchAssessmentPdfRc2('F1');}"><button class="btn btn-light btn-sm" type="button" onclick="searchAssessmentPdfRc2('F1')">Cari Halaman</button><div id="f1PdfSearchResults" class="rc2-pdf-search-results"></div></div>`:''}<div id="f1PdfFrame" class="f2-pdf-frame">${c.document?.file_id?loading('Memuat PDF...'):msg('PDF komponen ini belum tersedia.','warning')}</div></section>
       <aside class="f2-review-pane"><div class="f2-pane-head"><div><b>${isVisualOnly?'Instrumen Dokumen &amp; Indeks (0–4)':(readonly?'Hasil Pemeriksaan':'Instrumen &amp; Skor')}</b><div class="muted">${esc(c.subtitle||'')}</div></div>${analysisHeadBtn}</div><div id="f1ReviewContent" class="f2-review-content"></div></aside></div></div>`;
     renderPhase1ReviewListRc2_();
     if(typeof host.scrollIntoView==='function')try{host.scrollIntoView({behavior:'smooth',block:'start'});}catch(_){}
@@ -21495,6 +21627,7 @@ window.removeTaxAllocationV2523=async function(id){
     st.componentNo=Number(no);st.activeDocIndex=0;st.page=1;st.zoom=1;st.pdf=null;st.pdfFileId='';st.pages=[];st.searchIndexPages=null;st.matches=[];st.filter='ALL';st.listPage=1;st.pageSize=Number(st.pageSize)||100;st.decisions=f2DecodeReviewDecisionMapRc2_(c.review);st.instrumentAnswers=phase2DecodeInstrumentAnswersRc2_(c);st.instrumentTouched=false;st.dirty=false;
     const readonly=!!wb.read_only;
     const docList=f2ComponentDocumentsRc2_(c),activeDoc=f2ActiveDocumentRc2_(c);
+    st.rotation=window.rc2GetPdfRotation_(activeDoc?.file_id);
     const activeIsImage=window._spjDocKindV2510_(activeDoc)==='IMAGE';
     const isVisualOnly=wb.bku_mode==='VISUAL_PDF'&&Number(c.transaction_count||0)===0;
     const analysisHeadBtn=(!isVisualOnly&&activeDoc?.file_id&&!activeIsImage)?`<button class="btn btn-light btn-sm" type="button" onclick="runPhase2ComponentAnalysisRc2(this)">Analisis PDF</button>`:'';
@@ -21509,7 +21642,7 @@ window.removeTaxAllocationV2523=async function(id){
       ? `<div style="padding:20px"><div class="rc2-na-ssp-card"><b>Sekolah Mengajukan Status N/A (Tidak Ada Transaksi Pajak)</b><p>Tidak ada file PDF untuk komponen ini karena sekolah menyatakan tidak terdapat transaksi pajak pada periode berjalan. Silakan periksa BKU Scan sekolah lalu putuskan <b>Setujui N/A</b> atau <b>Tolak N/A</b> pada panel sebelah kanan.</p><div class="rc2-na-ssp-reason"><b>Alasan sekolah:</b> ${esc(c.school_na_reason||'Tidak dicantumkan.')}</div></div></div>`
       : msg('Dokumen komponen ini belum tersedia.','warning');
     host.innerHTML=`<div class="rc2-workbench-shell" data-rc2-wb-phase="F2"><div class="rc2-workbench-top"><div><span class="rc2-eyebrow">PENILAIAN FASE 2 · KOMPONEN ${String(c.no).padStart(2,'0')} / ${String(sortedComps.length||10).padStart(2,'0')} · BOBOT ${fmtNum(c.bobot)}</span><h3>${esc(c.nama)}</h3><p>${isVisualOnly?'Periksa dokumen bukti di sisi kiri, lalu jawab 4 pertanyaan instrumen di sisi kanan agar indeks nilai 0–4 terisi otomatis.':'Periksa kesesuaian transaksi BKU dengan bukti di sebelah kiri, jawab 4 pertanyaan instrumen, lalu simpan.'}</p></div><div class="rc2-workbench-top-actions">${navGroup}${bkuCompareBtn}<button class="btn btn-light btn-sm v258-kbd-btn" type="button" title="Lihat pintasan keyboard penilaian (?)" aria-label="Pintasan keyboard" onclick="window.toggleAssessmentShortcutsV258_('F2')">⌨ Pintasan</button><span class="rc2-readonly-chip">${readonly?'Mode Lihat':'Mode Penilaian DINAS'}</span><button class="btn btn-light btn-sm rc2-fs-panel-toggle" type="button" data-rc2-fs-panel-toggle="F2" hidden onclick="toggleAssessmentFullscreenPanelRc2('F2',this)">⇄ Sembunyikan Skor</button><button class="btn btn-light btn-sm" type="button" onclick="rc2CloseAssessmentWorkbench('F2')">Tutup</button></div></div><div id="rc2ShortcutLegend_F2" class="v258-shortcut-legend" hidden></div>
-      <div class="f2-workbench"><section class="f2-pdf-pane"><div class="f2-pane-head"><div><b id="f2DocPaneTitle">${activeIsImage?'Foto Dokumentasi':'Dokumen PDF'} (${esc(activeDoc?.nama_file||(c.school_na_requested?'Pengajuan N/A Sekolah':'Dokumen belum tersedia'))})</b></div><div class="rc2-pdf-controls"><button class="btn btn-light btn-sm" type="button" title="Halaman / berkas sebelumnya" aria-label="Sebelumnya" onclick="phase2PdfPrevRc2()">‹ Seb.</button><span id="f2PdfPageInfo" class="badge badge-info">1 / ?</span><button class="btn btn-light btn-sm" type="button" title="Halaman / berkas berikutnya" aria-label="Berikutnya" onclick="phase2PdfNextRc2()">Ber. ›</button><label class="rc2-pdf-jump-wrap" title="Lompat langsung ke nomor halaman/berkas"><span>Hal.</span><input id="f2PdfJumpInput" type="number" min="1" value="1" aria-label="Lompat ke halaman" onchange="phase2PdfJumpRc2(this.value)"></label><button class="btn btn-light btn-sm" type="button" title="Perkecil tampilan" aria-label="Perkecil" onclick="phase2PdfZoomRc2(-.2)">− Kecil</button><span id="f2PdfZoomInfo" class="rc2-zoom-pill">100%</span><button class="btn btn-light btn-sm" type="button" title="Perbesar tampilan" aria-label="Perbesar" onclick="phase2PdfZoomRc2(.2)">+ Besar</button><button class="btn btn-primary btn-sm rc2-pdf-expand-btn" type="button" data-rc2-pdf-expand="F2" title="Buka layar penuh berdampingan dengan panel skor" aria-label="Buka layar penuh" onclick="toggleAssessmentPdfFullscreenRc2('F2',this)">🔍 Layar Penuh</button></div></div>${docSwitcherHtml}${activeDoc?.file_id?`<div id="f2PdfSearchBarWrap" class="rc2-pdf-searchbar" ${activeIsImage?'hidden':''}><input id="f2PdfSearchInput" type="search" placeholder="Cari kata / nominal / no. bukti di halaman PDF..." aria-label="Cari teks di halaman PDF" onkeydown="if(event.key==='Enter'){event.preventDefault();searchAssessmentPdfRc2('F2');}"><button class="btn btn-light btn-sm" type="button" onclick="searchAssessmentPdfRc2('F2')">Cari Halaman</button><div id="f2PdfSearchResults" class="rc2-pdf-search-results"></div></div>`:''}<div id="f2PdfFrame" class="f2-pdf-frame">${activeDoc?.file_id?loading(activeIsImage?'Memuat foto dokumentasi...':'Memuat PDF...'):emptyDocPaneHtml}</div></section>
+      <div class="f2-workbench"><section class="f2-pdf-pane"><div class="f2-pane-head"><div><b id="f2DocPaneTitle">${activeIsImage?'Foto Dokumentasi':'Dokumen PDF'} (${esc(activeDoc?.nama_file||(c.school_na_requested?'Pengajuan N/A Sekolah':'Dokumen belum tersedia'))})</b></div><div class="rc2-pdf-controls"><button class="btn btn-light btn-sm" type="button" title="Halaman / berkas sebelumnya" aria-label="Sebelumnya" onclick="phase2PdfPrevRc2()">‹ Seb.</button><span id="f2PdfPageInfo" class="badge badge-info">1 / ?</span><button class="btn btn-light btn-sm" type="button" title="Halaman / berkas berikutnya" aria-label="Berikutnya" onclick="phase2PdfNextRc2()">Ber. ›</button><label class="rc2-pdf-jump-wrap" title="Lompat langsung ke nomor halaman/berkas"><span>Hal.</span><input id="f2PdfJumpInput" type="number" min="1" value="1" aria-label="Lompat ke halaman" onchange="phase2PdfJumpRc2(this.value)"></label><button class="btn btn-light btn-sm" type="button" title="Perkecil tampilan" aria-label="Perkecil" onclick="phase2PdfZoomRc2(-.2)">− Kecil</button><span id="f2PdfZoomInfo" class="rc2-zoom-pill">100%</span><button class="btn btn-light btn-sm" type="button" title="Perbesar tampilan" aria-label="Perbesar" onclick="phase2PdfZoomRc2(.2)">+ Besar</button><button class="btn btn-light btn-sm" type="button" title="Putar tampilan 90° ke kiri (Shift+R)" aria-label="Putar ke kiri 90 derajat" onclick="phase2PdfRotateRc2(-90)">↺</button><button type="button" id="f2PdfRotateInfo" class="btn btn-light btn-sm rc2-zoom-pill" title="Reset sudut putar ke 0°" onclick="phase2PdfResetRotateRc2()">${st.rotation}°</button><button class="btn btn-light btn-sm" type="button" title="Putar tampilan 90° ke kanan (R)" aria-label="Putar ke kanan 90 derajat" onclick="phase2PdfRotateRc2(90)">↻</button><button class="btn btn-primary btn-sm rc2-pdf-expand-btn" type="button" data-rc2-pdf-expand="F2" title="Buka layar penuh berdampingan dengan panel skor" aria-label="Buka layar penuh" onclick="toggleAssessmentPdfFullscreenRc2('F2',this)">🔍 Layar Penuh</button></div></div>${docSwitcherHtml}${activeDoc?.file_id?`<div id="f2PdfSearchBarWrap" class="rc2-pdf-searchbar" ${activeIsImage?'hidden':''}><input id="f2PdfSearchInput" type="search" placeholder="Cari kata / nominal / no. bukti di halaman PDF..." aria-label="Cari teks di halaman PDF" onkeydown="if(event.key==='Enter'){event.preventDefault();searchAssessmentPdfRc2('F2');}"><button class="btn btn-light btn-sm" type="button" onclick="searchAssessmentPdfRc2('F2')">Cari Halaman</button><div id="f2PdfSearchResults" class="rc2-pdf-search-results"></div></div>`:''}<div id="f2PdfFrame" class="f2-pdf-frame">${activeDoc?.file_id?loading(activeIsImage?'Memuat foto dokumentasi...':'Memuat PDF...'):emptyDocPaneHtml}</div></section>
       <aside class="f2-review-pane"><div class="f2-pane-head"><div><b>${isVisualOnly?'Instrumen Dokumen &amp; Indeks (0–4)':'Instrumen &amp; Skor DINAS'}</b><div class="muted">${esc(c.subtitle||'')}</div></div>${analysisHeadBtn}</div><div id="f2ReviewContent" class="f2-review-content"></div></aside></div></div>`;
     renderPhase2ReviewListRc2_();
     if(typeof host.scrollIntoView==='function')try{host.scrollIntoView({behavior:'smooth',block:'start'});}catch(_){}
@@ -22482,20 +22615,145 @@ body.simpel-pdf-modal-open,body.rc2-assessment-pdf-open{overflow:hidden!importan
     });
   };
 
+  window.checkForgotPasswordStatusUI_=async function(){
+    const idEl=document.getElementById('forgotIdentifier');
+    const roleEl=document.getElementById('forgotRole');
+    const statusBox=document.getElementById('forgotStatusMsg');
+    const formWrap=document.getElementById('forgotNewPasswordWrap');
+    const verifiedBox=document.getElementById('forgotVerifiedAccountInfo');
+    const btn=document.getElementById('forgotCheckBtn');
+    const identifier=(idEl?.value||'').trim();
+    const role=(roleEl?.value||'').trim();
+    if(!identifier){
+      if(statusBox)statusBox.innerHTML=msg('Masukkan NPSN (8 digit), NIP (18 digit), atau Username akun terlebih dahulu.');
+      idEl?.focus();
+      return;
+    }
+    if(btn){btn.disabled=true;btn.textContent='Memeriksa...';}
+    if(statusBox)statusBox.innerHTML='';
+    if(formWrap)formWrap.style.display='none';
+    try{
+      const r=await api('checkForgotPasswordResetStatus',{data:{identifier,role}});
+      const info=r?.data||r||{};
+      if(info.reset_available){
+        if(verifiedBox){
+          verifiedBox.innerHTML=`<div class="message ok" style="margin:0 0 10px"><b>Izin Reset Aktif</b><div style="margin-top:4px;font-size:.82rem">${esc(info.role||'')} · <code>${esc(info.username||identifier)}</code> (${esc(info.nama_pengguna||'-')})</div><div style="margin-top:2px;font-size:.78rem;opacity:.85">Silakan buat kata sandi baru Anda sendiri di bawah ini.</div></div>`;
+        }
+        if(formWrap)formWrap.style.display='block';
+        setTimeout(()=>document.getElementById('forgotNewPassword')?.focus(),20);
+      }else{
+        if(statusBox)statusBox.innerHTML=msg(info.message||'Akun belum memiliki izin reset password aktif dari DINAS.');
+      }
+    }catch(err){
+      if(statusBox)statusBox.innerHTML=msg(errorText(err));
+    }finally{
+      if(btn){btn.disabled=false;btn.textContent='Cek Izin Reset';}
+    }
+  };
+
+  window.submitForgotPasswordResetUI_=async function(){
+    const identifier=(document.getElementById('forgotIdentifier')?.value||'').trim();
+    const role=(document.getElementById('forgotRole')?.value||'').trim();
+    const pwEl=document.getElementById('forgotNewPassword');
+    const cpwEl=document.getElementById('forgotConfirmPassword');
+    const statusBox=document.getElementById('forgotStatusMsg');
+    const btn=document.getElementById('forgotSaveBtn');
+    const password=pwEl?.value||'';
+    const confirmPw=cpwEl?.value||'';
+    if(!identifier){if(statusBox)statusBox.innerHTML=msg('Identitas akun wajib diisi.');return;}
+    if(password.length<12){if(statusBox)statusBox.innerHTML=msg('Kata sandi baru minimal 12 karakter.');pwEl?.focus();return;}
+    if(password.length>128){if(statusBox)statusBox.innerHTML=msg('Kata sandi baru maksimal 128 karakter.');pwEl?.focus();return;}
+    if(password!==confirmPw){if(statusBox)statusBox.innerHTML=msg('Konfirmasi kata sandi baru tidak sama.');cpwEl?.focus();return;}
+    if(btn){btn.disabled=true;btn.textContent='Menyimpan...';}
+    if(statusBox)statusBox.innerHTML='';
+    try{
+      const proof=await window.solveLoginChallengeProofQA25_();
+      const res=await api('completeForgotPasswordReset',{
+        data:{
+          identifier,
+          role,
+          password_baru:password,
+          konfirmasi_password:confirmPw,
+          challenge_id:proof.challenge_id,
+          proof_counter:proof.proof_counter
+        }
+      });
+      document.getElementById('simpelDialogBackdrop')?.remove();
+      const uname=res?.data?.username||identifier;
+      const loginUserEl=document.getElementById('username');
+      const loginPwEl=document.getElementById('password');
+      const authMsgEl=document.getElementById('authMsg');
+      if(loginUserEl)loginUserEl.value=uname;
+      if(loginPwEl){loginPwEl.value='';loginPwEl.focus();}
+      if(authMsgEl)authMsgEl.innerHTML='<div class="message ok">Kata sandi baru berhasil disimpan. Silakan tahan segel perangkat lalu klik Masuk SIMPEL SPJ.</div>';
+      if(typeof toast==='function')toast('Kata sandi baru berhasil disimpan. Silakan login.','ok');
+    }catch(err){
+      if(statusBox)statusBox.innerHTML=msg(errorText(err));
+    }finally{
+      if(btn){btn.disabled=false;btn.textContent='Simpan Password Baru';}
+    }
+  };
+
   window.showForgotPasswordHelp_=function(event){
     if(event&&typeof event.preventDefault==='function')event.preventDefault();
     document.getElementById('simpelDialogBackdrop')?.remove();
+    const prefill=String(document.getElementById('username')?.value||'').trim();
     const wrap=document.createElement('div');
     wrap.id='simpelDialogBackdrop';
     wrap.className='simpel-dialog-backdrop';
     wrap.setAttribute('role','dialog');
     wrap.setAttribute('aria-modal','true');
-    wrap.innerHTML=`<div class="simpel-dialog-card"><h3>Panduan Lupa Kata Sandi</h3><p><b>Untuk Sekolah &amp; Pengawas:</b>\nHubungi Admin DINAS (Bidang SD Dindikpora Rembang) dengan menyebutkan NPSN/NIP Anda. Admin DINAS dapat mereset kata sandi dalam 1 klik melalui menu <b>Kesiapan Akun → Reset Password</b> tanpa menghapus dokumen SPJ atau riwayat penilaian Anda.\n\n<b>Untuk Admin DINAS:</b>\nSetelah masuk, buka menu <b>Ubah Password</b> di sidebar kiri untuk mengganti kata sandi secara mandiri.</p><div class="simpel-dialog-actions"><button type="button" class="btn simpel-dialog-btn-primary" data-dlg-ok="1">Mengerti</button></div></div>`;
+    wrap.innerHTML=`<div class="simpel-dialog-card" style="width:min(520px,96vw);max-height:90vh;overflow-y:auto">
+      <h3>Lupa Kata Sandi — Buat Password Baru</h3>
+      <p style="margin-bottom:10px">Jika Admin DINAS sudah mengaktifkan reset akun Anda, masukkan NPSN/NIP/Username di bawah untuk mengisi kata sandi baru secara mandiri.</p>
+      <div class="field" style="margin-bottom:8px">
+        <label for="forgotIdentifier">NPSN Sekolah / NIP Pengawas / Username</label>
+        <input id="forgotIdentifier" type="text" value="${esc(prefill)}" placeholder="Contoh: 20315xxx atau 1980xxxx atau username">
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label for="forgotRole">Jenis Akun (Opsional)</label>
+        <select id="forgotRole">
+          <option value="">Otomatis (Sekolah / Pengawas)</option>
+          <option value="SEKOLAH">Sekolah</option>
+          <option value="PENGAWAS">Pengawas</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+        <button type="button" id="forgotCheckBtn" class="btn btn-primary btn-sm" onclick="checkForgotPasswordStatusUI_()">Cek Izin Reset</button>
+      </div>
+      <div id="forgotStatusMsg" style="margin-bottom:8px"></div>
+      <div id="forgotNewPasswordWrap" style="display:none;border-top:1px solid rgba(148,163,184,.28);padding-top:10px;margin-top:6px">
+        <div id="forgotVerifiedAccountInfo"></div>
+        <div class="field" style="margin-bottom:8px">
+          <label for="forgotNewPassword">Kata Sandi Baru (minimal 12 karakter)</label>
+          <input id="forgotNewPassword" type="password" autocomplete="new-password" minlength="12" placeholder="Minimal 12 karakter">
+        </div>
+        <div class="field" style="margin-bottom:10px">
+          <label for="forgotConfirmPassword">Konfirmasi Kata Sandi Baru</label>
+          <input id="forgotConfirmPassword" type="password" autocomplete="new-password" placeholder="Ulangi kata sandi baru">
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button type="button" id="forgotSaveBtn" class="btn btn-primary" onclick="submitForgotPasswordResetUI_()">Simpan Password Baru</button>
+        </div>
+      </div>
+      <details style="margin-top:10px;font-size:.8rem;color:#4a5a66">
+        <summary style="cursor:pointer;font-weight:600">Panduan Reset Akun (Sekolah, Pengawas &amp; DINAS)</summary>
+        <p style="margin-top:6px"><b>Untuk Sekolah &amp; Pengawas:</b>
+Hubungi Admin DINAS (Bidang SD Dindikpora Rembang) dengan menyebutkan NPSN/NIP Anda. Setelah Admin DINAS mengaktifkan reset di <b>Kesiapan Akun → Reset Password</b>, kembali ke jendela ini untuk mengisi kata sandi baru Anda sendiri. Seluruh dokumen SPJ dan riwayat penilaian tetap utuh.
+
+<b>Untuk Admin DINAS:</b>
+Setelah masuk, buka menu <b>Ubah Password</b> di sidebar kiri untuk mengganti kata sandi secara mandiri.</p>
+      </details>
+      <div class="simpel-dialog-actions" style="margin-top:12px">
+        <button type="button" class="btn btn-light" data-dlg-ok="1">Tutup</button>
+      </div>
+    </div>`;
     const close=()=>wrap.remove();
     wrap.addEventListener('click',e=>{if(e.target===wrap)close();});
     wrap.querySelector('[data-dlg-ok]')?.addEventListener('click',close);
     wrap._cancelFn=close;
     document.body.appendChild(wrap);
+    setTimeout(()=>document.getElementById('forgotIdentifier')?.focus({preventScroll:true}),0);
   };
 
   window.rc2StepComponentRc2=async function(phase,delta){
@@ -22535,9 +22793,11 @@ body.simpel-pdf-modal-open,body.rc2-assessment-pdf-open{overflow:hidden!importan
       const pdf=st.pdf,safe=Math.max(1,Math.min(pdf.numPages,Number(pageNo)||1));
       st.page=safe;
       const zoom=Math.max(.7,Math.min(2.6,Number(st.zoom)||1));st.zoom=zoom;
-      const pg=await pdf.getPage(safe),base=pg.getViewport({scale:1});
+      const userRot=window.rc2NormalizeRotationDeg_(st.rotation!==undefined?st.rotation:window.rc2GetPdfRotation_(st.fileId));
+      st.rotation=userRot;
+      const pg=await pdf.getPage(safe),rot=window.rc2EffectivePdfRotation_(pg,userRot),base=pg.getViewport({scale:1,rotation:rot});
       const fit=Math.min(Math.max(300,frame.clientWidth-26)/base.width,2.4);
-      const vp=pg.getViewport({scale:fit*zoom});
+      const vp=pg.getViewport({scale:fit*zoom,rotation:rot});
       const dpr=Math.min(window.devicePixelRatio||1,2),canvas=document.createElement('canvas');
       canvas.width=Math.ceil(vp.width*dpr);canvas.height=Math.ceil(vp.height*dpr);
       canvas.style.width=`${Math.round(vp.width)}px`;canvas.style.height=`${Math.round(vp.height)}px`;
@@ -22547,6 +22807,7 @@ body.simpel-pdf-modal-open,body.rc2-assessment-pdf-open{overflow:hidden!importan
       const inf=document.getElementById('rc2BkuComparePageInfo');if(inf)inf.textContent=`${safe} / ${pdf.numPages}`;
       const jmp=document.getElementById('rc2BkuCompareJump');if(jmp){jmp.value=String(safe);jmp.max=String(pdf.numPages);}
       const zInf=document.getElementById('rc2BkuCompareZoom');if(zInf)zInf.textContent=`${Math.round(zoom*100)}%`;
+      const rInf=document.getElementById('rc2BkuCompareRotate');if(rInf)rInf.textContent=`${userRot}°`;
     }catch(e){frame.innerHTML=msg(errorText(e),'error');}
   };
   window.bkuComparePrevRc2=()=>window.renderBkuComparePageRc2(Math.max(1,(window.__bkuCompareState?.page||1)-1));
@@ -22555,6 +22816,16 @@ body.simpel-pdf-modal-open,body.rc2-assessment-pdf-open{overflow:hidden!importan
   window.bkuCompareZoomRc2=delta=>{
     const st=window.__bkuCompareState;if(!st)return;
     st.zoom=Math.max(.7,Math.min(2.6,Math.round(((Number(st.zoom)||1)+Number(delta||0))*100)/100));
+    window.renderBkuComparePageRc2(st.page||1);
+  };
+  window.bkuCompareRotateRc2=delta=>{
+    const st=window.__bkuCompareState;if(!st)return;
+    st.rotation=window.rc2SetPdfRotation_(st.fileId||'',(Number(st.rotation)||0)+Number(delta||0));
+    window.renderBkuComparePageRc2(st.page||1);
+  };
+  window.bkuCompareResetRotateRc2=()=>{
+    const st=window.__bkuCompareState;if(!st)return;
+    st.rotation=window.rc2SetPdfRotation_(st.fileId||'',0);
     window.renderBkuComparePageRc2(st.page||1);
   };
   window.searchBkuComparePdfRc2=async function(){
@@ -22596,14 +22867,14 @@ body.simpel-pdf-modal-open,body.rc2-assessment-pdf-open{overflow:hidden!importan
     const npsn=wb.npsn||wb.school?.npsn||state.selectedNpsn||'';
     const sameDoc=window.__bkuCompareState&&window.__bkuCompareState.fileId===bkuComp.document.file_id&&window.__bkuCompareState.npsn===npsn&&window.__bkuCompareState.period===period;
     if(!sameDoc){
-      window.__bkuCompareState={fileId:bkuComp.document.file_id,doc:bkuComp.document,period,npsn,pdf:null,page:1,zoom:1,searchIndexPages:null};
+      window.__bkuCompareState={fileId:bkuComp.document.file_id,doc:bkuComp.document,period,npsn,pdf:null,page:1,zoom:1,rotation:window.rc2GetPdfRotation_(bkuComp.document.file_id),searchIndexPages:null};
     }
     const drawer=document.createElement('aside');
     drawer.id='rc2BkuCompareDrawer';
     drawer.setAttribute('role','dialog');
     drawer.setAttribute('aria-label','Pembanding BKU Scan SPJ-01');
     drawer.innerHTML=`<div class="rc2-bku-drawer-head"><div><strong>📄 Pembanding BKU Scan (SPJ-01)</strong><small>${esc(bkuComp.document.nama_file||'BKU Scan Resmi')}</small></div><button type="button" class="rc2-bku-drawer-close" onclick="closeBkuCompareDrawerRc2()">✕ Tutup BKU</button></div>
-      <div class="rc2-bku-drawer-bar"><div class="rc2-pdf-controls"><button class="btn btn-light btn-sm" type="button" onclick="bkuComparePrevRc2()">‹ Seb.</button><span id="rc2BkuComparePageInfo" class="badge badge-info">1 / ?</span><button class="btn btn-light btn-sm" type="button" onclick="bkuCompareNextRc2()">Ber. ›</button><label class="rc2-pdf-jump-wrap"><span>Hal.</span><input id="rc2BkuCompareJump" type="number" min="1" value="${Number(window.__bkuCompareState.page||1)}" onchange="bkuCompareJumpRc2(this.value)"></label><button class="btn btn-light btn-sm" type="button" onclick="bkuCompareZoomRc2(-.2)">− Kecil</button><span id="rc2BkuCompareZoom" class="rc2-zoom-pill">${Math.round((window.__bkuCompareState.zoom||1)*100)}%</span><button class="btn btn-light btn-sm" type="button" onclick="bkuCompareZoomRc2(.2)">+ Besar</button></div></div>
+      <div class="rc2-bku-drawer-bar"><div class="rc2-pdf-controls"><button class="btn btn-light btn-sm" type="button" onclick="bkuComparePrevRc2()">‹ Seb.</button><span id="rc2BkuComparePageInfo" class="badge badge-info">1 / ?</span><button class="btn btn-light btn-sm" type="button" onclick="bkuCompareNextRc2()">Ber. ›</button><label class="rc2-pdf-jump-wrap"><span>Hal.</span><input id="rc2BkuCompareJump" type="number" min="1" value="${Number(window.__bkuCompareState.page||1)}" onchange="bkuCompareJumpRc2(this.value)"></label><button class="btn btn-light btn-sm" type="button" onclick="bkuCompareZoomRc2(-.2)">− Kecil</button><span id="rc2BkuCompareZoom" class="rc2-zoom-pill">${Math.round((window.__bkuCompareState.zoom||1)*100)}%</span><button class="btn btn-light btn-sm" type="button" onclick="bkuCompareZoomRc2(.2)">+ Besar</button><button class="btn btn-light btn-sm" type="button" title="Putar BKU 90° ke kiri" aria-label="Putar BKU ke kiri 90 derajat" onclick="bkuCompareRotateRc2(-90)">↺</button><button type="button" id="rc2BkuCompareRotate" class="btn btn-light btn-sm rc2-zoom-pill" title="Reset sudut putar BKU ke 0°" onclick="bkuCompareResetRotateRc2()">${window.rc2NormalizeRotationDeg_(window.__bkuCompareState.rotation||0)}°</button><button class="btn btn-light btn-sm" type="button" title="Putar BKU 90° ke kanan" aria-label="Putar BKU ke kanan 90 derajat" onclick="bkuCompareRotateRc2(90)">↻</button></div></div>
       <div class="rc2-pdf-searchbar"><input id="rc2BkuCompareSearch" type="search" placeholder="Cari transaksi / nominal / no. bukti di BKU Scan..." onkeydown="if(event.key==='Enter'){event.preventDefault();searchBkuComparePdfRc2();}"><button class="btn btn-light btn-sm" type="button" onclick="searchBkuComparePdfRc2()">Cari di BKU</button><div id="rc2BkuCompareHits" class="rc2-pdf-search-results"></div></div>
       <div id="rc2BkuCompareFrame">${loading('Memuat BKU Scan (SPJ-01)...')}</div>`;
     document.body.appendChild(drawer);
@@ -22629,6 +22900,7 @@ body.simpel-pdf-modal-open,body.rc2-assessment-pdf-open{overflow:hidden!importan
     const SHORTCUTS = [
       ['← / →', 'Halaman PDF seb. / ber.'],
       ['+ / −', 'Perbesar / perkecil PDF'],
+      ['R / Shift+R', 'Putar PDF +90° / −90°'],
       ['[ / ]', 'Komponen seb. / ber.'],
       ['0 – 4', 'Pilih cepat skor 0–4'],
       ['F', 'Layar penuh'],
@@ -22742,6 +23014,13 @@ body.simpel-pdf-modal-open,body.rc2-assessment-pdf-open{overflow:hidden!importan
         e.preventDefault();
         const btn = document.querySelector(`[data-rc2-pdf-expand="${phase}"]`);
         window.toggleAssessmentPdfFullscreenRc2?.(phase, btn);
+        return true;
+      }
+      // R / Shift+R -> Rotate PDF +90 / -90 deg
+      if(lower === 'r'){
+        e.preventDefault();
+        const deg = e.shiftKey ? -90 : 90;
+        if(phase === 'F1') window.phase1PdfRotateRc2?.(deg); else window.phase2PdfRotateRc2?.(deg);
         return true;
       }
       // B -> Toggle BKU Compare Drawer
