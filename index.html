@@ -363,6 +363,117 @@ code{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
   font-size:.90rem;font-weight:700;color:var(--navy);
   letter-spacing:.01em;text-align:center;
 }
+.spj-loader-stage{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:14px 22px;
+  border-radius:18px;
+  background:linear-gradient(135deg,var(--role-primary-dark,#0b3b2c),var(--role-primary,#0f6246));
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:0 14px 32px rgba(8,75,53,.18);
+  max-width:100%;
+  overflow:hidden;
+}
+.spj-loader {
+  --duration: 5.6s;      /* Total durasi 1 siklus penuh */
+  --stagger: 0.045s;     /* Jeda gelombang antar-slot */
+  --color: #ffffff;      /* Warna putih polos */
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: transparent;
+  user-select: none;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.spj-slot {
+  position: relative;
+  width: 20px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.spj-bar-svg {
+  width: 12px;
+  height: 40px;
+  overflow: visible;
+}
+.spj-bar {
+  fill: var(--color);
+  transform-box: fill-box;
+  transform-origin: center center;
+  will-change: transform, opacity, filter;
+  animation: spjBarCycle var(--duration) cubic-bezier(0.45, 0, 0.55, 1) infinite both;
+  animation-delay: calc(var(--i) * var(--stagger));
+}
+.spj-char {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color);
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: lowercase;
+  transform-origin: center center;
+  will-change: transform, opacity, filter;
+  opacity: 0;
+}
+.spj-char.c1 {
+  animation: spjCharOne var(--duration) cubic-bezier(0.45, 0, 0.55, 1) infinite both;
+  animation-delay: calc(var(--i) * var(--stagger));
+}
+.spj-char.c2 {
+  animation: spjCharTwo var(--duration) cubic-bezier(0.45, 0, 0.55, 1) infinite both;
+  animation-delay: calc(var(--i) * var(--stagger));
+}
+@keyframes spjBarCycle {
+  0%   { opacity: 1; transform: scaleX(1) scaleY(0.65); filter: blur(0px); }
+  5%   { opacity: 1; transform: scaleX(1) scaleY(var(--h1)); filter: blur(0px); }
+  11%  { opacity: 1; transform: scaleX(1) scaleY(var(--h2)); filter: blur(0px); }
+  16%  { opacity: 1; transform: scaleX(1) scaleY(var(--h3)); filter: blur(0px); }
+  21%  { opacity: 1; transform: scaleX(1) scaleY(0.62); filter: blur(0px); }
+  24%  { opacity: 0.45; transform: scaleX(1.35) scaleY(0.56); filter: blur(1px); }
+  26%  { opacity: 0; transform: scaleX(1.6) scaleY(0.52); filter: blur(1.5px); }
+  46%  { opacity: 0; transform: scaleX(1.6) scaleY(0.52); filter: blur(1.5px); }
+  49%  { opacity: 0.55; transform: scaleX(1.15) scaleY(0.6); filter: blur(0.6px); }
+  52%  { opacity: 1; transform: scaleX(1) scaleY(0.65); filter: blur(0px); }
+  57%  { opacity: 1; transform: scaleX(1) scaleY(var(--h2)); filter: blur(0px); }
+  62%  { opacity: 1; transform: scaleX(1) scaleY(var(--h3)); filter: blur(0px); }
+  67%  { opacity: 1; transform: scaleX(1) scaleY(var(--h1)); filter: blur(0px); }
+  71%  { opacity: 1; transform: scaleX(1) scaleY(0.62); filter: blur(0px); }
+  74%  { opacity: 0.45; transform: scaleX(1.35) scaleY(0.56); filter: blur(1px); }
+  76%  { opacity: 0; transform: scaleX(1.6) scaleY(0.52); filter: blur(1.5px); }
+  95%  { opacity: 0; transform: scaleX(1.6) scaleY(0.52); filter: blur(1.5px); }
+  98%  { opacity: 0.55; transform: scaleX(1.15) scaleY(0.6); filter: blur(0.6px); }
+  100% { opacity: 1; transform: scaleX(1) scaleY(0.65); filter: blur(0px); }
+}
+@keyframes spjCharOne {
+  0%, 21% { opacity: 0; transform: scaleX(0.35) scaleY(1.15); filter: blur(1.5px); }
+  24%     { opacity: 0.6; transform: scaleX(0.82) scaleY(1.04); filter: blur(0.5px); }
+  27%     { opacity: 1; transform: scaleX(1) scaleY(1); filter: blur(0px); }
+  46%     { opacity: 1; transform: scaleX(1) scaleY(1); filter: blur(0px); }
+  49%     { opacity: 0.5; transform: scaleX(0.6) scaleY(1.1); filter: blur(1px); }
+  51%, 100% { opacity: 0; transform: scaleX(0.35) scaleY(1.15); filter: blur(1.5px); }
+}
+@keyframes spjCharTwo {
+  0%, 71% { opacity: 0; transform: scaleX(0.35) scaleY(1.15); filter: blur(1.5px); }
+  74%     { opacity: 0.6; transform: scaleX(0.82) scaleY(1.04); filter: blur(0.5px); }
+  77%     { opacity: 1; transform: scaleX(1) scaleY(1); filter: blur(0px); }
+  95%     { opacity: 1; transform: scaleX(1) scaleY(1); filter: blur(0px); }
+  98%     { opacity: 0.5; transform: scaleX(0.6) scaleY(1.1); filter: blur(1px); }
+  100%    { opacity: 0; transform: scaleX(0.35) scaleY(1.15); filter: blur(1.5px); }
+}
+@media(max-width:420px){
+  .spj-loader-stage{padding:12px 14px;border-radius:15px}
+  .spj-slot{width:17px;height:38px}
+  .spj-char{font-size:23px}
+}
 
 .welcome-overlay{
   position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
@@ -2340,10 +2451,18 @@ body[data-role] .content .spj-simple-details pre{white-space:pre-wrap;max-height
 
 <div class="app" id="app">
   <div class="loading-container" style="min-height:100vh" role="status" aria-live="polite">
-    <div class="loading-visual" aria-hidden="true">
-      <span class="loading-halo"></span>
-      <span class="loading-kincir-ring"></span>
-      <img src="bidangsd.png" class="loading-logo loading-kincir" alt="Memuat SIMPEL SPJ" onerror="window.simpelLogoFallback_?.(this,'bidangsd.png','SP')">
+    <div class="spj-loader-stage" aria-hidden="true">
+      <div class="spj-loader">
+        <div class="spj-slot" style="--i:0;--h1:1.05;--h2:0.55;--h3:0.88"><svg class="spj-bar-svg" viewBox="0 0 12 40"><rect class="spj-bar" x="2.5" y="4" width="7" height="32" rx="3.5"/></svg><span class="spj-char c1">s</span><span class="spj-char c2">s</span></div>
+        <div class="spj-slot" style="--i:1;--h1:0.65;--h2:1.08;--h3:0.52"><svg class="spj-bar-svg" viewBox="0 0 12 40"><rect class="spj-bar" x="2.5" y="4" width="7" height="32" rx="3.5"/></svg><span class="spj-char c1">i</span><span class="spj-char c2">a</span></div>
+        <div class="spj-slot" style="--i:2;--h1:1.12;--h2:0.62;--h3:0.95"><svg class="spj-bar-svg" viewBox="0 0 12 40"><rect class="spj-bar" x="2.5" y="4" width="7" height="32" rx="3.5"/></svg><span class="spj-char c1">m</span><span class="spj-char c2">r</span></div>
+        <div class="spj-slot" style="--i:3;--h1:0.58;--h2:1.02;--h3:0.72"><svg class="spj-bar-svg" viewBox="0 0 12 40"><rect class="spj-bar" x="2.5" y="4" width="7" height="32" rx="3.5"/></svg><span class="spj-char c1">p</span><span class="spj-char c2">p</span></div>
+        <div class="spj-slot" style="--i:4;--h1:1.00;--h2:0.54;--h3:1.10"><svg class="spj-bar-svg" viewBox="0 0 12 40"><rect class="spj-bar" x="2.5" y="4" width="7" height="32" rx="3.5"/></svg><span class="spj-char c1">e</span><span class="spj-char c2">r</span></div>
+        <div class="spj-slot" style="--i:5;--h1:0.70;--h2:1.06;--h3:0.60"><svg class="spj-bar-svg" viewBox="0 0 12 40"><rect class="spj-bar" x="2.5" y="4" width="7" height="32" rx="3.5"/></svg><span class="spj-char c1">l</span><span class="spj-char c2">a</span></div>
+        <div class="spj-slot" style="--i:6;--h1:1.08;--h2:0.60;--h3:0.92"><svg class="spj-bar-svg" viewBox="0 0 12 40"><rect class="spj-bar" x="2.5" y="4" width="7" height="32" rx="3.5"/></svg><span class="spj-char c1">s</span><span class="spj-char c2">s</span></div>
+        <div class="spj-slot" style="--i:7;--h1:0.55;--h2:1.04;--h3:0.68"><svg class="spj-bar-svg" viewBox="0 0 12 40"><rect class="spj-bar" x="2.5" y="4" width="7" height="32" rx="3.5"/></svg><span class="spj-char c1">p</span><span class="spj-char c2">s</span></div>
+        <div class="spj-slot" style="--i:8;--h1:0.96;--h2:0.64;--h3:1.05"><svg class="spj-bar-svg" viewBox="0 0 12 40"><rect class="spj-bar" x="2.5" y="4" width="7" height="32" rx="3.5"/></svg><span class="spj-char c1">j</span><span class="spj-char c2">d</span></div>
+      </div>
     </div>
     <div class="loading-text">Menyiapkan SIMPEL SPJ...</div>
   </div>
@@ -2578,14 +2697,26 @@ function toast(text,type='ok',duration=3200){
 }
 let __loadingSeq = 0;
 
+function buildSpjBarLoaderHtml_(){
+  const slots=[
+    {c1:'s',c2:'s',h1:'1.05',h2:'0.55',h3:'0.88'},
+    {c1:'i',c2:'a',h1:'0.65',h2:'1.08',h3:'0.52'},
+    {c1:'m',c2:'r',h1:'1.12',h2:'0.62',h3:'0.95'},
+    {c1:'p',c2:'p',h1:'0.58',h2:'1.02',h3:'0.72'},
+    {c1:'e',c2:'r',h1:'1.00',h2:'0.54',h3:'1.10'},
+    {c1:'l',c2:'a',h1:'0.70',h2:'1.06',h3:'0.60'},
+    {c1:'s',c2:'s',h1:'1.08',h2:'0.60',h3:'0.92'},
+    {c1:'p',c2:'s',h1:'0.55',h2:'1.04',h3:'0.68'},
+    {c1:'j',c2:'d',h1:'0.96',h2:'0.64',h3:'1.05'}
+  ];
+  return `<div class="spj-loader">${slots.map((s,i)=>`<div class="spj-slot" style="--i:${i};--h1:${s.h1};--h2:${s.h2};--h3:${s.h3}"><svg class="spj-bar-svg" viewBox="0 0 12 40"><rect class="spj-bar" x="2.5" y="4" width="7" height="32" rx="3.5"/></svg><span class="spj-char c1">${s.c1}</span><span class="spj-char c2">${s.c2}</span></div>`).join('')}</div>`;
+}
+window.buildSpjBarLoaderHtml_=buildSpjBarLoaderHtml_;
+
 function loading(text='Memuat data...', progress=null, detail='', steps=[]){
   const id = `loading-${Date.now()}-${++__loadingSeq}`;
   return `<div class="loading-container" data-loading-id="${id}" role="status" aria-live="polite">
-    <div class="loading-visual" aria-hidden="true">
-      <span class="loading-halo"></span>
-      <span class="loading-kincir-ring"></span>
-      <img src="bidangsd.png" class="loading-logo loading-kincir" alt="Memuat" onerror="window.simpelLogoFallback_?.(this,'bidangsd.png','SP')">
-    </div>
+    <div class="spj-loader-stage" aria-hidden="true">${buildSpjBarLoaderHtml_()}</div>
     <div class="loading-text">${esc(text)}</div>
   </div>`;
 }
@@ -25658,6 +25789,13 @@ html[data-theme="dark"] .rc2-na-ssp-card{
 }
 html[data-theme="dark"] .report-school-count{
   color:#94A3B8!important;
+}
+html[data-theme="dark"] .loading-text{
+  color:#E2E8F0!important;
+}
+html[data-theme="dark"] .spj-loader-stage{
+  border-color:rgba(148,163,184,.28)!important;
+  box-shadow:0 16px 36px rgba(0,0,0,.44)!important;
 }
 html[data-theme="dark"] .rc2-top-search-input-wrap input{
   background:#172235!important;
